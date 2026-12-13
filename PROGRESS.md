@@ -37,10 +37,15 @@ Last updated: 2026-12-13.
   Actions. lxml is out of the build; `app/xmlcompat.py` stands in for it. Check:
   `KIVY_NO_ARGS=1 python tests/phase5_no_lxml.py`.
 
-## Not done
+## The APK
 
-- **The APK.** buildozer needs Linux or WSL with Docker. This Windows machine
-  has neither, so the spec is untested by a real build.
+- **Built.** Run 49176459658 on commit `21d762e` made
+  `queens4-0.1.0-arm64-v8a_armeabi-v7a-debug.apk` (46 MB, artifact
+  `4queens-debug-apk`). Inside: `assets/private.tar` with `app/`, `engine/`, the
+  140 card faces and the Neuton fonts, plus SDL2 and Python for both ARM ABIs.
+- Not yet run on a phone.
+
+## Not done
 - **Phases 8-9.** Drafts, the heroine gifts and the rest of the v1 screen list.
 - The order-cards sheet is basic: it keeps the order unless the player taps
   cards. Everything else the rules ask now waits for the player.
@@ -66,6 +71,10 @@ Last updated: 2026-12-13.
   lookup, or set 3 cards replace base cards and every effect stops working.
 - All shipped decks are SET3 cards that resolve to base-set numbers. The engine
   has no SET3 effect handlers, so play the base cards.
+- Gradle refuses a package part that starts with a digit: `org.4queens.queens4`
+  failed at `processDebugResources`. The domain is now `org.queens`.
+- buildozer's `source.exclude_patterns` did not drop `app/_shot*.png`, so those
+  screenshots went into the APK. They are out of git and in `.gitignore` now.
 
 ## Next
 

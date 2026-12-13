@@ -61,9 +61,20 @@ git push -u origin main
 5. Copy the `.apk` to the phone and install it (allow installs from your
    browser or file manager when Android asks).
 
-The first run downloads the Android SDK and NDK, so it takes 30-60 minutes.
+The first run downloads the Android SDK and NDK, so it takes 40-60 minutes.
 Later runs reuse the cache and take a few minutes. The workflow file is
 `.github/workflows/android.yml`.
+
+The build works. Run 49176459658 (commit `21d762e`) made
+`queens4-0.1.0-arm64-v8a_armeabi-v7a-debug.apk`: 46 MB, both ARM ABIs, package
+`org.queens.queens4`, rule questions and the card art inside.
+
+Two things the build taught us, both already fixed in the spec:
+
+- `p4a.branch` must sit in `[app]`, or the newest packer builds Python 3.14 and
+  Kivy 2.3.0 will not compile.
+- A package part must not start with a digit: `org.4queens` fails at the Gradle
+  resource step, so the domain is `org.queens`.
 
 If the build stops on the SDK version, lower `android.api` in `buildozer.spec`
 from 36 to 34 and run it again.
@@ -122,9 +133,10 @@ The phase 4 check plays a whole match through the same calls the buttons make:
   Python 3.14 the packer now uses. `app/xmlcompat.py` gives the rules the few
   `etree` calls they make on top of the standard `xml.etree.ElementTree`.
   Check: `KIVY_NO_ARGS=1 python tests/phase5_no_lxml.py`.
-- Phase 7 (more screens): started. Cards and Decks exist. Store, quests,
-  drafts and the rest of the plan's v1 list still need screens.
+- Phase 7 (more screens): Cards, Decks, Quests, Store and Heroines exist.
+  Drafts and the rest of the plan's v1 list still need screens.
 - Phases 8-9 (polish, release): not done.
+- The APK: **built**. See *Build the APK* above.
 
 ## What a player can do today
 
@@ -135,8 +147,12 @@ to pull it up, then Play it (or Activate a charm). When the rules ask something
 End Phase advances and lets
 the AI reply. A result sheet offers Rematch or Home.
 
-Rules that ask a question (pick a mana colour, pick two cards) are answered by
-the headless policy: the first option wins. They do not ask the player yet.
+Rules that ask a question (pick a mana colour, pick two cards, pick from a card
+list) show a sheet, and the game waits for the tap.
+
+The Store sells cardbacks, emoji, logos and tap effects for gold: a tap arms a
+row and a second tap buys it. Heroines lists the 35 allies with their colour and
+affection, and opens their card art. Giving a gift is not wired yet.
 
 ## Device target
 
