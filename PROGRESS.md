@@ -24,6 +24,10 @@ Last updated: 2026-12-13.
   engine action runs on a worker thread, so a question can wait for a tap; the
   sheet is shown from that thread with `Clock.schedule_once`. Check:
   `KIVY_NO_ARGS=1 PYTHONPATH=engine python tests/phase6_prompts.py`.
+- **Phase 7b (Store)**: `app/screens/store.py` lists the 81 items the rules sell
+  (cardbacks, emoji, logos, tap effects) with their price. A tap arms a row and a
+  second tap buys it. The check refuses a sale when gold is short:
+  `KIVY_NO_ARGS=1 PYTHONPATH='.;engine' python tests/phase7_store.py`.
 - **Phase 6**: `buildozer.spec` (minapi 24, api 36, arm64 + armv7, kivy 2.3)
   and a root `main.py` for the packaged entry point. The APK is built on GitHub
   Actions. lxml is out of the build; `app/xmlcompat.py` stands in for it. Check:
@@ -33,8 +37,7 @@ Last updated: 2026-12-13.
 
 - **The APK.** buildozer needs Linux or WSL with Docker. This Windows machine
   has neither, so the spec is untested by a real build.
-- **Phases 7-9.** Cards, Store, Decks, quests, drafts and the rest of the v1
-  screen list. Only Home, Play, Settings and the match view exist.
+- **Phases 8-9.** Drafts, the heroine gifts and the rest of the v1 screen list.
 - The order-cards sheet is basic: it keeps the order unless the player taps
   cards. Everything else the rules ask now waits for the player.
 
@@ -62,6 +65,6 @@ Last updated: 2026-12-13.
 
 ## Next
 
-1. A sheet for rule questions: queue the modal prompts and let the player answer.
-2. Cards, Store and Decks screens.
-3. Build the APK on Linux or WSL, then test on a 2020 phone.
+1. Build the APK on GitHub Actions, then test on a 2020 phone.
+2. Drafts and the heroine gift screen.
+3. A confirm step for large purchases; today the store arms a row instead.

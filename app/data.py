@@ -189,6 +189,63 @@ def claim(quest: dict) -> dict:
         return {"error": str(exc)}
 
 
+def store_items() -> list[dict]:
+    """Cosmetics the store sells, with the price and whether they are owned."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        import unlockables_data
+        from click_effects_data import CLICK_EFFECTS
+
+        unlocked = set(card_economy.get_unlocked_items())
+        groups = (
+            ("Cardbacks", unlockables_data.CARDBACKS),
+            ("Emoji", unlockables_data.EMOJIS),
+            ("Logos", unlockables_data.LOGOS),
+            ("Effects", CLICK_EFFECTS),
+        )
+    except Exception as exc:
+        print(f"[data] store load failed: {exc}")
+        return []
+
+    rows = []
+    for kind, items in groups:
+        for item in items or []:
+            if item.get("unlock_type") != "store":
+                continue
+            item_id = str(item.get("id", ""))
+            if not item_id:
+                continue
+            rows.append({
+                "id": item_id,
+                "name": item.get("name") or item_id,
+                "kind": kind,
+                "price": _int(item.get("price_currency")),
+                "owned": unlockables_data.is_unlocked(item_id, unlocked),
+            })
+    rows.sort(key=lambda row: (row["owned"], row["kind"], row["price"], row["name"].lower()))
+    return rows
+
+
+def buy(item_id: str) -> dict:
+    """Buy one store item. Returns the new balance, or an error string."""
+    card_economy, _game_assets, _loader = _engine()
+    item = next((row for row in store_items() if row["id"] == item_id), None)
+    if item is None:
+        return {"error": f"No store item {item_id}."}
+    if item["owned"]:
+        return {"error": f"{item['name']} is already yours."}
+    balance = currency()
+    if balance < item["price"]:
+        return {"error": f"Need {item['price'] - balance} more gold."}
+    try:
+        balance = card_economy.add_currency(-item["price"])
+        card_economy.unlock_item(item_id)
+    except Exception as exc:
+        print(f"[data] buy failed for {item_id}: {exc}")
+        return {"error": str(exc)}
+    return {"ok": True, "balance": balance, "name": item["name"]}
+
+
 def currency() -> int:
     card_economy, _game_assets, _loader = _engine()
     try:

@@ -24,7 +24,7 @@ class HomeScreen(BaseScreen):
                         (">", "Play", f"{overview['opponents']} rivals", "play"),
             ("#", "Decks", f"{overview['decks']} saved", "decks"),
             ("*", "Cards", f"{overview['owned']} of {overview['total']}", "cards"),
-            ("+", "Store", f"{overview['currency']} gold", None),
+            ("+", "Store", f"{overview['currency']} gold", "store"),
         ]
         for glyph, title, status, target in tiles:
             grid.add_widget(Tile(

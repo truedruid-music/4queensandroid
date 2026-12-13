@@ -7,6 +7,7 @@ from app.screens.home import HomeScreen
 from app.screens.play import PlayScreen
 from app.screens.quests import QuestsScreen
 from app.screens.settings import SettingsScreen
+from app.screens.store import StoreScreen
 
 __all__ = ["BaseScreen", "CardsScreen", "DecksScreen", "HomeScreen", "PlayScreen",
-           "QuestsScreen", "SettingsScreen"]
+           "QuestsScreen", "SettingsScreen", "StoreScreen"]
