@@ -1,1 +1,0 @@
-"""Screens for menu navigation."""

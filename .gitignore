@@ -6,3 +6,5 @@ engine/replay/
 .buildozer/
 bin/
 build/
+app/_kitchen_sink.png
+app/_ks*.png

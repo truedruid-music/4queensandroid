@@ -1,0 +1,246 @@
+"""Headless replacement for the desktop modal helper.
+
+The rules call ``GameContext.modals`` for every prompt: "choose a mana colour",
+"pick two cards", "show this message". On the desktop that is a Kivy popup. On a
+phone it is a sheet. In a test it must be nothing at all.
+
+This module gives the rules an object with the same method names, and a policy
+for each one:
+
+- Messages and popups: dropped, but kept in ``log`` so a test can read them.
+- Choices: the first option is taken unless ``auto`` says otherwise, and the
+  callback fires at once.
+- Card picks: the first N cards are taken.
+
+``install()`` must run BEFORE any rule module is imported. It puts this module in
+``sys.modules["modal_example"]``, so ``from modal_example import Modal_Helper``
+finds it, and it stubs the other widget-heavy imports (``kivy.core.window``,
+``click_effect_burst``, ``sfx``). No Kivy window is ever created.
+
+Nothing here changes the rules. The engine files stay identical to the desktop
+repo, which is what keeps ``tools/sync_engine.py`` useful.
+"""
+
+from __future__ import annotations
+
+import sys
+import types
+from typing import Any, Callable, Iterable
+
+
+class HeadlessModals:
+    """Same method names as ``Modal_Helper``, no widgets."""
+
+    # The real helper is a single shared object; the rules read this flag.
+    IsModalOpen = False
+
+    def __init__(self) -> None:
+        self.log: list[str] = []
+        self.prompts: list[dict[str, Any]] = []
+        # Set to True when a prompt arrives that the policy cannot answer. The
+        # facade checks this so a stuck match fails loudly instead of hanging.
+        self.unanswered = 0
+        self.choice_policy: Callable[[str, list[Any]], Any] | None = None
+
+    # ── helpers ────────────────────────────────────────────────────────────
+    def _note(self, kind: str, text: Any, options: Iterable[Any] | None = None) -> None:
+        entry = {"kind": kind, "text": str(text), "options": list(options or [])}
+        self.prompts.append(entry)
+        self.log.append(f"[{kind}] {entry['text']}")
+
+    def _choose(self, message: Any, options: list[Any]) -> Any:
+        if not options:
+            self.unanswered += 1
+            return None
+        if self.choice_policy is not None:
+            picked = self.choice_policy(str(message), list(options))
+            if picked in options:
+                return picked
+        return options[0]
+
+    @staticmethod
+    def _call(callback: Callable | None, *candidates) -> None:
+        """Call the callback with as many arguments as it asks for.
+
+        The rules use several shapes: ``callback()``, ``callback(choice)``,
+        ``callback(cards)``. Passing the right number keeps both happy.
+        """
+        if not callable(callback):
+            return
+        import inspect
+
+        try:
+            sig = inspect.signature(callback)
+        except (TypeError, ValueError):
+            callback(*candidates)
+            return
+        needed = [
+            p for p in sig.parameters.values()
+            if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)
+            and p.default is p.empty
+        ]
+        count = len(needed)
+        if count == 0:
+            callback()
+        elif count <= len(candidates):
+            callback(*candidates[:count])
+        else:
+            callback(*candidates, *([None] * (count - len(candidates))))
+
+    # ── messages ───────────────────────────────────────────────────────────
+    def show_text_popup_no_border(self, what_text=None, **kwargs):
+        # The desktop helper takes what_text= as a keyword; other callers pass it
+        # positionally. Both land here.
+        self._note("text", what_text)
+
+    def show_card_details_popup(self, card=None, **kwargs):
+        self._note("card", getattr(card, "name", card))
+
+    def notify(self, message=None, **kwargs):  # used by a few handlers
+        self._note("notify", message)
+
+    # ── choices ────────────────────────────────────────────────────────────
+    def prompt_modal_choice(self, message=None, options=None, callback=None,
+                            dismissal_callback=None, may_Choice=False, **kwargs):
+        options = list(options or [])
+        picked = self._choose(message, options)
+        self._note("choice", message, options)
+        if picked is None:
+            self._call(dismissal_callback)
+            return
+        self._call(callback, picked)
+
+    def prompt_modal_choice_with_card(self, message=None, options=None, card=None, callback=None,
+                                      dismissal_callback=None, **kwargs):
+        options = list(options or [])
+        picked = self._choose(message, options)
+        self._note("choice_with_card", message, options)
+        if picked is None:
+            self._call(dismissal_callback)
+            return
+        self._call(callback, picked)
+
+    # ── card lists ─────────────────────────────────────────────────────────
+    def show_card_list_modal(self, card_list=None, callback=None, on_dismiss=None, **kwargs):
+        cards = list(card_list or [])
+        self._note("card_list", f"{len(cards)} cards")
+        self._call(callback)
+        self._call(on_dismiss)
+
+    def show_card_list_with_question(self, card_list=None, question=None, options=None,
+                                     callback=None, message=None, **kwargs):
+        cards = list(card_list or [])
+        text = question if question is not None else message
+        picked = self._choose(text, list(options or []))
+        self._note("card_list_question", text, options)
+        self._call(callback, picked)
+
+    def pick_x_cards_from_card_list_modal(self, card_list=None, x=0, callback=None, **kwargs):
+        cards = list(card_list or [])
+        picked = cards[: max(0, int(x))]
+        self._note("pick_cards", f"picked {len(picked)} of {len(cards)}")
+        self._call(callback, picked)
+
+    def show_order_cards_modal(self, card_list=None, callback=None, **kwargs):
+        cards = list(card_list or [])
+        self._note("order_cards", f"{len(cards)} cards")
+        self._call(callback, cards)
+
+    # Anything the desktop helper grows later: accept it and do nothing, so a
+    # new rule cannot crash the headless path with a missing method.
+    def __getattr__(self, name: str):
+        if name.startswith("__"):
+            raise AttributeError(name)
+
+        def _noop(*args, **kwargs):
+            self._note(name, args[0] if args else "")
+
+        return _noop
+
+
+class _FakeWindow:
+    """Stand-in for ``kivy.core.window.Window``. No GL, no window."""
+
+    size = (1280, 720)
+    width = 1280
+    height = 720
+    rotation = 0
+
+    def bind(self, *args, **kwargs):
+        return None
+
+    def unbind(self, *args, **kwargs):
+        return None
+
+    def add_widget(self, *args, **kwargs):
+        return None
+
+    def remove_widget(self, *args, **kwargs):
+        return None
+
+
+class _NoOpMeta(type):
+    """Swallow any class-level call, e.g. ``SfxManager.play('shuffle')``."""
+
+    def __getattr__(cls, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return lambda *a, **k: None
+
+
+class _NoOpSfx(metaclass=_NoOpMeta):
+    """Stand-in for ``SfxManager``. Silent."""
+
+    @classmethod
+    def initialize(cls, *args, **kwargs):
+        return cls()
+
+    @classmethod
+    def get_instance(cls, *args, **kwargs):
+        return cls()
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return lambda *a, **k: None
+
+
+def _module(name: str, **attrs) -> types.ModuleType:
+    mod = types.ModuleType(name)
+    for key, value in attrs.items():
+        setattr(mod, key, value)
+    return mod
+
+
+def install() -> HeadlessModals:
+    """Stub the widget modules and return the shared modal adapter.
+
+    Call this before importing any rule module.
+    """
+    modals = HeadlessModals()
+
+    # The rules do: from modal_example import Modal_Helper
+    sys.modules["modal_example"] = _module("modal_example", Modal_Helper=HeadlessModals)
+
+    # ingame_context does: from kivy.core.window import Window
+    # Importing the real one opens a window and loads GL. Replace it first.
+    window_mod = _module("kivy.core.window", Window=_FakeWindow())
+    sys.modules["kivy.core.window"] = window_mod
+    kivy_pkg = sys.modules.get("kivy")
+    if kivy_pkg is not None:
+        core = getattr(kivy_pkg, "core", None)
+        if core is not None:
+            core.window = window_mod
+
+    # ingame_context does: from click_effect_burst import spawn_card_resolve_burst
+    sys.modules["click_effect_burst"] = _module(
+        "click_effect_burst",
+        spawn_card_resolve_burst=lambda *a, **k: None,
+        spawn_burst=lambda *a, **k: None,
+        ClickEffectManager=_NoOpSfx,
+    )
+
+    # ingame_context does: from sfx import SfxManager
+    sys.modules["sfx"] = _module("sfx", SfxManager=_NoOpSfx)
+
+    return modals
