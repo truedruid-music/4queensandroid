@@ -246,6 +246,60 @@ def buy(item_id: str) -> dict:
     return {"ok": True, "balance": balance, "name": item["name"]}
 
 
+def heroines() -> list[dict]:
+    """The 35 heroines: name, vibe and how far their affection has come."""
+    card_economy, game_assets, _loader = _engine()
+    try:
+        from gifts_data import get_heroine_vibe, get_vibe_display_name
+
+        affection = card_economy.load_heroine_affection()
+        root = ET.fromstring(game_assets.card_db_bytes())
+    except Exception as exc:
+        print(f"[data] heroine load failed: {exc}")
+        return []
+
+    cards = {}
+    for node in root.findall("card"):
+        number = _int(_text(node, "card_number"))
+        if 1 <= number <= 35:
+            cards[number] = {
+                "name": _text(node, "name") or f"Card {number:03d}",
+                "text": " ".join(_text(node, "text").split()),
+                "type": _text(node, "card_type") or "HEROINE",
+            }
+
+    rows = []
+    for number in range(1, 36):
+        card = cards.get(number, {"name": f"Card {number:03d}", "text": "", "type": "HEROINE"})
+        entry = affection.get(number) or {}
+        try:
+            vibe = get_vibe_display_name(get_heroine_vibe(number))
+        except Exception:
+            vibe = get_heroine_vibe(number).title()
+        rows.append({
+            "number": number,
+            "name": card["name"],
+            "text": card["text"],
+            "type": card["type"],
+            "vibe": vibe,
+            "progress": _int(entry.get("progress")),
+            "claimed": len(entry.get("rewards_claimed") or ()),
+        })
+    rows.sort(key=lambda row: (-row["progress"], row["number"]))
+    return rows
+
+
+def gift_count() -> int:
+    """How many gifts the player holds, ready to give."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        inventory = card_economy.load_inventory()
+    except Exception as exc:
+        print(f"[data] gift count failed: {exc}")
+        return 0
+    return sum(_int(qty) for item_id, qty in inventory.items() if str(item_id).startswith("gift_"))
+
+
 def currency() -> int:
     card_economy, _game_assets, _loader = _engine()
     try:

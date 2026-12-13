@@ -47,6 +47,10 @@ class HomeScreen(BaseScreen):
 
         self.section("MORE")
         self.body.add_widget(ListRow(
+            title="Heroines", subtitle="Affection, colour and their cards",
+            on_tap=lambda _row: self.nav("heroines"),
+        ))
+        self.body.add_widget(ListRow(
             title="Quests", subtitle="Daily, repeatable and milestones",
             on_tap=lambda _row: self.nav("quests"),
         ))

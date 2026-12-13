@@ -28,6 +28,10 @@ Last updated: 2026-12-13.
   (cardbacks, emoji, logos, tap effects) with their price. A tap arms a row and a
   second tap buys it. The check refuses a sale when gold is short:
   `KIVY_NO_ARGS=1 PYTHONPATH='.;engine' python tests/phase7_store.py`.
+- **Phase 7c (Heroines)**: `app/screens/heroines.py` lists the 35 heroines with
+  their colour, affection and claimed rewards. A tap opens the card art in the
+  collection's sheet. The gifts line reads the rules' inventory; giving a gift
+  is not wired yet.
 - **Phase 6**: `buildozer.spec` (minapi 24, api 36, arm64 + armv7, kivy 2.3)
   and a root `main.py` for the packaged entry point. The APK is built on GitHub
   Actions. lxml is out of the build; `app/xmlcompat.py` stands in for it. Check:
@@ -66,5 +70,5 @@ Last updated: 2026-12-13.
 ## Next
 
 1. Build the APK on GitHub Actions, then test on a 2020 phone.
-2. Drafts and the heroine gift screen.
+2. Giving a gift from the Heroines screen, once gifts show up in the inventory.
 3. A confirm step for large purchases; today the store arms a row instead.

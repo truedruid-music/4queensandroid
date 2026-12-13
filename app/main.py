@@ -38,8 +38,8 @@ from kivy.uix.screenmanager import NoTransition, ScreenManager  # noqa: E402
 from app import data, fonts, storage, theme  # noqa: E402
 from app.match import MatchScreen  # noqa: E402
 from app.screens import (  # noqa: E402
-    CardsScreen, DecksScreen, HomeScreen, PlayScreen, QuestsScreen, SettingsScreen,
-    StoreScreen,
+    CardsScreen, DecksScreen, HeroinesScreen, HomeScreen, PlayScreen, QuestsScreen,
+    SettingsScreen, StoreScreen,
 )
 
 
@@ -65,6 +65,7 @@ class QueensApp(App):
             ("decks", DecksScreen),
             ("quests", QuestsScreen),
             ("store", StoreScreen),
+            ("heroines", HeroinesScreen),
             ("match", MatchScreen),
         ):
             self.manager.add_widget(factory(name=name, nav=self.go))
@@ -75,9 +76,10 @@ class QueensApp(App):
                 self.manager.current = "match"
             else:
                 self.manager.current = self.shot if self.shot in self.manager.screen_names else "home"
-            if self.shot == "card":
-                self.manager.current = "cards"
-                Clock.schedule_once(lambda *_: self.manager.get_screen("cards").demo_open(), 1.6)
+            if self.shot in ("card", "heroine"):
+                self.manager.current = "cards" if self.shot == "card" else "heroines"
+                Clock.schedule_once(
+                    lambda *_: self.manager.current_screen.demo_open(), 1.6)
             if self.shot in match_shots:
                 self._shot_match()
                 if self.shot in ("sheet", "result", "after", "prompt", "answered"):
