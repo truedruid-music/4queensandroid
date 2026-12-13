@@ -47,6 +47,11 @@ Last updated: 2026-12-13.
   list behind it is cleared. Look pass: gradient plates, gold hairline section
   rules, serif headings, a chevron on every row, and gold glyph plates on the
   home tiles.
+- **Phase 8c (face first, tinted rows)**: the card sheet now gives the face four
+  fifths of the screen and keeps a thin strip under it for the name, the cost,
+  the text and the action. Cards rows are tinted by mana colour, like the card
+  editor's left panel: `kit.horizontal_gradient` blends the colours and fades
+  them out before the chips. A card with no cost is tinted by its type.
 - **Phase 6**: `buildozer.spec` (minapi 24, api 36, arm64 + armv7, kivy 2.3)
   and a root `main.py` for the packaged entry point. The APK is built on GitHub
   Actions. lxml is out of the build; `app/xmlcompat.py` stands in for it. Check:

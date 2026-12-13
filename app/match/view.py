@@ -204,68 +204,60 @@ class CardRow(Tappable):
 
 
 class CardSheet(Widget):
-    """The pulled-up card: full text, one action, one way out."""
+    """The pulled-up card: the face fills the top of the screen.
+
+    The face is a picture of the card, rule text included, so it gets four
+    fifths of the screen. The strip under it repeats the text in screen type and
+    holds the one action.
+    """
+
+    FACE_SHARE = 0.8
 
     def __init__(self, on_close, on_action, **kwargs):
         super().__init__(**kwargs)
         self._on_close = on_close
         self._on_action = on_action
         self._card = None
+        self._has_art = False
         with self.canvas.before:
-            self._dim = Color(0, 0, 0, 0.74)
+            self._dim = Color(0, 0, 0, 0.9)
             self._scrim = Rectangle(pos=self.pos, size=self.size)
         self.bind(pos=self._sync, size=self._sync)
 
-        self._panel = Panel(padding=[dp(14), dp(12)], spacing=dp(8))
+        # The face: a plain field; the image keeps its own ratio inside it.
+        self._face = Widget()
+        self._art = Image(fit_mode="contain")
+        self._face.add_widget(self._art)
+        self._face.bind(pos=self._sync_face, size=self._sync_face)
+        self.add_widget(self._face)
+
+        self._panel = Panel(padding=[dp(14), dp(10)], spacing=dp(6))
         self.add_widget(self._panel)
 
         head = BoxLayout(size_hint_y=None, height=dp(26), spacing=dp(8))
         self._kind = Chip(text="CARD", colour=theme.GOLD)
         head.add_widget(self._kind)
-        head.add_widget(Label(text="", size=theme.FONT_MICRO))  # spacer
+        self._name = Title(text="", size=theme.FONT_HEADING, shorten=True)
+        head.add_widget(self._name)
         close = Chip(text="Close", colour=theme.MUTED)
         close.bind(on_touch_down=self._tap_close)
         head.add_widget(close)
         self._panel.add_widget(head)
 
-        # Art sits at the top left, only when a card is pulled up (plan D6).
-        top = BoxLayout(size_hint_y=None, height=dp(274), spacing=dp(12))
-        self._top = top
-        self._art = Image(size_hint=(None, None), size=(dp(190), dp(266)),
-                          allow_stretch=True, keep_ratio=True)
-        self._art_frame = Panel(size_hint=(None, None), size=(dp(194), dp(270)),
-                                padding=[dp(2), dp(2)], colour=theme.BG_SOFT,
-                                border=theme.LINE)
-        self._art_frame.add_widget(self._art)
-        top.add_widget(self._art_frame)
-        names = BoxLayout(orientation="vertical", spacing=dp(4))
-        self._name = Title(text="", size=theme.FONT_TITLE, halign="left",
-                           size_hint_y=None, height=dp(96), valign="top")
-        names.add_widget(self._name)
-        self._cost = Label(text="", size=theme.FONT_SMALL, colour=theme.MUTED,
-                           size_hint_y=None, height=dp(18))
-        names.add_widget(self._cost)
-        self._set_line = Label(text="", size=theme.FONT_MICRO, colour=theme.DIM,
-                               size_hint_y=None, height=dp(16), shorten=True)
-        names.add_widget(self._set_line)
-        top.add_widget(names)
-        self._panel.add_widget(top)
+        self._cost = Label(text="", size=theme.FONT_MICRO, colour=theme.MUTED,
+                           size_hint_y=None, height=dp(16), shorten=True)
+        self._panel.add_widget(self._cost)
 
-        # The rule text takes whatever room the taller sheet leaves, on its own
-        # plate: a short text then reads as a panel, not as empty space.
-        text_plate = Panel(size_hint_y=1, padding=[dp(10), dp(8)], spacing=0,
-                           colour=theme.BG_SOFT, border=theme.LINE)
         body = ScrollView(do_scroll_x=False, bar_width=dp(2),
                           bar_color=(*theme.GOLD_DIM[:3], 0.5))
-        self._text = Label(text="", size=theme.FONT_BODY, wrap=True, halign="left",
+        self._text = Label(text="", size=theme.FONT_SMALL, wrap=True, halign="left",
                            colour=theme.TEXT, size_hint_y=None, valign="top")
         self._text.bind(texture_size=self._text.setter("size"))
         body.add_widget(self._text)
-        text_plate.add_widget(body)
-        self._panel.add_widget(text_plate)
+        self._panel.add_widget(body)
 
         self._hint = Label(text="", size=theme.FONT_MICRO, colour=theme.DIM,
-                           size_hint_y=None, height=dp(18))
+                           size_hint_y=None, height=dp(16))
         self._panel.add_widget(self._hint)
 
         self._action = PrimaryButton(text="PLAY", on_tap=lambda _b: self._act())
@@ -274,17 +266,24 @@ class CardSheet(Widget):
     def _sync(self, *_):
         self._scrim.pos = self.pos
         self._scrim.size = self.size
-        # Four fifths of the screen: the card is the whole of the view.
-        height = min(self.height * 0.8, dp(620))
+        face_height = self.height * self.FACE_SHARE if self._has_art else 0
+        self._face.pos = (self.x, self.y + self.height - face_height)
+        self._face.size = (self.width, face_height)
+        self._face.opacity = 1 if self._has_art else 0
         self._panel.pos = (self.x, self.y)
-        self._panel.size = (self.width, height)
+        self._panel.size = (self.width, self.height - face_height)
+
+    def _sync_face(self, *_):
+        self._art.pos = self._face.pos
+        self._art.size = self._face.size
 
     def open_card(self, card: dict, can_play: bool, can_activate: bool,
                   show_action: bool = True) -> "CardSheet":
         # A read-only sheet (the Cards screen) hides the action button and the
-        # hint that belongs to it.
+        # hint that belongs to it, and gives the room to the text.
         self._action.opacity = 1 if show_action else 0
         self._action.disabled = not show_action
+        self._action.height = dp(theme.TAP_PREFERRED + 8) if show_action else 0
         self._hint.opacity = 1 if show_action else 0
         self._card = card
         self._kind.text = str(card.get("type", "CARD")).upper()
@@ -293,9 +292,10 @@ class CardSheet(Widget):
         bits = [f"{n} {k.title()}" for k, n in costs.items()]
         if card.get("girl_cost"):
             bits.append(f"{card['girl_cost']} girl")
-        self._cost.text = "  ·  ".join(bits) if bits else "No cost"
         number = card.get("number") or 0
-        self._set_line.text = f"Card {number}" if number else ""
+        if number:
+            bits.append(f"Card {number}")
+        self._cost.text = ("  ·  ".join(bits) if bits else "No cost")
         text = card.get("text") or "No text on this card."
         self._text.halign = "left"
         # Card text comes from XML with line breaks and indents; one line reads
@@ -304,10 +304,8 @@ class CardSheet(Widget):
         self._text.text_size = (max(self.width - dp(40), 1), None)
         art = _art_path(number)
         self._art.source = art
-        self._art.opacity = 1 if art else 0
-        self._art_frame.opacity = 1 if art else 0
-        # No art: the header does not keep a hole where the face would be.
-        self._top.height = dp(274) if art else dp(96)
+        self._has_art = bool(art)
+        self._sync()
         usable = can_play or can_activate
         self._action.set_accent(usable)
         if can_play:

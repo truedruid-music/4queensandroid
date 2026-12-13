@@ -54,6 +54,44 @@ def vertical_gradient(bottom, top=None, steps: int = 24) -> Texture:
     return texture
 
 
+def horizontal_gradient(colours, steps: int = 64, start_alpha: float = 0.16):
+    """A ``steps`` x 1 texture: the colours on the left, fading out to the right.
+
+    This is the card editor's left-panel tint: a row shows a card's mana colours
+    as one soft stripe that dies away before the chips. Two colours blend into
+    each other instead of meeting at a seam.
+    """
+    if not colours:
+        return None
+    key = ("h", tuple(tuple(c) for c in colours), round(start_alpha, 3), steps)
+    texture = _GRADIENTS.get(key)
+    if texture is not None:
+        return texture
+    texture = Texture.create(size=(steps, 1), colorfmt="rgba")
+    data = bytearray()
+    for column in range(steps):
+        share = column / max(1, steps - 1)
+        # Pick the two colours either side of this column and mix them.
+        if len(colours) == 1:
+            low = high = colours[0]
+            mix = 0.0
+        else:
+            spot = share * (len(colours) - 1)
+            index = min(len(colours) - 2, int(spot))
+            low, high = colours[index], colours[index + 1]
+            mix = spot - index
+        alpha = start_alpha * (1.0 - share) ** 1.3
+        for channel in range(3):
+            value = low[channel] + (high[channel] - low[channel]) * mix
+            data.append(max(0, min(255, int(round(value * 255)))))
+        data.append(max(0, min(255, int(round(alpha * 255)))))
+    texture.blit_buffer(bytes(data), colorfmt="rgba", bufferfmt="ubyte")
+    texture.mag_filter = "linear"
+    texture.min_filter = "linear"
+    _GRADIENTS[key] = texture
+    return texture
+
+
 class Label(KivyLabel):
     """Text with theme defaults. Natural size unless ``wrap=True``."""
 
@@ -262,7 +300,7 @@ class Tappable(ButtonBehavior, Panel):
 class ListRow(Tappable):
     """One tappable row: primary line, optional secondary line, chips on the right."""
 
-    def __init__(self, title="", subtitle="", chips=None, on_tap=None, **kwargs):
+    def __init__(self, title="", subtitle="", chips=None, on_tap=None, tint=None, **kwargs):
         self.on_tap = on_tap
         self._selected = False
         # Two lines: the title gets the full width, the meta row below holds the
@@ -299,6 +337,28 @@ class ListRow(Tappable):
                 right.add_widget(Chip(text=text))
             meta.add_widget(right)
         self.add_widget(meta)
+
+        # The colour stripe rides on the plate, under the text.
+        with self.canvas.before:
+            self._tint_colour = Color(1, 1, 1, 1)
+            self._tint_rect = RoundedRectangle(pos=self.pos, size=(0, 0),
+                                               radius=[self._radius])
+        self.bind(pos=self._sync_tint, size=self._sync_tint)
+        if tint:
+            self.set_tint(tint)
+
+    def _sync_tint(self, *_):
+        self._tint_rect.pos = (self.x + 1, self.y + 1)
+        self._tint_rect.size = (max(0, self.width - 2), max(0, self.height - 2))
+
+    def set_tint(self, colours) -> None:
+        """Tint the row with a card's colours. An empty list leaves it plain."""
+        texture = horizontal_gradient(colours or [])
+        if texture is None:
+            self._tint_rect.size = (0, 0)
+            return
+        self._tint_rect.texture = texture
+        self._sync_tint()
 
     def set_title(self, text: str) -> None:
         self._title.text = text
@@ -433,4 +493,5 @@ class Section(BoxLayout):
 
 
 __all__ = ["Label", "Title", "Panel", "ListRow", "Chip", "Tile", "MeterBar",
-           "PrimaryButton", "Tappable", "Section", "Rule", "vertical_gradient"]
+           "PrimaryButton", "Tappable", "Section", "Rule", "vertical_gradient",
+           "horizontal_gradient"]
