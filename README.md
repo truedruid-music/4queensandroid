@@ -129,7 +129,9 @@ The phase 4 check plays a whole match through the same calls the buttons make:
 
 Home shows real numbers. Play picks a deck and a rival. Start deals a match.
 The board shows the opponent, a live rule feed, your field and hand. Tap a card
-to pull it up, then Play it (or Activate a charm). End Phase advances and lets
+to pull it up, then Play it (or Activate a charm). When the rules ask something
+(a colour, some cards, an order), a sheet stops the game until you answer.
+End Phase advances and lets
 the AI reply. A result sheet offers Rematch or Home.
 
 Rules that ask a question (pick a mana colour, pick two cards) are answered by

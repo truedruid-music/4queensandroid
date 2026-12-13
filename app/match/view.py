@@ -9,6 +9,8 @@ the rules just did, newest at the bottom.
 from __future__ import annotations
 
 import os
+import threading
+import traceback
 
 from kivy.clock import Clock
 from kivy.graphics import Color, Ellipse, Rectangle
@@ -72,6 +74,26 @@ def _hex(colour) -> str:
 def _safe(text: str) -> str:
     """Escape the few characters Kivy markup reads."""
     return str(text).replace("&", "&amp;").replace("[", "&#91;").replace("]", "&#93;")
+
+
+def _card_dict(card) -> dict:
+    """A rule card object as the row widgets read it. The object rides along."""
+    costs = {key: value for key, value in (getattr(card, "mana_cost", {}) or {}).items()
+             if value}
+    return {
+        "id": getattr(card, "card_ingame_identifier", ""),
+        "number": int(getattr(card, "card_number", 0) or 0),
+        "name": getattr(card, "name", "Card"),
+        "type": getattr(getattr(card, "card_type", None), "name", ""),
+        "text": getattr(card, "text", "") or "",
+        "cost": costs,
+        "girl_cost": int(getattr(card, "girl_cost", 0) or 0),
+        "frozen": bool(getattr(card, "is_frozen", False)),
+        "silenced": bool(getattr(card, "is_silenced", False)),
+        "playable": False,
+        "activatable": False,
+        "ref": card,
+    }
 
 
 class Pip(Widget):
@@ -341,6 +363,164 @@ class ResultSheet(Widget):
         self.disabled = False
 
 
+class PromptSheet(Widget):
+    """A rule question the player must answer: a colour, some cards, an order.
+
+    The rules stop at the question, so the answer goes straight back to them.
+    """
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self._on_answer = None
+        self._picked: list = []
+        self._want = 0
+        self._kind = ""
+        self._rows: dict = {}
+        self._options: list = []
+        self._need = dp(200)
+        with self.canvas.before:
+            self._dim = Color(0, 0, 0, 0.78)
+            self._scrim = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync, size=self._sync)
+
+        self._panel = Panel(padding=[dp(14), dp(12)], spacing=dp(8))
+        self.add_widget(self._panel)
+
+        head = BoxLayout(size_hint_y=None, height=dp(24), spacing=dp(8))
+        head.add_widget(Chip(text="THE RULES ASK", colour=theme.GOLD))
+        head.add_widget(Label(text="", size=theme.FONT_MICRO))
+        self._panel.add_widget(head)
+
+        self._title = Title(text="", size=theme.FONT_HEADING, halign="left",
+                            size_hint_y=None, height=dp(48), valign="top")
+        self._panel.add_widget(self._title)
+
+        self._hint = Label(text="", size=theme.FONT_SMALL, colour=theme.MUTED,
+                           size_hint_y=None, height=dp(20))
+        self._panel.add_widget(self._hint)
+
+        self._scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
+                                  bar_color=(*theme.GOLD_DIM[:3], 0.5))
+        self._list = BoxLayout(orientation="vertical", size_hint_y=None,
+                               spacing=dp(6))
+        self._list.bind(minimum_height=self._list.setter("height"))
+        self._scroll.add_widget(self._list)
+        self._panel.add_widget(self._scroll)
+
+        self._confirm = PrimaryButton(text="CONFIRM", on_tap=lambda _b: self._submit())
+        self._panel.add_widget(self._confirm)
+
+    def _sync(self, *_):
+        self._scrim.pos = self.pos
+        self._scrim.size = self.size
+        # As tall as the question needs, never more than most of the screen.
+        height = min(self.height * 0.8, max(dp(200), self._need))
+        self._panel.pos = (self.x, self.y)
+        self._panel.size = (self.width, height)
+
+    def show_question(self, kind: str, payload: dict, on_answer) -> "PromptSheet":
+        self._kind = kind
+        self._on_answer = on_answer
+        self._picked = []
+        self._rows = {}
+        self._options = []
+        self._list.clear_widgets()
+        cards = list(payload.get("cards") or [])
+        options = list(payload.get("options") or [])
+        self._options = options
+        message = str(payload.get("message") or "").strip()
+
+        if options:
+            self._want = 0
+            self._title.text = message or "Choose one."
+            self._hint.text = "Tap an answer."
+            self._confirm.opacity = 0
+            self._confirm.disabled = True
+            for option in options:
+                label = str(option).replace("_", " ").title()
+                self._list.add_widget(PrimaryButton(
+                    text=label, accent=False,
+                    on_tap=lambda _b, value=option: self._answer(value)))
+            self._need = dp(206 + len(options) * 56 + max(0, len(options) - 1) * 6)
+            self._sync()
+            return self
+
+        self._want = int(payload.get("num_cards") or len(cards))
+        self._title.text = message or f"Choose {self._want} card(s)."
+        self._hint.text = (f"Tap to choose. {self._want} needed."
+                           if kind == "pick_cards" else "Keep this order, or tap two cards to swap.")
+        for card in cards:
+            data = _card_dict(card)
+            row = CardRow(data, on_tap=self._toggle)
+            self._rows[data["id"]] = row
+            self._list.add_widget(row)
+        self._confirm.opacity = 1
+        self._confirm.disabled = False
+        self._confirm.children[0].text = (f"TAKE {self._want}" if kind == "pick_cards"
+                                         else "KEEP THIS ORDER")
+        self._need = dp(206 + len(cards) * 50 + max(0, len(cards) - 1) * 6)
+        self._sync()
+        self._update_hint()
+        return self
+
+    def hide(self) -> None:
+        self._on_answer = None
+        self._picked = []
+        self._rows = {}
+        self._list.clear_widgets()
+
+    # ── answers ────────────────────────────────────────────────────────────
+    def _answer(self, value) -> None:
+        callback, self._on_answer = self._on_answer, None
+        if callback:
+            callback(value)
+
+    def _toggle(self, data: dict) -> None:
+        ref = data.get("ref")
+        if ref is None:
+            return
+        if ref in self._picked:
+            self._picked.remove(ref)
+        elif self._kind == "order_cards" and self._picked:
+            # Second tap on a card in an order question swaps the two.
+            index = self._picked.index(self._picked[-1])
+            self._picked.insert(index, ref)
+        elif len(self._picked) < self._want:
+            self._picked.append(ref)
+        for key, row in self._rows.items():
+            chosen = any(getattr(c, "card_ingame_identifier", None) == key
+                         for c in self._picked)
+            row.set_border(theme.GOLD if chosen else theme.LINE)
+        self._update_hint()
+
+    def answer_last(self) -> bool:
+        """Take the last answer on offer. The screenshot runner uses this."""
+        if self._kind == "choice" and self._options:
+            self._answer(self._options[-1])
+            return True
+        return False
+
+    def _update_hint(self) -> None:
+        if self._kind == "pick_cards":
+            self._hint.text = f"{len(self._picked)} of {self._want} chosen." 
+
+    def _submit(self) -> None:
+        if self._kind == "pick_cards":
+            if len(self._picked) < self._want:
+                return
+            self._answer(list(self._picked))
+            return
+        if self._kind == "order_cards":
+            order = list(self._picked) or [row.card.get("ref") for row in self._rows.values()]
+            order = [c for c in order if c is not None]
+            self._answer(order)
+
+    def on_touch_down(self, touch):
+        # Swallow the touch so the board below cannot take it.
+        super().on_touch_down(touch)
+        return True
+
+
 class MatchScreen(Screen):
     """A live match. One board, one feed, one hand."""
 
@@ -445,6 +625,7 @@ class MatchScreen(Screen):
         self._sheet = CardSheet(on_close=self._close_sheet, on_action=self._use_card)
         self._result = ResultSheet(on_home=lambda: self.nav("home"),
                                    on_rematch=self._rematch)
+        self._prompt = PromptSheet()
 
     # ── lifecycle ──────────────────────────────────────────────────────────
     def _sync_bg(self, *_):
@@ -455,9 +636,10 @@ class MatchScreen(Screen):
         """Set the two seats going, then paint them."""
         self.deck_id = deck_id
         self.opponent = opponent or {}
-        for child in (self._sheet, self._result):
+        for child in (self._sheet, self._result, self._prompt):
             if child.parent is self:
                 self.remove_widget(child)
+        self._prompt.hide()
         self._feed.text = "Dealing the decks…"
         self._hand_box.clear_widgets()
         Clock.schedule_once(lambda *_: self._deal(), 0.05)
@@ -466,18 +648,74 @@ class MatchScreen(Screen):
         from engine import facade
 
         try:
-            self.match = facade.start_match(self.deck_id, self.opponent.get("deck", ""))
-            self.match.begin()
+            match = facade.start_match(self.deck_id, self.opponent.get("deck", ""))
+            match.answer_with(self._ask)
         except Exception as exc:
-            import traceback
-
             traceback.print_exc()
             self._feed.text = f"[color={_hex(theme.DANGER)}]The match could not start: {exc}[/color]"
             self.match = None
             return
+        self.match = match
+        # The deal can raise a rule question too, so it runs off the UI thread.
+        self._run(match.begin)
+
+    # ── the job thread ─────────────────────────────────────────────────────
+    def _run(self, work) -> None:
+        """Run one engine action on a worker thread.
+
+        The rules are plain, blocking Python. A rule question has to stop them
+        until the player taps, so the action runs off the UI thread and the
+        sheet is shown from there with ``Clock.schedule_once``.
+        """
+        if self._busy or self.match is None:
+            return
+        self._busy = True
+        self._hint.text = "Working…"
+
+        def runner():
+            try:
+                work()
+            except Exception:
+                traceback.print_exc()
+            finally:
+                Clock.schedule_once(lambda *_: self._job_done(), 0)
+
+        threading.Thread(target=runner, daemon=True).start()
+
+    def _job_done(self) -> None:
+        self._busy = False
+        self._hide_prompt()
         self.refresh()
-        if self.match.finished:
-            self._show_result()
+
+    def _ask(self, kind: str, payload: dict):
+        """Answer a rule question. Called on the job thread; blocks until a tap."""
+        if kind not in ("choice", "pick_cards", "order_cards"):
+            return None
+        print(f"[match] the rules ask: {kind}")
+        done = threading.Event()
+        answer: dict = {"value": None}
+
+        def deliver(value) -> None:
+            answer["value"] = value
+            done.set()
+
+        Clock.schedule_once(lambda *_: self._show_prompt(kind, payload, deliver), 0)
+        done.wait()
+        print(f"[match] answered: {kind}")
+        Clock.schedule_once(lambda *_: self._hide_prompt(), 0)
+        return answer["value"]
+
+    def _show_prompt(self, kind: str, payload: dict, deliver) -> None:
+        self._prompt.pos = self.pos
+        self._prompt.size = self.size
+        self._prompt.show_question(kind, payload, deliver)
+        if self._prompt.parent is not self:
+            self.add_widget(self._prompt)
+
+    def _hide_prompt(self) -> None:
+        if self._prompt.parent is self:
+            self.remove_widget(self._prompt)
+        self._prompt.hide()
 
     def _rematch(self) -> None:
         self.prepare(self.deck_id, self.opponent)
@@ -593,26 +831,16 @@ class MatchScreen(Screen):
     def _use_card(self, card: dict) -> None:
         if self._busy or self.match is None:
             return
-        self._busy = True
-        try:
-            if card.get("activatable") and not card.get("playable"):
-                self.match.activate(card["id"])
-            else:
-                self.match.play(card["id"])
-        finally:
-            self._busy = False
         self._close_sheet()
-        self.refresh()
+        if card.get("activatable") and not card.get("playable"):
+            self._run(lambda: self.match.activate(card["id"]))
+        else:
+            self._run(lambda: self.match.play(card["id"]))
 
     def _end(self) -> None:
         if self._busy or self.match is None:
             return
-        self._busy = True
-        try:
-            self.match.end_phase()
-        finally:
-            self._busy = False
-        self.refresh()
+        self._run(self.match.end_phase)
 
     def _show_result(self) -> None:
         if self.match is None or not self.match.finished:

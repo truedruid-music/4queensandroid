@@ -63,16 +63,17 @@ class QueensApp(App):
             self.manager.add_widget(factory(name=name, nav=self.go))
 
         if self.shot:
-            match_shots = ("match", "sheet", "result", "after")
+            match_shots = ("match", "sheet", "result", "after", "prompt", "answered")
             if self.shot in match_shots:
                 self.manager.current = "match"
             else:
                 self.manager.current = self.shot if self.shot in self.manager.screen_names else "home"
             if self.shot in match_shots:
                 self._shot_match()
-                if self.shot in ("sheet", "result", "after"):
+                if self.shot in ("sheet", "result", "after", "prompt", "answered"):
                     Clock.schedule_once(self._shot_variant, 3.2)
-            Clock.schedule_once(self._save_shot, 4.8 if self.shot in match_shots else 2.4)
+            delay = 7.0 if self.shot == "answered" else (4.8 if self.shot in match_shots else 2.4)
+            Clock.schedule_once(self._save_shot, delay)
         return self.manager
 
     def _shot_match(self) -> None:
@@ -103,6 +104,18 @@ class QueensApp(App):
             if card:
                 screen._use_card(card)
                 print(f"[app] played {card['name']}")
+        elif self.shot == "answered":
+            if screen._prompt.parent is not None:
+                screen._prompt.answer_last()
+        elif self.shot == "prompt":
+            if screen._prompt.parent is not None:
+                return  # a real question is already up
+            screen._show_prompt(
+                "choice",
+                {"message": "Leaf-made Circlet: choose the mana colour to gain.",
+                 "options": ["WHITE", "BLACK", "BLUE", "GREEN", "PINK"]},
+                lambda value: None,
+            )
         else:
             screen.match.context.victory_winner = "USER"
             screen.refresh()

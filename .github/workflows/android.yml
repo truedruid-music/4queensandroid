@@ -42,8 +42,9 @@ jobs:
             zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev
           python -m pip install --upgrade pip
           # 1.5.0 matches the pinned python-for-android release (see
-          # p4a.branch in buildozer.spec).
-          pip install buildozer==1.5.0
+          # p4a.branch in buildozer.spec). The pinned packer also needs
+          # Cython installed beside it, which newer buildozer did on its own.
+          pip install buildozer==1.5.0 "cython==3.0.11"
 
       # The first build downloads the SDK and NDK (about 5 GB). Keep them
       # between runs so later builds take minutes, not an hour.

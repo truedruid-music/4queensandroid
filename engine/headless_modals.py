@@ -41,6 +41,10 @@ class HeadlessModals:
         # facade checks this so a stuck match fails loudly instead of hanging.
         self.unanswered = 0
         self.choice_policy: Callable[[str, list[Any]], Any] | None = None
+        # Set by the app when a real sheet answers the question. It may block:
+        # the phone shows the sheet on another thread and returns the answer
+        # from here. The desktop and the tests leave it as None.
+        self.answer_hook: Callable[[str, dict[str, Any]], Any] | None = None
 
     # ── helpers ────────────────────────────────────────────────────────────
     def _note(self, kind: str, text: Any, options: Iterable[Any] | None = None) -> None:
@@ -48,12 +52,24 @@ class HeadlessModals:
         self.prompts.append(entry)
         self.log.append(f"[{kind}] {entry['text']}")
 
+    def _ask(self, kind: str, payload: dict[str, Any]) -> Any:
+        """Ask the app. A failure here must never stop the rules."""
+        try:
+            return self.answer_hook(kind, payload)
+        except Exception as exc:
+            print(f"[headless_modals] the answer hook failed: {exc}")
+            return None
+
     def _choose(self, message: Any, options: list[Any]) -> Any:
         if not options:
             self.unanswered += 1
             return None
         if self.choice_policy is not None:
             picked = self.choice_policy(str(message), list(options))
+            if picked in options:
+                return picked
+        if self.answer_hook is not None:
+            picked = self._ask("choice", {"message": str(message), "options": list(options)})
             if picked in options:
                 return picked
         return options[0]
@@ -141,6 +157,19 @@ class HeadlessModals:
         cards = list(card_list or [])
         want = max(0, int(num_cards or 0))
         picked = cards[:want]
+        if self.answer_hook is not None:
+            answer = self._ask("pick_cards", {
+                "message": str(kwargs.get("message") or f"Choose {want} card(s)."),
+                "num_cards": want,
+                "cards": cards,
+            })
+            if isinstance(answer, (list, tuple)):
+                chosen = [c for c in answer if c in cards]
+                if len(chosen) >= want:
+                    picked = chosen[:want]
+                    self._note("pick_cards", f"picked {len(picked)} of {len(cards)}")
+                    self._call(callback, picked)
+                    return
         self._note("pick_cards", f"picked {len(picked)} of {len(cards)}")
         if len(picked) < want and not kwargs.get("mayDecision"):
             picked = cards
@@ -148,6 +177,18 @@ class HeadlessModals:
 
     def show_order_cards_modal(self, card_list=None, callback=None, **kwargs):
         cards = list(card_list or [])
+        if self.answer_hook is not None and cards:
+            answer = self._ask("order_cards", {
+                "message": str(kwargs.get("message") or "Put these cards in order."),
+                "num_cards": len(cards),
+                "cards": cards,
+            })
+            if isinstance(answer, (list, tuple)):
+                order = [c for c in answer if c in cards]
+                if len(order) == len(cards):
+                    self._note("order_cards", f"{len(cards)} cards")
+                    self._call(callback, order)
+                    return
         self._note("order_cards", f"{len(cards)} cards")
         self._call(callback, cards)
 

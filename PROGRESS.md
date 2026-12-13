@@ -15,6 +15,11 @@ Last updated: 2026-12-13.
   `KIVY_NO_ARGS=1 PYTHONPATH=engine python tests/phase4_interactive.py`.
 - **Phase 5**: `tools/build_assets.py` -> 140 card faces at 360 px (7.5 MB) and
   three Neuton faces. Card art shows only in the pulled-up sheet.
+- **Phase 6b (rule questions)**: `app/match/view.py` has a `PromptSheet`. The
+  rules ask for a colour, a card list or an order, and the sheet answers. The
+  engine action runs on a worker thread, so a question can wait for a tap; the
+  sheet is shown from that thread with `Clock.schedule_once`. Check:
+  `KIVY_NO_ARGS=1 PYTHONPATH=engine python tests/phase6_prompts.py`.
 - **Phase 6**: `buildozer.spec` (minapi 24, api 36, arm64 + armv7, kivy 2.3)
   and a root `main.py` for the packaged entry point. The APK is built on GitHub
   Actions. lxml is out of the build; `app/xmlcompat.py` stands in for it. Check:
@@ -26,8 +31,8 @@ Last updated: 2026-12-13.
   has neither, so the spec is untested by a real build.
 - **Phases 7-9.** Cards, Store, Decks, quests, drafts and the rest of the v1
   screen list. Only Home, Play, Settings and the match view exist.
-- Rule questions (pick a colour, pick cards) still auto-pick the first option
-  through `headless_modals`. A sheet for them is future work.
+- The order-cards sheet is basic: it keeps the order unless the player taps
+  cards. The card-list question (show cards, one answer) still answers itself.
 
 ## Gotchas found
 

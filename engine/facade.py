@@ -183,6 +183,16 @@ class Match:
         name = getattr(getattr(self.context, "WhosTurnIsIt", None), "name", "")
         return name == "PLAYER_TURN"
 
+    def answer_with(self, hook) -> "Match":
+        """Let the app answer rule questions. The hook may block until a tap.
+
+        ``hook(kind, payload)`` is called for "choice", "pick_cards" and
+        "order_cards". Return one option, a list of cards, or None to let the
+        default stand.
+        """
+        self.modals.answer_hook = hook
+        return self
+
     # ── interactive side ───────────────────────────────────────────────────
     def actions(self) -> dict[str, Any]:
         """Everything the player may tap now, as plain data."""
