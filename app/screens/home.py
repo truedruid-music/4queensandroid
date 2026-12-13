@@ -22,8 +22,8 @@ class HomeScreen(BaseScreen):
         grid.bind(minimum_height=grid.setter("height"))
         tiles = [
                         (">", "Play", f"{overview['opponents']} rivals", "play"),
-            ("#", "Decks", f"{overview['decks']} saved", "play"),
-            ("*", "Cards", f"{overview['owned']} of {overview['total']}", None),
+            ("#", "Decks", f"{overview['decks']} saved", "decks"),
+            ("*", "Cards", f"{overview['owned']} of {overview['total']}", "cards"),
             ("+", "Store", f"{overview['currency']} gold", None),
         ]
         for glyph, title, status, target in tiles:

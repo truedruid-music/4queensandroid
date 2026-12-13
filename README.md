@@ -122,8 +122,9 @@ The phase 4 check plays a whole match through the same calls the buttons make:
   Python 3.14 the packer now uses. `app/xmlcompat.py` gives the rules the few
   `etree` calls they make on top of the standard `xml.etree.ElementTree`.
   Check: `KIVY_NO_ARGS=1 python tests/phase5_no_lxml.py`.
-- Phases 7-9 (more screens, polish, release): not done. Cards, Store, Decks,
-  quests, drafts and the rest of the plan's v1 list still need screens.
+- Phase 7 (more screens): started. Cards and Decks exist. Store, quests,
+  drafts and the rest of the plan's v1 list still need screens.
+- Phases 8-9 (polish, release): not done.
 
 ## What a player can do today
 

@@ -53,6 +53,11 @@ class PlayScreen(BaseScreen):
                                         on_tap=lambda _button: self._start()))
         self.body.add_widget(footer)
 
+    def prepare(self, deck: dict | None = None) -> None:
+        """Open Play with a deck already chosen (the Decks screen does this)."""
+        if deck:
+            self._pick_deck(deck)
+
     def _pick_deck(self, deck: dict) -> None:
         self._deck = deck
         self._refresh()

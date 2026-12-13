@@ -15,6 +15,10 @@ Last updated: 2026-12-13.
   `KIVY_NO_ARGS=1 PYTHONPATH=engine python tests/phase4_interactive.py`.
 - **Phase 5**: `tools/build_assets.py` -> 140 card faces at 360 px (7.5 MB) and
   three Neuton faces. Card art shows only in the pulled-up sheet.
+- **Phase 7a (Cards, Decks)**: `app/screens/cards.py` lists the collection
+  (94 of 140 owned) with type, rarity, cost and copy count, and shows a card's
+  rule text when tapped. `app/screens/decks.py` lists the five saved decks and
+  the three built-in ones, and Play takes the deck from there.
 - **Phase 6b (rule questions)**: `app/match/view.py` has a `PromptSheet`. The
   rules ask for a colour, a card list or an order, and the sheet answers. The
   engine action runs on a worker thread, so a question can wait for a tap; the

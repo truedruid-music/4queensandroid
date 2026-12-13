@@ -28,6 +28,20 @@ def _engine():
     return card_economy, game_assets, load_player_decks
 
 
+def _int(value) -> int:
+    try:
+        return int(str(value or 0).strip() or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _text(node, tag: str) -> str:
+    child = node.find(tag)
+    if child is None or not child.text:
+        return ""
+    return child.text.strip()
+
+
 def _count_cards(xml_bytes: bytes | None) -> int:
     if not xml_bytes:
         return 0
@@ -59,6 +73,58 @@ def decks(include_defaults: bool = True) -> list[dict]:
             "readonly": bool(deck.get("is_readonly")),
             "multiplayer": str(deck.get("is_Multiplayer", "No")).lower() == "yes",
         })
+    return rows
+
+
+def cards(owned_only: bool = True) -> list[dict]:
+    """The card pool with the player's copy counts, sorted by name."""
+    _card_economy, game_assets, _loader = _engine()
+    pool: dict[int, dict] = {}
+    try:
+        root = ET.fromstring(game_assets.card_db_bytes())
+        for node in root.findall("card"):
+            number = _int(_text(node, "card_number"))
+            if not number:
+                continue
+            costs = {}
+            for key in ("white", "black", "pink", "green", "blue", "yellow"):
+                amount = _int(_text(node, f"{key}_cost"))
+                if amount:
+                    costs[key.upper()] = amount
+            pool[number] = {
+                "number": number,
+                "name": _text(node, "name") or f"Card {number}",
+                "type": _text(node, "card_type") or "ACTION",
+                "rarity": _text(node, "rarity"),
+                "text": _text(node, "text"),
+                "costs": costs,
+                "set": _text(node, "set_identifier"),
+                "owned": 0,
+            }
+    except Exception as exc:
+        print(f"[data] card pool read failed: {exc}")
+        return []
+
+    owned: dict[int, int] = {}
+    try:
+        root = ET.fromstring(game_assets.read_collection_xml())
+        for node in root.findall("card"):
+            number = _int(node.get("card_number"))
+            quantity = _int(node.get("quantity"))
+            if number and quantity > 0:
+                owned[number] = quantity
+    except Exception as exc:
+        print(f"[data] collection read failed: {exc}")
+
+    rows = []
+    for number, card in pool.items():
+        count = owned.get(number, 0)
+        if owned_only and not count:
+            continue
+        row = dict(card)
+        row["owned"] = count
+        rows.append(row)
+    rows.sort(key=lambda row: row["name"].lower())
     return rows
 
 
