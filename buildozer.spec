@@ -3,9 +3,10 @@
 # The title on the launcher and in the task switcher.
 title = 4Queens
 
-# org.4queens.queens4 is the application id Android shows in settings.
+# org.queens.queens4 is the application id Android shows in settings.
+# A package part must not start with a digit, so the domain is org.queens.
 package.name = queens4
-package.domain = org.4queens
+package.domain = org.queens
 
 source.dir = .
 source.include_exts = py,png,jpg,jpeg,ttf,xml,json,ini
