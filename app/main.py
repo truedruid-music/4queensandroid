@@ -73,6 +73,9 @@ class QueensApp(App):
                 self.manager.current = "match"
             else:
                 self.manager.current = self.shot if self.shot in self.manager.screen_names else "home"
+            if self.shot == "card":
+                self.manager.current = "cards"
+                Clock.schedule_once(lambda *_: self.manager.get_screen("cards").demo_open(), 1.6)
             if self.shot in match_shots:
                 self._shot_match()
                 if self.shot in ("sheet", "result", "after", "prompt", "answered"):

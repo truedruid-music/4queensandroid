@@ -48,7 +48,7 @@ class QuestsScreen(BaseScreen):
                 height=dp(24)))
 
     def _row(self, quest: dict) -> ListRow:
-        state = "Done" if quest["done"] else f"{quest['current']}/{quest['target']}"
+        state = "Claim" if quest["done"] else f"{quest['current']}/{quest['target']}"
         chips = [state]
         if quest["reward"]:
             chips.append(f"+{quest['reward']}")
@@ -58,4 +58,12 @@ class QuestsScreen(BaseScreen):
             chips=chips,
             colour=theme.PANEL_2 if quest["done"] else theme.BG_SOFT,
             border=theme.GOLD_DIM if quest["done"] else theme.LINE,
+            on_tap=(lambda _row, quest=quest: self._claim(quest)) if quest["done"] else None,
         )
+
+    def _claim(self, quest: dict) -> None:
+        """Take a finished quest's reward, then redraw the list."""
+        data.claim(quest)
+        self.body.clear_widgets()
+        self.build()
+        self.set_currency(data.currency())

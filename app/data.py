@@ -96,7 +96,7 @@ def cards(owned_only: bool = True) -> list[dict]:
                 "name": _text(node, "name") or f"Card {number}",
                 "type": _text(node, "card_type") or "ACTION",
                 "rarity": _text(node, "rarity"),
-                "text": _text(node, "text"),
+                "text": " ".join(_text(node, "text").split()),
                 "costs": costs,
                 "set": _text(node, "set_identifier"),
                 "owned": 0,
@@ -156,6 +156,7 @@ def quests() -> dict:
                 current = _int(counters.get(qid, 0))
             out.append({
                 "id": qid,
+                "slot": _int(quest.get("slot_index")),
                 "name": quest.get("name") or qid,
                 "description": quest.get("description") or "",
                 "target": target,
@@ -174,6 +175,18 @@ def quests() -> dict:
         daily, repeatable = [], []
     milestones = rows(BASE_QUESTS, "milestone")
     return {"daily": daily, "milestones": milestones, "repeatable": repeatable}
+
+
+def claim(quest: dict) -> dict:
+    """Claim a finished quest. Returns the rules' answer, or an error string."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        if quest.get("kind") == "repeatable":
+            return card_economy.claim_repeatable_quest(int(quest.get("slot", 0))) or {}
+        return card_economy.claim_quest_reward(str(quest.get("id", ""))) or {}
+    except Exception as exc:
+        print(f"[data] claim failed for {quest.get('id')}: {exc}")
+        return {"error": str(exc)}
 
 
 def currency() -> int:

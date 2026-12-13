@@ -9,7 +9,7 @@ from __future__ import annotations
 from kivy.metrics import dp
 
 from app import data, theme
-from app.kit import Chip, Label, ListRow, Panel
+from app.kit import Label, ListRow, Panel
 from app.screens.base import BaseScreen
 
 LETTER = {"WHITE": "W", "BLACK": "B", "BLUE": "U", "GREEN": "G", "PINK": "P", "YELLOW": "Y"}
@@ -36,17 +36,6 @@ class CardsScreen(BaseScreen):
                                  size_hint_y=None, height=dp(18)))
         self.body.add_widget(summary)
 
-        # The tapped card's text goes here, just under the summary.
-        self._detail = Panel(size_hint_y=None, height=dp(0), opacity=0)
-        self._detail_name = Label(text="", size=theme.FONT_BODY, colour=theme.GOLD,
-                                  size_hint_y=None, height=dp(22), shorten=True)
-        self._detail_text = Label(text="", size=theme.FONT_SMALL, colour=theme.TEXT,
-                                  wrap=True, halign="left", size_hint_y=None,
-                                  height=dp(58))
-        self._detail.add_widget(self._detail_name)
-        self._detail.add_widget(self._detail_text)
-        self.body.add_widget(self._detail)
-
         self.section("YOUR CARDS")
         rows = data.cards()
         if not rows:
@@ -64,21 +53,41 @@ class CardsScreen(BaseScreen):
                 title=card["name"],
                 subtitle=_cost_text(card["costs"]),
                 chips=chips,
-                on_tap=lambda _row, card=card: self._show_text(card),
+                on_tap=lambda _row, card=card: self._open_card(card),
             )
             self.body.add_widget(row)
 
-    def _show_text(self, card: dict) -> None:
-        """Show the tapped card's rule text under the summary."""
-        if self._detail_name.text == card["name"]:
-            # A second tap on the same row closes the text again.
-            self._detail_name.text = ""
-            self._detail_text.text = ""
-            self._detail.height = dp(0)
-            self._detail.opacity = 0
-            return
-        self._detail_name.text = card["name"]
-        self._detail_text.text = card.get("text") or "This card has no text."
-        self._detail_text.text_size = (max(self.width - dp(46), 1), None)
-        self._detail.height = dp(112)
-        self._detail.opacity = 1
+    # ── the pulled-up card ─────────────────────────────────────────────────
+    def _ensure_sheet(self):
+        if getattr(self, "_sheet", None) is None:
+            from app.match.view import CardSheet
+
+            self._sheet = CardSheet(on_close=self._close_card,
+                                    on_action=lambda _card: self._close_card())
+        return self._sheet
+
+    def _open_card(self, card: dict) -> None:
+        sheet = self._ensure_sheet()
+        sheet.open_card({
+            "name": card["name"],
+            "type": card["type"],
+            "text": card["text"],
+            "cost": card["costs"],
+            "girl_cost": 0,
+            "number": card["number"],
+        }, can_play=False, can_activate=False, show_action=False)
+        sheet.pos = self.pos
+        sheet.size = self.size
+        if sheet.parent is not self:
+            self.add_widget(sheet)
+
+    def _close_card(self) -> None:
+        sheet = getattr(self, "_sheet", None)
+        if sheet is not None and sheet.parent is self:
+            self.remove_widget(sheet)
+
+    def demo_open(self) -> None:
+        """Open the first card. The screenshot runner uses this."""
+        rows = data.cards()
+        if rows:
+            self._open_card(rows[0])

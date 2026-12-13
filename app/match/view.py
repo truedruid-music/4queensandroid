@@ -275,7 +275,13 @@ class CardSheet(Widget):
         self._panel.pos = (self.x, self.y)
         self._panel.size = (self.width, height)
 
-    def open_card(self, card: dict, can_play: bool, can_activate: bool) -> "CardSheet":
+    def open_card(self, card: dict, can_play: bool, can_activate: bool,
+                  show_action: bool = True) -> "CardSheet":
+        # A read-only sheet (the Cards screen) hides the action button and the
+        # hint that belongs to it.
+        self._action.opacity = 1 if show_action else 0
+        self._action.disabled = not show_action
+        self._hint.opacity = 1 if show_action else 0
         self._card = card
         self._kind.text = str(card.get("type", "CARD")).upper()
         self._name.text = card.get("name", "Card")
@@ -288,7 +294,9 @@ class CardSheet(Widget):
         self._set_line.text = f"Card {number}" if number else ""
         text = card.get("text") or "No text on this card."
         self._text.halign = "left"
-        self._text.text = text
+        # Card text comes from XML with line breaks and indents; one line reads
+        # better in a narrow sheet.
+        self._text.text = " ".join(text.split())
         self._text.text_size = (max(self.width - dp(40), 1), None)
         art = _art_path(number)
         self._art.source = art
