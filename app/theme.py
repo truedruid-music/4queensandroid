@@ -24,6 +24,7 @@ LINE = (0x38 / 255, 0x32 / 255, 0x30 / 255, 1)
 # ── text ────────────────────────────────────────────────────────────────────
 TEXT = (0xEC / 255, 0xE5 / 255, 0xD8 / 255, 1)
 MUTED = (0x9B / 255, 0x90 / 255, 0x83 / 255, 1)
+DIM = (0x6E / 255, 0x66 / 255, 0x5C / 255, 1)
 
 # ── accents ─────────────────────────────────────────────────────────────────
 GOLD = (0xD9 / 255, 0xB4 / 255, 0x5B / 255, 1)
@@ -57,7 +58,9 @@ BAR_HEIGHT = 56
 TAP_MIN = 44
 TAP_PREFERRED = 48
 
-# ── type scale (sp) ─────────────────────────────────────────────────────────
+# ── type scale (dp) ─────────────────────────────────────────────────────────
+# dp, not sp: Kivy's sp() returns a negative value on this Windows box, so a
+# sp-based font size draws nothing at all. The kit multiplies these by dp().
 FONT_TITLE = 20
 FONT_HEADING = 17
 FONT_LABEL = 13

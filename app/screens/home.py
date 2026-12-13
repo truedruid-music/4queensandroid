@@ -1,0 +1,52 @@
+"""Home: the two-wide tile grid that fills the screen with real numbers."""
+
+from __future__ import annotations
+
+from kivy.metrics import dp
+from kivy.uix.gridlayout import GridLayout
+
+from app import data, theme
+from app.kit import Label, ListRow, Panel, Tile
+from app.screens.base import BaseScreen
+
+
+class HomeScreen(BaseScreen):
+    heading = "4Queens"
+    show_back = False
+
+    def build(self) -> None:
+        self._currency_chip.text = str(data.currency())
+        overview = data.overview()
+
+        grid = GridLayout(cols=2, spacing=dp(theme.GAP), size_hint_y=None)
+        grid.bind(minimum_height=grid.setter("height"))
+        tiles = [
+                        (">", "Play", f"{overview['opponents']} rivals", "play"),
+            ("#", "Decks", f"{overview['decks']} saved", "play"),
+            ("*", "Cards", f"{overview['owned']} of {overview['total']}", None),
+            ("+", "Store", f"{overview['currency']} gold", None),
+        ]
+        for glyph, title, status, target in tiles:
+            grid.add_widget(Tile(
+                glyph=glyph, title=title, status=status,
+                on_tap=(lambda _tile, target=target: self.nav(target)) if target else None,
+            ))
+        for child in grid.children:
+            child.size_hint = (1, None)
+            child.height = dp(104)
+        self.body.add_widget(grid)
+
+        self.section("THIS WEEK")
+        panel = Panel(size_hint_y=None, height=dp(78))
+        panel.add_widget(Label(text="Play a match to earn gold and cards.",
+                               size=theme.FONT_BODY, size_hint_y=None, height=dp(22)))
+        panel.add_widget(Label(text="Everything is unlocked. No keys, no gates.",
+                               size=theme.FONT_SMALL, colour=theme.MUTED,
+                               size_hint_y=None, height=dp(18)))
+        self.body.add_widget(panel)
+
+        self.section("MORE")
+        self.body.add_widget(ListRow(
+            title="Settings", subtitle="Audio, player name, about",
+            on_tap=lambda _row: self.nav("settings"),
+        ))

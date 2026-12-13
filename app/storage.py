@@ -1,0 +1,71 @@
+"""Files the app writes: the player profile and settings.ini.
+
+The desktop game ships ``PlayerProgress_default.xml`` and creates
+``PlayerProgress.xml`` on first run. Do the same here, through the engine's own
+asset helpers, so the paths stay correct in both dev and packaged mode.
+"""
+
+from __future__ import annotations
+
+import configparser
+import os
+import sys
+
+ENGINE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine")
+if ENGINE_DIR not in sys.path:
+    sys.path.insert(0, ENGINE_DIR)
+
+DEFAULTS = {"volume": "50", "sfx": "on", "username": "Player1"}
+
+
+def _game_assets():
+    import game_assets
+
+    return game_assets
+
+
+def ensure_profile() -> bool:
+    """Create PlayerProgress.xml from the shipped default if it is missing."""
+    game_assets = _game_assets()
+    if os.path.exists(os.path.join(ENGINE_DIR, "PlayerProgress.xml")):
+        return False
+    try:
+        default_path = os.path.join(ENGINE_DIR, "PlayerProgress_default.xml")
+        with open(default_path, "rb") as handle:
+            game_assets.write_progress_xml(handle.read())
+        return True
+    except Exception as exc:
+        print(f"[storage] could not create the profile: {exc}")
+        return False
+
+
+def read_settings() -> dict[str, str]:
+    game_assets = _game_assets()
+    config = configparser.ConfigParser()
+    try:
+        config.read_string(game_assets.read_settings_ini())
+    except Exception:
+        return dict(DEFAULTS)
+    section = config["Settings"] if config.has_section("Settings") else {}
+    return {key: section.get(key, value) for key, value in DEFAULTS.items()}
+
+
+def write_settings(values: dict[str, str]) -> None:
+    game_assets = _game_assets()
+    config = configparser.ConfigParser()
+    try:
+        config.read_string(game_assets.read_settings_ini())
+    except Exception:
+        pass
+    if not config.has_section("Settings"):
+        config.add_section("Settings")
+    for key, value in values.items():
+        config.set("Settings", key, str(value))
+    from io import StringIO
+
+    buffer = StringIO()
+    config.write(buffer)
+    try:
+        game_assets.write_settings_ini(buffer.getvalue())
+    except Exception as exc:
+        print(f"[storage] could not save settings: {exc}")

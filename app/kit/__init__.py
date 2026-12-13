@@ -24,7 +24,7 @@ from app import theme
 class Label(KivyLabel):
     """Text with theme defaults. Natural size unless ``wrap=True``."""
 
-    def __init__(self, text="", size=None, colour=None, wrap=False, **kwargs):
+    def __init__(self, text="", size=None, colour=None, wrap=False, shorten=False, **kwargs):
         kwargs.setdefault("font_size", dp(size or theme.FONT_BODY))
         kwargs.setdefault("color", colour or theme.TEXT)
         kwargs.setdefault("halign", "left" if not wrap else "center")
@@ -32,13 +32,12 @@ class Label(KivyLabel):
         kwargs.setdefault("markup", False)
         super().__init__(text=text, **kwargs)
         # Kivy draws nothing (a 1 px speck) when text_size is unset at this
-        # window density. Give it a width now, then keep it in step.
+        # window density, and shorten= needs it to match the final width.
         self.text_size = (self.width if self.width > 1 else 400, None)
-        self.bind(width=self._on_width)
+        self.shorten = shorten
 
-    def _on_width(self, _inst, width):
-        if width > 1:
-            self.text_size = (width, None)
+    def on_size(self, *_args):
+        self.text_size = (max(self.width, 1), None)
 
 
 class Panel(BoxLayout):
@@ -52,33 +51,35 @@ class Panel(BoxLayout):
         self._radius = dp(radius if radius is not None else theme.RADIUS)
         self._base_colour = colour or theme.PANEL
         self._base_border = border or theme.LINE
+        # The border is a slightly larger filled plate under the surface. A
+        # stroked Line draws slanted sides on short, wide boxes.
         with self.canvas.before:
+            self._border_colour = Color(*self._base_border)
+            self._border_rect = RoundedRectangle(
+                pos=self.pos, size=self.size, radius=[self._radius],
+            )
             self._colour = Color(*self._base_colour)
             self._rect = RoundedRectangle(
                 pos=self.pos, size=self.size, radius=[self._radius],
             )
-        with self.canvas.after:
-            self._line_colour = Color(*self._base_border)
-            self._line = Line(
-                rounded_rectangle=(*self.pos, *self.size, self._radius),
-                width=dp(1),
-            )
         self.bind(pos=self._sync, size=self._sync)
 
     def _sync(self, *_):
-        self._rect.pos = self.pos
-        self._rect.size = self.size
-        self._line.rounded_rectangle = (*self.pos, *self.size, self._radius)
+        pos, size = self.pos, self.size
+        self._border_rect.pos = pos
+        self._border_rect.size = size
+        self._rect.pos = (pos[0] + 1, pos[1] + 1)
+        self._rect.size = (max(0, size[0] - 2), max(0, size[1] - 2))
 
     def set_border(self, colour) -> None:
-        self._line_colour.rgba = colour
+        self._border_colour.rgba = colour
 
     def set_colour(self, colour) -> None:
         self._colour.rgba = colour
 
     def reset(self) -> None:
         self._colour.rgba = self._base_colour
-        self._line_colour.rgba = self._base_border
+        self._border_colour.rgba = self._base_border
 
 
 class Chip(KivyLabel):
@@ -101,6 +102,7 @@ class Chip(KivyLabel):
             self._bg_colour = Color(*(self._tint if filled else theme.PANEL_3))
             self._bg = RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(10)])
         self.bind(texture_size=self._resize, pos=self._sync, size=self._sync)
+        self.texture_update()
         self._resize()
 
     def _resize(self, *_):
@@ -117,39 +119,60 @@ class Chip(KivyLabel):
 class ListRow(ButtonBehavior, Panel):
     """One tappable row: primary line, optional secondary line, chips on the right."""
 
-    def __init__(self, title="", subtitle="", chips=None, **kwargs):
-        kwargs.setdefault("orientation", "horizontal")
+    def __init__(self, title="", subtitle="", chips=None, on_tap=None, **kwargs):
+        self.on_tap = on_tap
+        # Two lines: the title gets the full width, the meta row below holds the
+        # subtitle and the chips. Side by side, the chips leave no room for a
+        # deck name.
+        kwargs.setdefault("orientation", "vertical")
         kwargs.setdefault("size_hint_y", None)
-        kwargs.setdefault("height", dp(theme.TAP_PREFERRED + 20))
+        kwargs.setdefault("height", dp(theme.TAP_PREFERRED + 24))
         kwargs.setdefault("padding", [dp(theme.PAD), dp(6)])
         kwargs.setdefault("colour", theme.BG_SOFT)
         super().__init__(**kwargs)
 
-        left = BoxLayout(orientation="vertical", spacing=dp(2))
-        left.add_widget(Label(text=title, size=theme.FONT_BODY))
-        if subtitle:
-            left.add_widget(Label(text=subtitle, size=theme.FONT_SMALL, colour=theme.MUTED))
-        self.add_widget(left)
+        # One line only: a wrapping title pushes the chips off the row.
+        self._title = Label(text=title, size=theme.FONT_BODY, shorten=True,
+                            size_hint_y=None, height=dp(22))
+        self.add_widget(self._title)
 
+        meta = BoxLayout(orientation="horizontal", size_hint_y=None,
+                         height=dp(22), spacing=dp(6))
+        # With chips, the subtitle keeps a set width so the chips are not
+        # squeezed off the row. Without chips it takes the whole line.
+        self._subtitle = Label(text=subtitle, size=theme.FONT_SMALL,
+                               colour=theme.MUTED, shorten=True)
+        meta.add_widget(self._subtitle)
         if chips:
             right = BoxLayout(orientation="horizontal", size_hint_x=None,
-                              spacing=dp(6), padding=[0, dp(4)])
+                              spacing=dp(6))
             right.bind(minimum_width=right.setter("width"))
             for text in chips:
                 right.add_widget(Chip(text=text))
-            self.add_widget(right)
+            meta.add_widget(right)
+        self.add_widget(meta)
+
+    def set_title(self, text: str) -> None:
+        self._title.text = text
+
+    def set_subtitle(self, text: str) -> None:
+        if self._subtitle is not None:
+            self._subtitle.text = text
 
     def on_press(self):
         self.set_colour(theme.PANEL_2)
 
     def on_release(self):
         self.reset()
+        if self.on_tap:
+            self.on_tap(self)
 
 
 class Tile(ButtonBehavior, Panel):
     """Home screen tile: a glyph, a title and one status line."""
 
-    def __init__(self, glyph="", title="", status="", **kwargs):
+    def __init__(self, glyph="", title="", status="", on_tap=None, **kwargs):
+        self.on_tap = on_tap
         kwargs.setdefault("size_hint", (1, 1))
         super().__init__(**kwargs)
         self.add_widget(Label(text=glyph, size=theme.FONT_TITLE, colour=theme.GOLD,
@@ -165,6 +188,8 @@ class Tile(ButtonBehavior, Panel):
 
     def on_release(self):
         self.reset()
+        if self.on_tap:
+            self.on_tap(self)
 
 
 class MeterBar(Widget):
@@ -198,7 +223,8 @@ class MeterBar(Widget):
 class PrimaryButton(ButtonBehavior, Panel):
     """The one main action at the bottom of a screen."""
 
-    def __init__(self, text="", accent=True, **kwargs):
+    def __init__(self, text="", accent=True, on_tap=None, **kwargs):
+        self.on_tap = on_tap
         kwargs.setdefault("size_hint_y", None)
         kwargs.setdefault("height", dp(theme.TAP_PREFERRED + 8))
         kwargs.setdefault("colour", theme.BLUE_SOFT if accent else theme.PANEL_2)
@@ -213,6 +239,8 @@ class PrimaryButton(ButtonBehavior, Panel):
 
     def on_release(self):
         self.reset()
+        if self.on_tap:
+            self.on_tap(self)
 
 
 __all__ = ["Label", "Panel", "ListRow", "Chip", "Tile", "MeterBar", "PrimaryButton"]
