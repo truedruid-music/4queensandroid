@@ -9,7 +9,7 @@ from kivy.uix.screenmanager import Screen
 from kivy.uix.scrollview import ScrollView
 
 from app import data, theme
-from app.kit import Chip, Label, Panel, Title
+from app.kit import Chip, Label, Rule, Section, Title
 
 
 class BaseScreen(Screen):
@@ -35,15 +35,16 @@ class BaseScreen(Screen):
                           spacing=dp(theme.GAP))
         self.add_widget(outer)
 
-        bar = BoxLayout(size_hint_y=None, height=dp(42), spacing=dp(8))
+        bar = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
         if self.show_back:
             back = Chip(text="Back", colour=theme.GOLD)
             back.bind(on_touch_down=self._on_back)
             bar.add_widget(back)
-        bar.add_widget(Title(text=self.heading, size=theme.FONT_TITLE))
+        bar.add_widget(Title(text=self.heading, size=theme.FONT_TITLE + 2))
         self._currency_chip = Chip(text=str(data.currency()), colour=theme.GOLD, filled=True)
         bar.add_widget(self._currency_chip)
         outer.add_widget(bar)
+        outer.add_widget(Rule(colour=theme.rgba(theme.GOLD_DIM, 0.45)))
 
         self.body = BoxLayout(orientation="vertical", size_hint_y=None,
                               spacing=dp(theme.GAP))
@@ -73,11 +74,23 @@ class BaseScreen(Screen):
             self.nav("home")
         return False
 
+    # ── sheets ──
+    def show_sheet(self, sheet) -> None:
+        """Pull a sheet up over the screen and clear the text behind it."""
+        sheet.pos = self.pos
+        sheet.size = self.size
+        self.body.opacity = 0
+        if sheet.parent is not self:
+            self.add_widget(sheet)
+
+    def hide_sheet(self, sheet) -> None:
+        if sheet is not None and sheet.parent is self:
+            self.remove_widget(sheet)
+        self.body.opacity = 1
+
     # ── helpers ──
     def section(self, text: str) -> None:
-        self.body.add_widget(Label(text=text, size=theme.FONT_MICRO,
-                                   colour=theme.GOLD, size_hint_y=None,
-                                   height=dp(18)))
+        self.body.add_widget(Section(text=text))
 
     def set_currency(self, value: int) -> None:
         if self._currency_chip:

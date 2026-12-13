@@ -66,15 +66,10 @@ class DecksScreen(BaseScreen):
     def _open(self, deck: dict) -> None:
         sheet = self._ensure_sheet()
         sheet.open_deck(deck)
-        sheet.pos = self.pos
-        sheet.size = self.size
-        if sheet.parent is not self:
-            self.add_widget(sheet)
+        self.show_sheet(sheet)
 
     def _close(self) -> None:
-        sheet = getattr(self, "_sheet", None)
-        if sheet is not None and sheet.parent is self:
-            self.remove_widget(sheet)
+        self.hide_sheet(getattr(self, "_sheet", None))
 
     def _ensure_sheet(self) -> "DeckSheet":
         if getattr(self, "_sheet", None) is None:
@@ -139,7 +134,7 @@ class DeckSheet(Widget):
     def _sync(self, *_):
         self._scrim.pos = self.pos
         self._scrim.size = self.size
-        height = min(self.height * 0.78, dp(520))
+        height = min(self.height * 0.8, dp(620))
         self._panel.pos = (self.x, self.y)
         self._panel.size = (self.width, height)
 

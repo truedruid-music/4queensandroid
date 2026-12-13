@@ -76,15 +76,10 @@ class CardsScreen(BaseScreen):
             "girl_cost": 0,
             "number": card["number"],
         }, can_play=False, can_activate=False, show_action=False)
-        sheet.pos = self.pos
-        sheet.size = self.size
-        if sheet.parent is not self:
-            self.add_widget(sheet)
+        self.show_sheet(sheet)
 
     def _close_card(self) -> None:
-        sheet = getattr(self, "_sheet", None)
-        if sheet is not None and sheet.parent is self:
-            self.remove_widget(sheet)
+        self.hide_sheet(getattr(self, "_sheet", None))
 
     def demo_open(self) -> None:
         """Open the first card. The screenshot runner uses this."""

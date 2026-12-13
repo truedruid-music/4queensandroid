@@ -23,7 +23,7 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 
 from app import theme
-from app.kit import Chip, Label, Panel, PrimaryButton, Title
+from app.kit import Chip, Label, Panel, PrimaryButton, Tappable, Title
 
 ART_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
@@ -146,7 +146,7 @@ class ManaRow(BoxLayout):
                                   size_hint=(None, None), width=dp(52), height=dp(18)))
 
 
-class CardRow(ButtonBehavior, Panel):
+class CardRow(Tappable):
     """One card as a text row. Gold edge when it can be used now."""
 
     def __init__(self, card, action_word="", on_tap=None, **kwargs):
@@ -195,11 +195,10 @@ class CardRow(ButtonBehavior, Panel):
             bits.append("free")
         return "  ·  ".join(bits)
 
-    def on_press(self):
+    def press_look(self):
         self.set_colour(theme.PANEL_3)
 
-    def on_release(self):
-        self.reset()
+    def tap_action(self):
         if self.on_tap:
             self.on_tap(self.card)
 
@@ -230,17 +229,18 @@ class CardSheet(Widget):
         self._panel.add_widget(head)
 
         # Art sits at the top left, only when a card is pulled up (plan D6).
-        top = BoxLayout(size_hint_y=None, height=dp(150), spacing=dp(12))
-        self._art = Image(size_hint=(None, None), size=(dp(104), dp(146)),
+        top = BoxLayout(size_hint_y=None, height=dp(274), spacing=dp(12))
+        self._top = top
+        self._art = Image(size_hint=(None, None), size=(dp(190), dp(266)),
                           allow_stretch=True, keep_ratio=True)
-        self._art_frame = Panel(size_hint=(None, None), size=(dp(108), dp(150)),
+        self._art_frame = Panel(size_hint=(None, None), size=(dp(194), dp(270)),
                                 padding=[dp(2), dp(2)], colour=theme.BG_SOFT,
                                 border=theme.LINE)
         self._art_frame.add_widget(self._art)
         top.add_widget(self._art_frame)
         names = BoxLayout(orientation="vertical", spacing=dp(4))
-        self._name = Title(text="", size=theme.FONT_HEADING, halign="left",
-                           size_hint_y=None, height=dp(56), valign="top")
+        self._name = Title(text="", size=theme.FONT_TITLE, halign="left",
+                           size_hint_y=None, height=dp(96), valign="top")
         names.add_widget(self._name)
         self._cost = Label(text="", size=theme.FONT_SMALL, colour=theme.MUTED,
                            size_hint_y=None, height=dp(18))
@@ -251,15 +251,18 @@ class CardSheet(Widget):
         top.add_widget(names)
         self._panel.add_widget(top)
 
-        body = ScrollView(do_scroll_x=False, bar_width=dp(2), size_hint_y=None,
-                          height=dp(96))
+        # The rule text takes whatever room the taller sheet leaves, on its own
+        # plate: a short text then reads as a panel, not as empty space.
+        text_plate = Panel(size_hint_y=1, padding=[dp(10), dp(8)], spacing=0,
+                           colour=theme.BG_SOFT, border=theme.LINE)
+        body = ScrollView(do_scroll_x=False, bar_width=dp(2),
+                          bar_color=(*theme.GOLD_DIM[:3], 0.5))
         self._text = Label(text="", size=theme.FONT_BODY, wrap=True, halign="left",
                            colour=theme.TEXT, size_hint_y=None, valign="top")
         self._text.bind(texture_size=self._text.setter("size"))
         body.add_widget(self._text)
-        self._panel.add_widget(body)
-
-        self._panel.add_widget(Label(text="", size=theme.FONT_MICRO, size_hint_y=1))
+        text_plate.add_widget(body)
+        self._panel.add_widget(text_plate)
 
         self._hint = Label(text="", size=theme.FONT_MICRO, colour=theme.DIM,
                            size_hint_y=None, height=dp(18))
@@ -271,7 +274,8 @@ class CardSheet(Widget):
     def _sync(self, *_):
         self._scrim.pos = self.pos
         self._scrim.size = self.size
-        height = min(self.height * 0.62, dp(400))
+        # Four fifths of the screen: the card is the whole of the view.
+        height = min(self.height * 0.8, dp(620))
         self._panel.pos = (self.x, self.y)
         self._panel.size = (self.width, height)
 
@@ -302,6 +306,8 @@ class CardSheet(Widget):
         self._art.source = art
         self._art.opacity = 1 if art else 0
         self._art_frame.opacity = 1 if art else 0
+        # No art: the header does not keep a hole where the face would be.
+        self._top.height = dp(274) if art else dp(96)
         usable = can_play or can_activate
         self._action.set_accent(usable)
         if can_play:
@@ -456,7 +462,7 @@ class PromptSheet(Widget):
                     text=label, accent=False,
                     on_tap=lambda _b, value=option: self._answer(value)))
             listed = min(len(cards), 6)
-            self._need = dp(206 + len(options) * 56 + max(0, len(options) - 1) * 6
+            self._need = dp(246 + len(options) * 56 + max(0, len(options) - 1) * 6
                             + listed * 20)
             self._sync()
             return self
@@ -474,7 +480,7 @@ class PromptSheet(Widget):
         self._confirm.disabled = False
         self._confirm.children[0].text = (f"TAKE {self._want}" if kind == "pick_cards"
                                          else "KEEP THIS ORDER")
-        self._need = dp(206 + len(cards) * 50 + max(0, len(cards) - 1) * 6)
+        self._need = dp(246 + len(cards) * 50 + max(0, len(cards) - 1) * 6)
         self._sync()
         self._update_hint()
         return self

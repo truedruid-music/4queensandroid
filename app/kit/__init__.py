@@ -11,14 +11,47 @@ Sizing rules that keep this sane on a phone:
 
 from __future__ import annotations
 
-from kivy.graphics import Color, Line, Rectangle, RoundedRectangle
+from kivy.graphics import Color, Ellipse, Rectangle, RoundedRectangle
+from kivy.graphics.texture import Texture
 from kivy.metrics import dp
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label as KivyLabel
+from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 
 from app import theme
+
+# Gradient textures are shared: one per colour pair, built once.
+_GRADIENTS: dict = {}
+
+
+def _lift(colour, amount: float = 0.05):
+    """A slightly lighter copy of a colour. Panels are lit from the top."""
+    return tuple(min(1.0, c + amount) if i < 3 else c for i, c in enumerate(colour))
+
+
+def vertical_gradient(bottom, top=None, steps: int = 24) -> Texture:
+    """A 1 x ``steps`` texture from ``bottom`` to ``top``. Cached per pair."""
+    top = top or _lift(bottom)
+    key = (tuple(bottom), tuple(top))
+    texture = _GRADIENTS.get(key)
+    if texture is not None:
+        return texture
+    texture = Texture.create(size=(1, steps), colorfmt="rgba")
+    data = bytearray()
+    for row in range(steps):
+        amount = row / max(1, steps - 1)
+        for channel in range(4):
+            low = bottom[channel] if channel < len(bottom) else 1.0
+            high = top[channel] if channel < len(top) else 1.0
+            value = int(round((low + (high - low) * amount) * 255))
+            data.append(max(0, min(255, value)))
+    texture.blit_buffer(bytes(data), colorfmt="rgba", bufferfmt="ubyte")
+    texture.mag_filter = "linear"
+    texture.min_filter = "linear"
+    _GRADIENTS[key] = texture
+    return texture
 
 
 class Label(KivyLabel):
@@ -48,8 +81,25 @@ class Title(Label):
         super().__init__(text=text, size=size or theme.FONT_TITLE, colour=colour, **kwargs)
 
 
+class Rule(Widget):
+    """A hairline. It divides sections without drawing a box."""
+
+    def __init__(self, colour=None, **kwargs):
+        kwargs.setdefault("size_hint_y", None)
+        kwargs.setdefault("height", dp(1))
+        super().__init__(**kwargs)
+        with self.canvas:
+            self._colour = Color(*(colour or theme.LINE))
+            self._rect = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync, size=self._sync)
+
+    def _sync(self, *_):
+        self._rect.pos = self.pos
+        self._rect.size = self.size
+
+
 class Panel(BoxLayout):
-    """A dark plate with a thin border. The base surface of every screen."""
+    """A dark plate with a thin border and a lit top edge. Every screen's base."""
 
     def __init__(self, colour=None, border=None, radius=None, **kwargs):
         kwargs.setdefault("orientation", "vertical")
@@ -71,6 +121,11 @@ class Panel(BoxLayout):
                 pos=self.pos, size=self.size, radius=[self._radius],
             )
         self.bind(pos=self._sync, size=self._sync)
+        self._paint(self._base_colour)
+
+    def _paint(self, colour) -> None:
+        # A soft top light: the plate reads as a surface, not a flat rectangle.
+        self._rect.texture = vertical_gradient(colour)
 
     def _sync(self, *_):
         pos, size = self.pos, self.size
@@ -84,10 +139,11 @@ class Panel(BoxLayout):
 
     def set_colour(self, colour) -> None:
         self._colour.rgba = colour
+        self._paint(colour)
 
     def reset(self) -> None:
-        self._colour.rgba = self._base_colour
-        self._border_colour.rgba = self._base_border
+        self.set_colour(self._base_colour)
+        self.set_border(self._base_border)
 
 
 class Chip(KivyLabel):
@@ -124,7 +180,86 @@ class Chip(KivyLabel):
         self._bg.radius = [self.height / 2]
 
 
-class ListRow(ButtonBehavior, Panel):
+class Tappable(ButtonBehavior, Panel):
+    """A plate that answers a tap, and gives a drag back to its list.
+
+    Kivy's ButtonBehavior grabs the touch on press, and a ScrollView never
+    scrolls a touch it does not own. On a phone that left a row blinking under a
+    slow finger while the list stayed still. After dp(10) of movement the press
+    is dropped and the row scrolls its ScrollView itself.
+    """
+
+    def __init__(self, **kwargs):
+        self._tap_touch = None
+        self._tap_start = (0.0, 0.0)
+        self._tap_moved = False
+        super().__init__(**kwargs)
+
+    # ── each subclass says how it looks and what a tap does ──
+    def press_look(self) -> None:
+        self.set_colour(theme.PANEL_3)
+
+    def rest_look(self) -> None:
+        self.reset()
+
+    def tap_action(self) -> None:
+        pass
+
+    def on_press(self):
+        self.press_look()
+
+    def on_release(self):
+        self.rest_look()
+        self.tap_action()
+
+    def on_touch_down(self, touch):
+        handled = super().on_touch_down(touch)
+        if handled:
+            self._tap_touch = touch
+            self._tap_start = touch.pos
+            self._tap_moved = False
+        return handled
+
+    def on_touch_move(self, touch):
+        if touch is not self._tap_touch:
+            return super().on_touch_move(touch)
+        if not self._tap_moved:
+            if (abs(touch.x - self._tap_start[0]) > dp(10)
+                    or abs(touch.y - self._tap_start[1]) > dp(10)):
+                self._tap_moved = True
+                self.rest_look()
+        if self._tap_moved:
+            self._scroll_by(touch)
+        return True
+
+    def on_touch_up(self, touch):
+        if touch is self._tap_touch:
+            moved = self._tap_moved
+            self._tap_touch = None
+            self._tap_moved = False
+            if moved:
+                # A drag is not a tap. The look is already back.
+                touch.ungrab(self)
+                return True
+        return super().on_touch_up(touch)
+
+    def _scroll_by(self, touch) -> None:
+        """Move the nearest ScrollView by the finger's own step."""
+        parent = self.parent
+        while parent is not None and not isinstance(parent, ScrollView):
+            parent = parent.parent
+        if parent is None:
+            return
+        viewport = getattr(parent, "_viewport", None)
+        if viewport is None:
+            return
+        span = viewport.height - parent.height
+        if span <= 1:
+            return
+        parent.scroll_y = max(0.0, min(1.0, parent.scroll_y + touch.dy / span))
+
+
+class ListRow(Tappable):
     """One tappable row: primary line, optional secondary line, chips on the right."""
 
     def __init__(self, title="", subtitle="", chips=None, on_tap=None, **kwargs):
@@ -141,9 +276,13 @@ class ListRow(ButtonBehavior, Panel):
         super().__init__(**kwargs)
 
         # One line only: a wrapping title pushes the chips off the row.
-        self._title = Label(text=title, size=theme.FONT_BODY, shorten=True,
-                            size_hint_y=None, height=dp(22))
-        self.add_widget(self._title)
+        line = BoxLayout(orientation="horizontal", size_hint_y=None,
+                         height=dp(22), spacing=dp(6))
+        self._title = Label(text=title, size=theme.FONT_BODY, shorten=True)
+        line.add_widget(self._title)
+        line.add_widget(Label(text="\u203a", size=theme.FONT_HEADING, colour=theme.DIM,
+                              size_hint_x=None, width=dp(14), halign="right"))
+        self.add_widget(line)
 
         meta = BoxLayout(orientation="horizontal", size_hint_y=None,
                          height=dp(22), spacing=dp(6))
@@ -177,36 +316,43 @@ class ListRow(ButtonBehavior, Panel):
         else:
             self.reset()
 
-    def on_press(self):
+    def press_look(self):
         self.set_colour(theme.PANEL_3)
 
-    def on_release(self):
+    def rest_look(self):
         # Come back to the pick look, not to the plain one.
         self.set_selected(self._selected)
+
+    def tap_action(self):
         if self.on_tap:
             self.on_tap(self)
 
 
-class Tile(ButtonBehavior, Panel):
-    """Home screen tile: a glyph, a title and one status line."""
+class Tile(Tappable):
+    """Home screen tile: a gold plate, a serif title and one status line."""
 
     def __init__(self, glyph="", title="", status="", on_tap=None, **kwargs):
         self.on_tap = on_tap
         kwargs.setdefault("size_hint", (1, 1))
+        kwargs.setdefault("padding", [dp(14), dp(12)])
         super().__init__(**kwargs)
-        self.add_widget(Label(text=glyph, size=theme.FONT_TITLE, colour=theme.GOLD,
-                              size_hint_y=None, height=dp(26)))
-        self.add_widget(Label(text=title, size=theme.FONT_HEADING))
+
+        plate = Panel(size_hint=(None, None), size=(dp(34), dp(34)),
+                      padding=[dp(1), dp(1)], radius=theme.RADIUS_SMALL,
+                      colour=theme.GOLD_DIM, border=theme.GOLD)
+        plate.add_widget(Label(text=glyph, size=theme.FONT_HEADING, colour=theme.BG,
+                               halign="center"))
+        self.add_widget(plate)
+        self.add_widget(Title(text=title, size=theme.FONT_HEADING))
         if status:
             self.add_widget(Label(text=status, size=theme.FONT_SMALL,
                                   colour=theme.MUTED, size_hint_y=None, height=dp(18)))
 
-    def on_press(self):
+    def press_look(self):
         self.set_colour(theme.PANEL_2)
         self.set_border(theme.GOLD_DIM)
 
-    def on_release(self):
-        self.reset()
+    def tap_action(self):
         if self.on_tap:
             self.on_tap(self)
 
@@ -239,7 +385,7 @@ class MeterBar(Widget):
         self._sync()
 
 
-class PrimaryButton(ButtonBehavior, Panel):
+class PrimaryButton(Tappable):
     """The one main action at the bottom of a screen."""
 
     def __init__(self, text="", accent=True, on_tap=None, **kwargs):
@@ -260,13 +406,31 @@ class PrimaryButton(ButtonBehavior, Panel):
         self._base_border = theme.BLUE if accent else theme.LINE
         self.reset()
 
-    def on_press(self):
+    def press_look(self):
         self.set_colour(theme.BLUE if self._accent else theme.PANEL_3)
 
-    def on_release(self):
-        self.reset()
+    def tap_action(self):
         if self.on_tap:
             self.on_tap(self)
 
 
-__all__ = ["Label", "Title", "Panel", "ListRow", "Chip", "Tile", "MeterBar", "PrimaryButton"]
+class Section(BoxLayout):
+    """The start of a list: a gold micro label over a hairline."""
+
+    def __init__(self, text="", **kwargs):
+        kwargs.setdefault("orientation", "vertical")
+        kwargs.setdefault("size_hint_y", None)
+        kwargs.setdefault("height", dp(28))
+        kwargs.setdefault("spacing", dp(6))
+        super().__init__(**kwargs)
+        self._label = Label(text=text, size=theme.FONT_MICRO, colour=theme.GOLD,
+                            size_hint_y=None, height=dp(18))
+        self.add_widget(self._label)
+        self.add_widget(Rule(colour=theme.rgba(theme.GOLD_DIM, 0.55)))
+
+    def set_text(self, text: str) -> None:
+        self._label.text = text
+
+
+__all__ = ["Label", "Title", "Panel", "ListRow", "Chip", "Tile", "MeterBar",
+           "PrimaryButton", "Tappable", "Section", "Rule", "vertical_gradient"]

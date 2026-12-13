@@ -38,6 +38,15 @@ Last updated: 2026-12-13.
   the screen never moved on). The chosen row keeps a gold edge. A Decks row
   opens a deck sheet with its card list and PLAY THIS DECK, which opens Play at
   step 2. Check: a tap-through script reached a live match (turn 0, 7 cards).
+- **Phase 8b (scroll, sheet, look)**: a finger that drags a list now scrolls it.
+  Kivy's `ButtonBehavior` grabs the touch on press and a `ScrollView` will not
+  scroll a touch it does not own, so a slow finger left a row lit and the list
+  stuck. All tappable kit widgets now share `Tappable`: after dp(10) of movement
+  the press is dropped and the row moves its `ScrollView` itself. A card now
+  opens in a sheet four fifths of the screen tall with a bigger face, and the
+  list behind it is cleared. Look pass: gradient plates, gold hairline section
+  rules, serif headings, a chevron on every row, and gold glyph plates on the
+  home tiles.
 - **Phase 6**: `buildozer.spec` (minapi 24, api 36, arm64 + armv7, kivy 2.3)
   and a root `main.py` for the packaged entry point. The APK is built on GitHub
   Actions. lxml is out of the build; `app/xmlcompat.py` stands in for it. Check:
@@ -81,6 +90,9 @@ Last updated: 2026-12-13.
   failed at `processDebugResources`. The domain is now `org.queens`.
 - buildozer's `source.exclude_patterns` did not drop `app/_shot*.png`, so those
   screenshots went into the APK. They are out of git and in `.gitignore` now.
+- A `ButtonBehavior` grabs the touch, and `ScrollView.on_touch_move` returns at
+  once when `touch.grab_current` is not the scroll view. A list of such buttons
+  therefore cannot scroll once a press lands. `app/kit` handles the drag itself.
 
 ## Next
 

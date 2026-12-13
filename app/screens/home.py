@@ -33,7 +33,7 @@ class HomeScreen(BaseScreen):
             ))
         for child in grid.children:
             child.size_hint = (1, None)
-            child.height = dp(104)
+            child.height = dp(118)
         self.body.add_widget(grid)
 
         self.section("THIS WEEK")
