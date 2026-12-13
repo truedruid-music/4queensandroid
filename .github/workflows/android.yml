@@ -41,7 +41,9 @@ jobs:
             git zip unzip autoconf automake libtool libltdl-dev pkg-config \
             zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev
           python -m pip install --upgrade pip
-          pip install buildozer
+          # 1.5.0 matches the pinned python-for-android release (see
+          # p4a.branch in buildozer.spec).
+          pip install buildozer==1.5.0
 
       # The first build downloads the SDK and NDK (about 5 GB). Keep them
       # between runs so later builds take minutes, not an hour.
@@ -51,9 +53,11 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          # A new key name: the earlier caches hold the wrong packer source
+          # and a build dir made with Python 3.14.
+          key: buildozer2-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
-            buildozer-${{ runner.os }}-
+            buildozer2-${{ runner.os }}-
 
       # Buildozer always installs the newest build-tools it sees in the SDK
       # index. That is currently 38.0.0rc1, a preview package that cannot be
