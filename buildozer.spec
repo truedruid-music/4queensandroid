@@ -22,6 +22,12 @@ version = 0.1.0
 # make, so the build has no native XML dependency.
 requirements = python3,kivy==2.3.0
 
+# Pin the Android packer. Newer releases build Python 3.14, and Kivy 2.3.0's C
+# code does not compile against it ("call to undeclared function
+# '_PyInterpreterState_GetConfig'"). This release builds Python 3.11.5, which
+# Kivy 2.3.0 is made for. Buildozer reads this key from the [app] section.
+p4a.branch = v2024.01.21
+
 orientation = portrait
 fullscreen = 0
 
@@ -46,9 +52,3 @@ android.entrypoint = org.kivy.android.PythonActivity
 [buildozer]
 log_level = 2
 warn_on_root = 1
-
-# Pin the Android packer. Newer releases build Python 3.14, and Kivy 2.3.0's C
-# code does not compile against it ("call to undeclared function
-# '_PyInterpreterState_GetConfig'"). This release builds Python 3.11.5, which
-# Kivy 2.3.0 is made for.
-p4a.branch = v2024.01.21

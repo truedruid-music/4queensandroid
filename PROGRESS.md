@@ -49,6 +49,8 @@ Last updated: 2026-12-13.
 - `pick_x_cards_from_card_list_modal` takes `(num_cards, card_list)`. Getting
   that order wrong crashed every card-pick effect.
 - The rules need `ctx.notification_manager`; `HeadlessNotices` stands in.
+- Buildozer reads `p4a.branch` from the **`[app]`** section, not `[buildozer]`.
+  In the wrong section it is ignored and the newest packer is cloned.
 - lxml does not compile against Python 3.14, which python-for-android now
   builds ("no member named 'ma_version_tag' in 'PyDictObject'"). It is removed
   from `requirements`, and `app/xmlcompat.py` maps `lxml.etree` onto the
