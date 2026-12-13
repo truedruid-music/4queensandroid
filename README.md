@@ -42,6 +42,32 @@ Things to know:
 - A deck must be dealt before the match screen has anything to show. `Play` does
   this; the shot mode does it too.
 
+## Build the APK
+
+The Kivy packer (`python-for-android`) runs on Linux or macOS only. This repo
+builds on a free GitHub runner instead, so nothing has to be installed here.
+
+1. Make an empty **private** repo on GitHub for this fork.
+2. Add it and push:
+
+```bash
+git remote add origin https://github.com/<you>/4QueensAndroid.git
+git branch -M main
+git push -u origin main
+```
+
+3. Open the repo's **Actions** tab, pick **Build APK**, then **Run workflow**.
+4. When the run ends, download `4queens-debug-apk` from the run page.
+5. Copy the `.apk` to the phone and install it (allow installs from your
+   browser or file manager when Android asks).
+
+The first run downloads the Android SDK and NDK, so it takes 30-60 minutes.
+Later runs reuse the cache and take a few minutes. The workflow file is
+`.github/workflows/android.yml`.
+
+If the build stops on the SDK version, lower `android.api` in `buildozer.spec`
+from 36 to 34 and run it again.
+
 ## Sync with the desktop repo
 
 `engine/` is a copy. Fix a rule in the desktop repo, then pull it in here.

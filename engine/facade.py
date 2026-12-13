@@ -23,7 +23,9 @@ arrives later, so do not claim they are answered by the player.
 
 from __future__ import annotations
 
+import os
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -511,6 +513,27 @@ def card_database() -> dict:
     return lookup
 
 
+def _redirect_log_dir(context) -> None:
+    """Give the rule logger a folder it can write to on a phone.
+
+    The logger writes a replay file next to its own module, which lives inside
+    the APK. That folder is not writable on Android, so point it at the app's
+    private storage instead.
+    """
+    if "ANDROID_ARGUMENT" not in os.environ and not hasattr(sys, "getandroidapilevel"):
+        return
+    base = os.environ.get("ANDROID_PRIVATE") or os.environ.get("ANDROID_APP_PATH")
+    folder = os.path.join(base, "replay") if base else ""
+    try:
+        if folder:
+            os.makedirs(folder, exist_ok=True)
+        else:
+            folder = tempfile.mkdtemp(prefix="4queens-replay-")
+        context.game_logger.replay_dir = folder
+    except OSError as exc:
+        print(f"[facade] no writable log folder: {exc}")
+
+
 def _text(node, tag: str) -> str:
     child = node.find(tag)
     return (child.text or "").strip() if child is not None and child.text else ""
@@ -570,5 +593,6 @@ def start_match(deck_a: str, deck_b: str, *, seed: int | None = None) -> Match:
     context.modals = modals
     # The rules flash toasts through this object. There is no screen here.
     context.notification_manager = headless_modals.HeadlessNotices()
+    _redirect_log_dir(context)
 
     return Match(context, modals, str(deck_a), str(deck_b))

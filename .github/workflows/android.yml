@@ -1,0 +1,65 @@
+name: Build APK
+
+# Runs on GitHub's Ubuntu machines, which is the Linux host the Kivy packer
+# needs. Start it by hand from the Actions tab, or on every push to main.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+env:
+  # Stop python-for-android from asking for package installs it cannot get.
+  PYTHONFORANDROID_PREREQUISITES_INSTALL_INTERACTIVE: 0
+
+jobs:
+  build:
+    name: Build the debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install the build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip autoconf automake libtool libltdl-dev pkg-config \
+            zlib1g-dev libncurses-dev libncursesw5-dev libtinfo5 \
+            cmake libffi-dev libssl-dev
+          python -m pip install --upgrade pip
+          pip install buildozer
+
+      # The first build downloads the SDK and NDK (about 5 GB). Keep them
+      # between runs so later builds take minutes, not an hour.
+      - name: Cache the Android toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.buildozer
+            .buildozer
+          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          restore-keys: |
+            buildozer-${{ runner.os }}-
+
+      - name: Build the APK
+        run: buildozer -v android debug
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: 4queens-debug-apk
+          path: bin/*.apk
+          if-no-files-found: error

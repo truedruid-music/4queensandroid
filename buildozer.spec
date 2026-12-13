@@ -32,6 +32,9 @@ android.permissions = INTERNET
 android.presplash_color = #12100f
 android.allow_backup = True
 
+# The CI runner has no interactive prompt to accept the SDK licences.
+android.accept_sdk_license = True
+
 # Keep the window dark before the first frame is drawn.
 android.entrypoint = org.kivy.android.PythonActivity
 
