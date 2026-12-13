@@ -128,6 +128,54 @@ def cards(owned_only: bool = True) -> list[dict]:
     return rows
 
 
+def quests() -> dict:
+    """Daily, milestone and repeatable quests with the player's progress."""
+    card_economy, _game_assets, _loader = _engine()
+    from quest_definitions import BASE_QUESTS, get_today_daily_quests
+
+    try:
+        card_economy.refresh_daily_quests_if_needed()
+        progress = card_economy.load_player_progress()
+    except Exception as exc:
+        print(f"[data] quest progress read failed: {exc}")
+        return {"daily": [], "milestones": [], "repeatable": []}
+
+    done = set(progress.get("completed_quests") or [])
+    counters = dict(progress.get("quest_progress") or {})
+
+    def rows(items, kind: str) -> list[dict]:
+        out = []
+        for quest in items:
+            qid = str(quest.get("id", ""))
+            target = max(1, _int(quest.get("target")))
+            if kind == "repeatable":
+                current = _int(quest.get("progress"))
+            elif qid in done:
+                current = target
+            else:
+                current = _int(counters.get(qid, 0))
+            out.append({
+                "id": qid,
+                "name": quest.get("name") or qid,
+                "description": quest.get("description") or "",
+                "target": target,
+                "current": min(current, target),
+                "reward": _int(quest.get("reward")),
+                "kind": kind,
+                "done": current >= target,
+            })
+        return out
+
+    try:
+        daily = rows(get_today_daily_quests(), "daily")
+        repeatable = rows(card_economy.get_active_repeatable_quests(progress), "repeatable")
+    except Exception as exc:
+        print(f"[data] daily quest read failed: {exc}")
+        daily, repeatable = [], []
+    milestones = rows(BASE_QUESTS, "milestone")
+    return {"daily": daily, "milestones": milestones, "repeatable": repeatable}
+
+
 def currency() -> int:
     card_economy, _game_assets, _loader = _engine()
     try:

@@ -89,6 +89,9 @@ jobs:
           # the copy keeps 36's tools and takes aidl from 33.
           cp -r "$SDK/build-tools/36.0.0" "$SDK/build-tools/38.0.0rc1"
           cp -a "$SDK/build-tools/33.0.2/aidl" "$SDK/build-tools/38.0.0rc1/aidl"
+          # The copy still says its version is 36 in source.properties, and
+          # buildozer reads the number from there, so 36 needs aidl as well.
+          cp -a "$SDK/build-tools/33.0.2/aidl" "$SDK/build-tools/36.0.0/aidl"
           if [ -d "$SDK/build-tools/33.0.2/lib64" ]; then
             cp -a "$SDK/build-tools/33.0.2/lib64" "$SDK/build-tools/38.0.0rc1/lib64"
           fi

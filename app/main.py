@@ -38,7 +38,7 @@ from kivy.uix.screenmanager import NoTransition, ScreenManager  # noqa: E402
 from app import data, fonts, storage, theme  # noqa: E402
 from app.match import MatchScreen  # noqa: E402
 from app.screens import (  # noqa: E402
-    CardsScreen, DecksScreen, HomeScreen, PlayScreen, SettingsScreen,
+    CardsScreen, DecksScreen, HomeScreen, PlayScreen, QuestsScreen, SettingsScreen,
 )
 
 
@@ -62,6 +62,7 @@ class QueensApp(App):
             ("settings", SettingsScreen),
             ("cards", CardsScreen),
             ("decks", DecksScreen),
+            ("quests", QuestsScreen),
             ("match", MatchScreen),
         ):
             self.manager.add_widget(factory(name=name, nav=self.go))

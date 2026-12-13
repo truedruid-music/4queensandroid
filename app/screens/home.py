@@ -47,6 +47,10 @@ class HomeScreen(BaseScreen):
 
         self.section("MORE")
         self.body.add_widget(ListRow(
+            title="Quests", subtitle="Daily, repeatable and milestones",
+            on_tap=lambda _row: self.nav("quests"),
+        ))
+        self.body.add_widget(ListRow(
             title="Settings", subtitle="Audio, player name, about",
             on_tap=lambda _row: self.nav("settings"),
         ))
