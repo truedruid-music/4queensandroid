@@ -27,6 +27,10 @@ fullscreen = 0
 # Plan D9: Android 7 minimum, target the current API level.
 android.api = 36
 android.minapi = 24
+# Newer buildozer asks for build-tools 38.0.0rc1 by default. That release
+# candidate is not in the stable SDK channel, so the download fails. Pin a
+# released pair that matches API 36.
+android.build_tools_version = 36.0.0
 android.archs = arm64-v8a, armeabi-v7a
 android.permissions = INTERNET
 android.presplash_color = #12100f
