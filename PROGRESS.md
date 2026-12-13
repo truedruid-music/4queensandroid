@@ -32,6 +32,12 @@ Last updated: 2026-12-13.
   their colour, affection and claimed rewards. A tap opens the card art in the
   collection's sheet. The gifts line reads the rules' inventory; giving a gift
   is not wired yet.
+- **Phase 8a (Play and Decks reach the table)**: Play is two steps now: pick a
+  deck, pick a rival, then START MATCH. The pick and the button sit in a footer
+  that does not scroll (the first build put START MATCH below a 50-row list, so
+  the screen never moved on). The chosen row keeps a gold edge. A Decks row
+  opens a deck sheet with its card list and PLAY THIS DECK, which opens Play at
+  step 2. Check: a tap-through script reached a live match (turn 0, 7 cards).
 - **Phase 6**: `buildozer.spec` (minapi 24, api 36, arm64 + armv7, kivy 2.3)
   and a root `main.py` for the packaged entry point. The APK is built on GitHub
   Actions. lxml is out of the build; `app/xmlcompat.py` stands in for it. Check:

@@ -76,6 +76,30 @@ def decks(include_defaults: bool = True) -> list[dict]:
     return rows
 
 
+def deck_cards(deck_id: str) -> list[dict]:
+    """The cards inside one deck: name and how many copies, sorted by name."""
+    _card_economy, _game_assets, loader = _engine()
+    names = {row["number"]: row["name"] for row in cards(owned_only=False)}
+    try:
+        raw = loader.load_all_decks()
+    except Exception as exc:
+        print(f"[data] deck load failed: {exc}")
+        return []
+    deck = next((d for d in raw or [] if str(d.get("deck_id")) == str(deck_id)), None)
+    if deck is None:
+        return []
+    rows = []
+    for entry in deck.get("cards") or []:
+        number = _int(entry.get("card_number"))
+        rows.append({
+            "number": number,
+            "name": names.get(number, f"Card {number}"),
+            "quantity": _int(entry.get("quantity")),
+        })
+    rows.sort(key=lambda row: (row["name"].lower(), row["number"]))
+    return rows
+
+
 def cards(owned_only: bool = True) -> list[dict]:
     """The card pool with the player's copy counts, sorted by name."""
     _card_economy, game_assets, _loader = _engine()

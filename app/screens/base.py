@@ -53,6 +53,11 @@ class BaseScreen(Screen):
         scroll.add_widget(self.body)
         outer.add_widget(scroll)
 
+        # A screen can pin one action below the scroll (Play does), so the next
+        # step never scrolls out of reach. Height 0 until a screen fills it.
+        self.footer = BoxLayout(orientation="vertical", size_hint_y=None, height=0)
+        outer.add_widget(self.footer)
+
         self.build()
 
     def _sync_bg(self, *_):

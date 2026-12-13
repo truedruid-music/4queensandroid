@@ -3,7 +3,7 @@
     python app/main.py                 # run it
     KIVY_NO_ARGS=1 python app/main.py --shot home   # screenshot to app/_shot.png
 
-Portrait, menu first. The match view arrives in Phase 4.
+Portrait, menu first.
 """
 
 from __future__ import annotations
@@ -76,10 +76,17 @@ class QueensApp(App):
                 self.manager.current = "match"
             else:
                 self.manager.current = self.shot if self.shot in self.manager.screen_names else "home"
-            if self.shot in ("card", "heroine"):
-                self.manager.current = "cards" if self.shot == "card" else "heroines"
+            sheets = {"card": "cards", "heroine": "heroines", "deck": "decks"}
+            if self.shot in sheets:
+                self.manager.current = sheets[self.shot]
                 Clock.schedule_once(
                     lambda *_: self.manager.current_screen.demo_open(), 1.6)
+            if self.shot == "play2":
+                # Step 2 of Play: the deck is already chosen.
+                self.manager.current = "play"
+                Clock.schedule_once(
+                    lambda *_: self.manager.get_screen("play").prepare(data.decks()[0]),
+                    0.6)
             if self.shot in match_shots:
                 self._shot_match()
                 if self.shot in ("sheet", "result", "after", "prompt", "answered"):

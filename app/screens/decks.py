@@ -1,15 +1,20 @@
 """Decks: the saved decks, one row each.
 
 A row shows the deck's name, its deck power and how many cards it holds. Tapping
-a row opens Play with that deck already chosen.
+a row pulls the deck up: its card list and a PLAY THIS DECK button that opens
+Play with the deck already chosen.
 """
 
 from __future__ import annotations
 
+from kivy.graphics import Color, Rectangle
 from kivy.metrics import dp
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.scrollview import ScrollView
+from kivy.uix.widget import Widget
 
 from app import data, theme
-from app.kit import Label, ListRow, Panel, PrimaryButton
+from app.kit import Chip, Label, ListRow, Panel, PrimaryButton, Title
 from app.screens.base import BaseScreen
 
 
@@ -59,4 +64,119 @@ class DecksScreen(BaseScreen):
         )
 
     def _open(self, deck: dict) -> None:
+        sheet = self._ensure_sheet()
+        sheet.open_deck(deck)
+        sheet.pos = self.pos
+        sheet.size = self.size
+        if sheet.parent is not self:
+            self.add_widget(sheet)
+
+    def _close(self) -> None:
+        sheet = getattr(self, "_sheet", None)
+        if sheet is not None and sheet.parent is self:
+            self.remove_widget(sheet)
+
+    def _ensure_sheet(self) -> "DeckSheet":
+        if getattr(self, "_sheet", None) is None:
+            self._sheet = DeckSheet(on_close=self._close, on_play=self._play)
+        return self._sheet
+
+    def _play(self, deck: dict) -> None:
+        self._close()
         self.nav("play", deck=deck)
+
+    def demo_open(self) -> None:
+        """Open the first deck. The screenshot runner uses this."""
+        rows = data.decks()
+        if rows:
+            self._open(rows[0])
+
+
+class DeckSheet(Widget):
+    """The pulled-up deck: its card list and one way on."""
+
+    def __init__(self, on_close, on_play, **kwargs):
+        super().__init__(**kwargs)
+        self._on_close = on_close
+        self._on_play = on_play
+        self._deck = None
+        with self.canvas.before:
+            self._dim = Color(0, 0, 0, 0.74)
+            self._scrim = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync, size=self._sync)
+
+        self._panel = Panel(padding=[dp(14), dp(12)], spacing=dp(8))
+        self.add_widget(self._panel)
+
+        head = BoxLayout(size_hint_y=None, height=dp(26), spacing=dp(8))
+        self._kind = Chip(text="DECK", colour=theme.GOLD)
+        head.add_widget(self._kind)
+        head.add_widget(Label(text="", size=theme.FONT_MICRO))
+        close = Chip(text="Close", colour=theme.MUTED)
+        close.bind(on_touch_down=self._tap_close)
+        head.add_widget(close)
+        self._panel.add_widget(head)
+
+        self._name = Title(text="", size=theme.FONT_HEADING, size_hint_y=None,
+                           height=dp(32), shorten=True)
+        self._panel.add_widget(self._name)
+        self._line = Label(text="", size=theme.FONT_SMALL, colour=theme.MUTED,
+                           size_hint_y=None, height=dp(18), shorten=True)
+        self._panel.add_widget(self._line)
+
+        self._scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
+                                  bar_color=(*theme.GOLD_DIM[:3], 0.5))
+        self._list = BoxLayout(orientation="vertical", size_hint_y=None,
+                               spacing=dp(2))
+        self._list.bind(minimum_height=self._list.setter("height"))
+        self._scroll.add_widget(self._list)
+        self._panel.add_widget(self._scroll)
+
+        self._play = PrimaryButton(text="PLAY THIS DECK",
+                                   on_tap=lambda _b: self._act())
+        self._panel.add_widget(self._play)
+
+    def _sync(self, *_):
+        self._scrim.pos = self.pos
+        self._scrim.size = self.size
+        height = min(self.height * 0.78, dp(520))
+        self._panel.pos = (self.x, self.y)
+        self._panel.size = (self.width, height)
+
+    def open_deck(self, deck: dict) -> "DeckSheet":
+        self._deck = deck
+        cards = data.deck_cards(deck["id"])
+        self._name.text = deck["name"]
+        power = str(deck.get("power") or "").replace("_", " ").title()
+        origin = "Built-in deck" if deck["readonly"] else "Your deck"
+        bits = [origin, f"{deck['cards']} cards"]
+        if power:
+            bits.append(power)
+        self._line.text = "  ·  ".join(bits)
+        self._list.clear_widgets()
+        if not cards:
+            self._list.add_widget(Label(text="This deck has no cards.",
+                                        size=theme.FONT_SMALL, colour=theme.DIM,
+                                        size_hint_y=None, height=dp(28)))
+        for card in cards:
+            self._list.add_widget(Label(
+                text=f"{card['quantity']}  {card['name']}",
+                size=theme.FONT_SMALL, colour=theme.TEXT if card["quantity"] > 1 else theme.MUTED,
+                shorten=True, size_hint_y=None, height=dp(24),
+            ))
+        self._scroll.scroll_y = 1
+        return self
+
+    def _act(self):
+        if self._deck:
+            self._on_play(self._deck)
+
+    def _tap_close(self, chip, touch):
+        if chip.collide_point(*touch.pos) and touch.button == "left":
+            self._on_close()
+        return True
+
+    def on_touch_down(self, touch):
+        # Swallow the touch so the deck list below cannot take it.
+        super().on_touch_down(touch)
+        return True

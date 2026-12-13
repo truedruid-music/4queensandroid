@@ -129,6 +129,7 @@ class ListRow(ButtonBehavior, Panel):
 
     def __init__(self, title="", subtitle="", chips=None, on_tap=None, **kwargs):
         self.on_tap = on_tap
+        self._selected = False
         # Two lines: the title gets the full width, the meta row below holds the
         # subtitle and the chips. Side by side, the chips leave no room for a
         # deck name.
@@ -167,11 +168,21 @@ class ListRow(ButtonBehavior, Panel):
         if self._subtitle is not None:
             self._subtitle.text = text
 
+    def set_selected(self, selected: bool) -> None:
+        """Mark the row as the current pick: gold edge, lighter plate."""
+        self._selected = bool(selected)
+        if self._selected:
+            self.set_colour(theme.PANEL_2)
+            self.set_border(theme.GOLD)
+        else:
+            self.reset()
+
     def on_press(self):
-        self.set_colour(theme.PANEL_2)
+        self.set_colour(theme.PANEL_3)
 
     def on_release(self):
-        self.reset()
+        # Come back to the pick look, not to the plain one.
+        self.set_selected(self._selected)
         if self.on_tap:
             self.on_tap(self)
 
