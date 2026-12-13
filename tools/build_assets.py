@@ -1,0 +1,96 @@
+"""Build the phone art from the desktop art. Run once, commit the output.
+
+    python tools/build_assets.py
+
+What it makes, and why:
+
+- ``assets/cards/<number>.jpg``: every base-set card face, 360 px wide. The
+  match view shows art only when a card is pulled up, so one small file per
+  card is enough. 360 px is sharp on a 412 dp screen without loading a 1.8 GB
+  folder into memory.
+- ``assets/fonts/Neuton-*.ttf``: the serif titles, copied from ``fonts/``.
+
+Nothing else is copied (plan D10). The card backs, logos and holo patterns are
+not used by any v1 screen.
+"""
+
+from __future__ import annotations
+
+import shutil
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE_ART = ROOT.parent / "card_art"
+SOURCE_FONTS = ROOT.parent / "fonts"
+CARD_XML = ROOT / "engine" / "card_db.xml"
+OUT_CARDS = ROOT / "assets" / "cards"
+OUT_FONTS = ROOT / "assets" / "fonts"
+
+WIDTH = 360
+QUALITY = 82
+
+
+def _text(node, tag: str) -> str:
+    child = node.find(tag)
+    return (child.text or "").strip() if child is not None and child.text else ""
+
+
+def build_cards() -> tuple[int, int]:
+    OUT_CARDS.mkdir(parents=True, exist_ok=True)
+    root = ET.fromstring(CARD_XML.read_bytes())
+    made = 0
+    missing = 0
+    for node in root.iter("card"):
+        try:
+            number = int(_text(node, "card_number"))
+        except ValueError:
+            continue
+        picture = _text(node, "picture")
+        source = SOURCE_ART / picture if picture else None
+        if source is None or not source.exists():
+            source = SOURCE_ART / f"card_{number:03d}.png"
+        if not source.exists():
+            missing += 1
+            continue
+        target = OUT_CARDS / f"{number}.jpg"
+        with Image.open(source) as image:
+            image = image.convert("RGB")
+            if image.width > WIDTH:
+                height = round(image.height * WIDTH / image.width)
+                image = image.resize((WIDTH, height), Image.LANCZOS)
+            image.save(target, "JPEG", quality=QUALITY, optimize=True, progressive=True)
+        made += 1
+    return made, missing
+
+
+def build_fonts() -> int:
+    OUT_FONTS.mkdir(parents=True, exist_ok=True)
+    copied = 0
+    for name in ("Neuton-Regular.ttf", "Neuton-Bold.ttf", "Neuton-Italic.ttf"):
+        source = SOURCE_FONTS / name
+        if source.exists():
+            shutil.copyfile(source, OUT_FONTS / name)
+            copied += 1
+    return copied
+
+
+def main() -> None:
+    if not CARD_XML.exists():
+        raise SystemExit(f"missing {CARD_XML}")
+    if not SOURCE_ART.exists():
+        raise SystemExit(f"missing {SOURCE_ART}")
+    made, missing = build_cards()
+    fonts = build_fonts()
+    size = sum(f.stat().st_size for f in OUT_CARDS.glob("*.jpg")) / (1024 * 1024)
+    print(f"cards: {made} written, {missing} without art, {size:.1f} MB")
+    print(f"fonts: {fonts} copied")
+    if missing:
+        print("cards with no art will show a text-only sheet")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

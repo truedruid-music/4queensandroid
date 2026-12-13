@@ -1,53 +1,50 @@
 # Progress note
 
-Last updated: 2026-12-13. Continue tomorrow.
+Last updated: 2026-12-13.
 
 ## Done
 
-- **Phase 0**: fork set up, `tools/sync_engine.py` (±check/--pull/--push) with a
-  hash manifest, an AI-vs-AI match ran. Commit `e54cdcd`.
+- **Phase 0**: fork, `tools/sync_engine.py`, an AI-vs-AI match. Commit `e54cdcd`.
 - **Phase 1**: `engine/facade.py` and `engine/headless_modals.py`. A full match
-  runs with no Kivy widgets. `engine/fonts/` and the 39 desktop screens are gone
-  from the fork. Check: `KIVY_NO_ARGS=1 PYTHONPATH=engine python tests/phase1_no_widgets.py`.
-- **Phase 2**: `app/theme.py` (editor palette, mana colours, type and spacing
-  scale) and `app/kit/` (Label, Panel, Chip, ListRow, Tile, MeterBar,
-  PrimaryButton). `app/kitchen_sink.py` shows them on one screen. Commit `f1dda9d`.
-- **Phase 3**: `app/data.py` (decks, collection, currency, opponents with no
-  widgets), `app/storage.py` (first-run profile, settings.ini), `app/screens/`
-  (base + Home, Play, Settings), `app/main.py` with navigation. Commit `e2d9b44`.
-
-Home, Play and Settings were rendered at 411 x 915 and looked at. Home shows
-250 gold, 42 rivals, 8 decks, 94 of 140 cards. Play lists the real decks.
-Settings reads and writes volume and sound.
+  runs with no Kivy widgets. Check: `KIVY_NO_ARGS=1 PYTHONPATH=engine python tests/phase1_no_widgets.py`.
+- **Phase 2**: `app/theme.py` and `app/kit/`. Commit `f1dda9d`.
+- **Phase 3**: `app/data.py`, `app/storage.py`, Home, Play and Settings. Commit `e2d9b44`.
+- **Phase 4**: the interactive facade (`actions`, `play`, `activate`, `use_power`,
+  `end_phase`) and `app/match/view.py`: opponent strip, live rule feed, hand and
+  field rows, card sheet, result sheet. Play's Start opens it. Check:
+  `KIVY_NO_ARGS=1 PYTHONPATH=engine python tests/phase4_interactive.py`.
+- **Phase 5**: `tools/build_assets.py` -> 140 card faces at 360 px (7.5 MB) and
+  three Neuton faces. Card art shows only in the pulled-up sheet.
+- **Phase 6**: `buildozer.spec` (minapi 24, api 36, arm64 + armv7, kivy 2.3,
+  lxml) and a root `main.py` for the packaged entry point.
 
 ## Not done
 
-- **Phase 4**: match view. `engine/facade.py` has no `actions()`, `play()` or
-  `answer()` yet. It needs the pending-decision queue that the sheet UI uses.
-  The Start button in Play says so and does nothing else.
-- **Phases 5-9**: card art pipeline, `buildozer.spec`, polish, release. An APK
-  needs Linux or WSL with Docker, which this Windows machine does not have.
+- **The APK.** buildozer needs Linux or WSL with Docker. This Windows machine
+  has neither, so the spec is untested by a real build.
+- **Phases 7-9.** Cards, Store, Decks, quests, drafts and the rest of the v1
+  screen list. Only Home, Play, Settings and the match view exist.
+- Rule questions (pick a colour, pick cards) still auto-pick the first option
+  through `headless_modals`. A sheet for them is future work.
 
-## Gotchas found today
+## Gotchas found
 
-- Kivy's `sp()` returns **-26.25** on this machine, so `font_size` was negative
-  and every label drew as a 1 px speck. Use `dp()` for font sizes in `app/`.
-- Kivy draws nothing when a Label has no `text_size` at this density. The kit's
-  Label sets `text_size` from its width in `on_size`.
-- `Window.size` takes physical pixels and reports logical units. Divide by
-  `Metrics.density` to get a 412 x 916 dp canvas.
-- `Window.screenshot()` crops to the physical size and misses the DPI scale.
-  `--shot` exports the screen widget instead.
-- A stroked `Line(rounded_rectangle=...)` warps on short, wide boxes. Panels draw
-  a border as a slightly larger filled rounded rectangle.
-- Do not name a kit widget `ActionButton`: Kivy applies its own `style.kv` rule
-  for that class name and crashes.
-- Settings volume is stored 0..1, not 0..100.
+- Kivy's `sp()` returns **-26.25** on this machine. Use `dp()` for fonts.
+- A Label draws nothing without `text_size`; the kit sets it in `on_size`.
+- `Window.size`/Config sizes are in dp and come back as physical px (1.75 here).
+  The app asks for 412 x 916 dp, which renders at 721 x 1603 px.
+- Kivy's `style.kv` has a rule for a class named `ActionButton`. Never use that
+  name; the main button is `PrimaryButton`.
+- `pick_x_cards_from_card_list_modal` takes `(num_cards, card_list)`. Getting
+  that order wrong crashed every card-pick effect.
+- The rules need `ctx.notification_manager`; `HeadlessNotices` stands in.
+- Decks store card numbers, not (set, number). Load only `card_db.xml` into the
+  lookup, or set 3 cards replace base cards and every effect stops working.
+- All shipped decks are SET3 cards that resolve to base-set numbers. The engine
+  has no SET3 effect handlers, so play the base cards.
 
 ## Next
 
-1. Add `actions()` / `play()` / `answer()` to `engine/facade.py`, driven by the
-   modals' pending prompts.
-2. Build the match view: text rows for the hand and field, the timeline in the
-   centre, no card art until a card is tapped.
-3. Then assets (Phase 5), `buildozer.spec` (Phase 6) and the rest of the plan.
+1. A sheet for rule questions: queue the modal prompts and let the player answer.
+2. Cards, Store and Decks screens.
+3. Build the APK on Linux or WSL, then test on a 2020 phone.

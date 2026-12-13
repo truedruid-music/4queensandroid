@@ -24,17 +24,23 @@ PYTHONPATH=. python app/main.py
 Screenshot one screen (writes `app/_shot.png`, 412 x 916):
 
 ```bash
-KIVY_NO_ARGS=1 PYTHONPATH=. python app/main.py --shot home    # or play, settings
+KIVY_NO_ARGS=1 PYTHONPATH=. python app/main.py --shot home
+# or: play, settings, match, sheet, after, result
 ```
 
-The screens themselves are at `app/screens/`. Three things to know:
+The match shots deal a real match first, so they take about five seconds.
+
+The screens are at `app/screens/`; the match view is `app/match/view.py`.
+Things to know:
 
 - Font sizes use `dp()`, never `sp()`. Kivy's `sp()` returns a negative value on
   this Windows box, and a negative font size draws nothing at all.
-- `Window.size` takes physical pixels and reports logical units back. The app
-  divides by the density so the canvas is exactly 412 x 916 dp.
+- The window is set to 412 x 916 in `buildozer`-style dp units, so Kivy renders
+  it at 721 x 1603 px on this 1.75 density desktop. The screenshot is that size.
 - `Window.screenshot()` crops to the physical size and misses the DPI scale.
   The shot mode exports the screen widget instead.
+- A deck must be dealt before the match screen has anything to show. `Play` does
+  this; the shot mode does it too.
 
 ## Sync with the desktop repo
 
@@ -55,9 +61,11 @@ Runs one AI-vs-AI match with no game window, and proves no Kivy widget is built.
 
 ```bash
 KIVY_NO_ARGS=1 PYTHONPATH=engine python tests/phase1_no_widgets.py
-KIVY_NO_ARGS=1 PYTHONPATH=engine python -u tests/ai_sim_runner.py \
-    --deck-a 200 --deck-b 201 --games 1
+KIVY_NO_ARGS=1 PYTHONPATH=engine python tests/phase4_interactive.py
 ```
+
+The phase 4 check plays a whole match through the same calls the buttons make:
+`actions()`, `play(card_id)`, `end_phase()`, with the AI answering.
 
 ## Status
 
@@ -70,11 +78,33 @@ KIVY_NO_ARGS=1 PYTHONPATH=engine python -u tests/ai_sim_runner.py \
   type scale; `app/kit/` has Label, Panel, Chip, ListRow, Tile, MeterBar and
   PrimaryButton. `app/kitchen_sink.py` shows them together.
 - Phase 3 (menus): done for Home, Play and Settings. `app/data.py` reads decks,
-  the collection, currency and opponents with no widgets. Play selects a deck and
-  an opponent; Start says the match view is next because it is.
-- Phase 4 (match view): not started. `engine/facade.py` has no `actions()` /
-  `play()` / `answer()` yet, and the match view needs them.
-- Phases 5-9 (assets, buildozer spec, polish, release): not started.
+  the collection, currency and opponents with no widgets.
+- Phase 4 (match view): done. `engine/facade.py` now has `actions()`, `play()`,
+  `activate()`, `use_power()` and `end_phase()`; `end_phase()` runs the AI seat
+  to the end of its turn. `app/match/view.py` draws the opponent strip, the rule
+  feed, the hand and field as text rows, a pulled-up card sheet and the result
+  sheet. Play's Start button opens it. `tests/phase4_interactive.py` plays a full
+  match through the facade (turn 49, 43 plays, 794 rule lines, AI won).
+- Phase 5 (assets): done for card art and fonts. `tools/build_assets.py` writes
+  140 card faces at 360 px wide (7.5 MB) into `assets/cards/` and copies the
+  three Neuton faces into `assets/fonts/`. The sheet shows art; the board never
+  does. Serif titles are registered by `app/fonts.py`.
+- Phase 6 (build): `buildozer.spec` and a root `main.py` entry point exist, with
+  `minapi 24`, `api 36`, both ARM ABIs and `kivy==2.3.0,lxml`. The APK itself is
+  **not built**: buildozer needs Linux or WSL with Docker and this machine has
+  neither.
+- Phases 7-9 (more screens, polish, release): not done. Cards, Store, Decks,
+  quests, drafts and the rest of the plan's v1 list still need screens.
+
+## What a player can do today
+
+Home shows real numbers. Play picks a deck and a rival. Start deals a match.
+The board shows the opponent, a live rule feed, your field and hand. Tap a card
+to pull it up, then Play it (or Activate a charm). End Phase advances and lets
+the AI reply. A result sheet offers Rematch or Home.
+
+Rules that ask a question (pick a mana colour, pick two cards) are answered by
+the headless policy: the first option wins. They do not ask the player yet.
 
 ## Device target
 
