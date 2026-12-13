@@ -18,13 +18,13 @@ sys.path.insert(0, str(ROOT))
 
 from engine import facade  # noqa: E402
 
-asked = {"choice": 0, "pick_cards": 0, "order_cards": 0}
+asked = {"choice": 0, "pick_cards": 0, "order_cards": 0, "card_list_question": 0}
 
 
 def answer(kind: str, payload: dict):
     """Stand in for the sheet: take the last option, the last cards."""
     asked[kind] = asked.get(kind, 0) + 1
-    if kind == "choice":
+    if kind in ("choice", "card_list_question"):
         options = list(payload.get("options") or [])
         return options[-1] if options else None
     cards = list(payload.get("cards") or [])

@@ -36,7 +36,7 @@ Last updated: 2026-12-13.
 - **Phases 7-9.** Cards, Store, Decks, quests, drafts and the rest of the v1
   screen list. Only Home, Play, Settings and the match view exist.
 - The order-cards sheet is basic: it keeps the order unless the player taps
-  cards. The card-list question (show cards, one answer) still answers itself.
+  cards. Everything else the rules ask now waits for the player.
 
 ## Gotchas found
 

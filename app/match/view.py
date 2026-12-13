@@ -444,12 +444,20 @@ class PromptSheet(Widget):
             self._hint.text = "Tap an answer."
             self._confirm.opacity = 0
             self._confirm.disabled = True
+            # A card-list question shows the cards, then the answers.
+            for card in cards[:6]:
+                name = str(getattr(card, "name", card))
+                self._list.add_widget(Label(text=f"\u2022 {name}", size=theme.FONT_SMALL,
+                                            colour=theme.MUTED, shorten=True,
+                                            size_hint_y=None, height=dp(20)))
             for option in options:
                 label = str(option).replace("_", " ").title()
                 self._list.add_widget(PrimaryButton(
                     text=label, accent=False,
                     on_tap=lambda _b, value=option: self._answer(value)))
-            self._need = dp(206 + len(options) * 56 + max(0, len(options) - 1) * 6)
+            listed = min(len(cards), 6)
+            self._need = dp(206 + len(options) * 56 + max(0, len(options) - 1) * 6
+                            + listed * 20)
             self._sync()
             return self
 
@@ -700,7 +708,7 @@ class MatchScreen(Screen):
 
     def _ask(self, kind: str, payload: dict):
         """Answer a rule question. Called on the job thread; blocks until a tap."""
-        if kind not in ("choice", "pick_cards", "order_cards"):
+        if kind not in ("choice", "pick_cards", "order_cards", "card_list_question"):
             return None
         print(f"[match] the rules ask: {kind}")
         done = threading.Event()

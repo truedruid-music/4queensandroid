@@ -147,7 +147,18 @@ class HeadlessModals:
                                      callback=None, message=None, **kwargs):
         cards = list(card_list or [])
         text = question if question is not None else message
-        picked = self._choose(text, list(options or []))
+        options_list = list(options or [])
+        if self.answer_hook is not None and options_list:
+            picked = self._ask("card_list_question", {
+                "message": str(text),
+                "options": options_list,
+                "cards": cards,
+            })
+            if picked in options_list:
+                self._note("card_list_question", text, options_list)
+                self._call(callback, picked)
+                return
+        picked = self._choose(text, options_list)
         self._note("card_list_question", text, options)
         self._call(callback, picked)
 
