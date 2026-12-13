@@ -31,7 +31,7 @@ class SettingsScreen(BaseScreen):
         about.add_widget(Label(text="4Queens for Android", size=theme.FONT_BODY))
         about.add_widget(Label(text="Everything unlocked. No keys.",
                                size=theme.FONT_SMALL, colour=theme.MUTED))
-        about.add_widget(Label(text="Free build \u00b7 Phase 3 shell",
+        about.add_widget(Label(text="Free build \u00b7 version 0.1",
                                size=theme.FONT_MICRO, colour=theme.DIM))
         self.body.add_widget(about)
 
