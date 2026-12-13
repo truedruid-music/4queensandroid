@@ -55,6 +55,33 @@ jobs:
           restore-keys: |
             buildozer-${{ runner.os }}-
 
+      # Buildozer always installs the newest build-tools it sees in the SDK
+      # index. That is currently 38.0.0rc1, a preview package that cannot be
+      # downloaded, so every build died there. Prepare the SDK ourselves and
+      # tell buildozer to leave it alone (android.skip_update = True).
+      - name: Prepare the Android SDK
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK"
+          cd /tmp
+          curl -sSLo cmdline-tools.zip \
+            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q cmdline-tools.zip -d "$SDK"
+          mkdir -p "$SDK/cmdline-tools"
+          rm -rf "$SDK/cmdline-tools/latest"
+          mv "$SDK/cmdline-tools" "$SDK/cmdline-tools-tmp"
+          mkdir -p "$SDK/cmdline-tools"
+          mv "$SDK/cmdline-tools-tmp" "$SDK/cmdline-tools/latest"
+          # buildozer looks for tools/bin/sdkmanager
+          ln -sfn "$SDK/cmdline-tools/latest" "$SDK/tools"
+          yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" \
+            "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          # Report the newest version buildozer expects, so it skips the
+          # download and finds a working aidl.
+          cp -r "$SDK/build-tools/36.0.0" "$SDK/build-tools/38.0.0rc1"
+          ls "$SDK/build-tools"
+
       - name: Build the APK
         run: buildozer -v android debug
 
