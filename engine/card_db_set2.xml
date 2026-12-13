@@ -1,0 +1,1661 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<cards>
+		<!-- 15 Heroines -->
+    <card>
+        <name>Solara, Rhythm Igniter</name> <!-- White Pink Yellow 5 drop -->
+        <white_cost>1</white_cost> 
+        <black_cost>0</black_cost> 
+        <pink_cost>1</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>0</blue_cost>
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>1</girl_cost> 
+        <text>When Solara enters, increase your Spark Counter by 2.
+        (Your Spark Counter starts at 0 and increases by 1 every time you play a card).
+            At the Start of your Turn, your next Action costs 1 less mana.</text> <!-- use adjust_next_cost(Action,1) -->   
+        <flavor_text>“Every beat is a beginning.”</flavor_text>
+        <picture>set2/card_001.png</picture> 
+        <logic>p=10;d=0;</logic> 
+        <card_type>HEROINE</card_type>
+        <sub_type>BUNNYGIRL</sub_type>
+        <rarity>S+</rarity> 
+        <card_number>1</card_number> 
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed> 
+        <current_state>Deck</current_state> 
+    </card>
+
+    <card>
+        <name>Lysette, Boasting Acrobat</name>  <!-- Pink Blue Yellow 4 drop -->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost> 
+        <pink_cost>1</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>1</blue_cost>
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>0</girl_cost> 
+        <text>When Lysette enters, Illuminate 4.
+            Spark 2 — Draw 1 card. 
+            Spark 4 — Gain 1 mana of any color. Draw 1 card.</text> <!-- Spark is how many cards you've played this turn -->
+        <flavor_text>“Timing is everything. And everything is timing.”</flavor_text>
+        <picture>set2/card_002.png</picture> 
+        <logic>p=9;d=0;</logic> 
+        <card_type>HEROINE</card_type>
+        <sub_type>BUNNYGIRL</sub_type>
+        <rarity>S</rarity> 
+        <card_number>2</card_number> 
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed> 
+        <current_state>Deck</current_state> 
+    </card>
+
+    <card>
+        <name>Maribelle, Hostess Prodigy</name>  <!-- Pink Green Yellow 4 drop -->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost> 
+        <pink_cost>1</pink_cost> 
+        <green_cost>1</green_cost> 
+        <blue_cost>0</blue_cost>
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>0</girl_cost> 
+        <text>When Maribelle enters, Weave a Charm.
+            Spark 3 — Add Y, P, and G to your mana pool for this turn.
+            (If your Spark Counter is at 3 after playing this).</text>  
+        <flavor_text>“Why plan ahead when you can improvise perfection?”</flavor_text>
+        <picture>set2/card_003.png</picture> 
+        <logic>p=8;d=0;</logic> 
+        <card_type>HEROINE</card_type>
+        <sub_type>BUNNYGIRL</sub_type>
+        <rarity>S</rarity> 
+        <card_number>3</card_number> 
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed> 
+        <current_state>Deck</current_state> 
+    </card>
+
+    <card>
+        <name>Helia, Improvised Virtuoso</name>  <!-- Blue Yellow 4 drop -->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost> 
+        <pink_cost>0</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>2</blue_cost>
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>0</girl_cost> 
+        <text>When Helia enters, reveal cards from the top of your Deck until you reveal an Action. 
+        Put it into your hand. Shuffle your deck.
+            Spark 3 — Your next Action costs 1 less Mana.</text> 
+        <flavor_text>“I don’t find inspiration. It finds me.”</flavor_text>
+        <picture>set2/card_004.png</picture> 
+        <logic>p=7;d=0;</logic> 
+        <card_type>HEROINE</card_type>
+        <sub_type>BUNNYGIRL</sub_type>
+        <rarity>S</rarity> 
+        <card_number>4</card_number> 
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed> 
+        <current_state>Deck</current_state> 
+    </card>
+
+    <card>
+        <name>Riva, Sun-Touched Gambler</name> <!-- Black Yellow 4 drop -->
+        <white_cost>0</white_cost> 
+        <black_cost>2</black_cost> 
+        <pink_cost>0</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>0</blue_cost>
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>0</girl_cost> 
+        <text>When Riva enters, your opponent Flips 1 card of their choice from their Hand.
+            Spark 2 — They Flip an additional card.
+            Spark 5 — They Shuffle an additional random card from their Hand into their Deck.</text> 
+        <flavor_text>“Let’s see what you’re hiding.”</flavor_text>
+        <picture>set2/card_005.png</picture> 
+        <logic>p=6;d=4;</logic> 
+        <card_type>HEROINE</card_type>
+        <sub_type>BUNNYGIRL</sub_type>
+        <rarity>A</rarity> 
+        <card_number>5</card_number> 
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed> 
+        <current_state>Deck</current_state> 
+    </card>
+
+    <card>
+        <name>Kaela, Sunburst Dynamo</name> <!-- White Pink Green Yellow + Heroine (5) -->
+        <white_cost>1</white_cost> 
+        <black_cost>0</black_cost> 
+        <pink_cost>1</pink_cost> 
+        <green_cost>1</green_cost> 
+        <blue_cost>0</blue_cost>
+        <yellow_cost>1</yellow_cost>
+        <girl_cost>1</girl_cost> 
+        <text>When Kaela enters, Surge 3 (Gain 3 Temporary Mana of any Color).
+        At the Start of your Turn, if you have 3 or more temporary mana, Draw 2 cards.</text> 
+        <flavor_text>“Power is just potential waiting to ignite.”</flavor_text>
+        <picture>set2/card_006.png</picture> 
+        <logic>p=9;d=0;</logic> 
+        <card_type>HEROINE</card_type>
+        <sub_type>KNIGHT</sub_type>
+        <rarity>S+</rarity> 
+        <card_number>6</card_number> 
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed> 
+        <current_state>Deck</current_state> 
+    </card>
+
+    <card>
+        <name>Dina, Radiant Improviser</name> <!-- White Pink Yellow 4 drop -->
+        <white_cost>1</white_cost> 
+        <black_cost>0</black_cost> 
+        <pink_cost>1</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>0</blue_cost>
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>0</girl_cost> 
+        <text>When Dina enters, Surge 1. (Gain 1 Temporary Mana of any Color).
+        Spark 2 — Surge 1. 
+        Spark 4 — Surge 2.</text> 
+        <flavor_text>“Why choose one idea when you can try all of them?”</flavor_text>
+        <picture>set2/card_007.png</picture> 
+        <logic>p=7;d=0;</logic> 
+        <card_type>HEROINE</card_type>
+        <sub_type>KNIGHT</sub_type>
+        <rarity>S</rarity> 
+        <card_number>7</card_number> 
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed> 
+        <current_state>Deck</current_state> 
+    </card>
+
+    <card>
+        <name>Safa, Ember-Step Duelist</name> <!-- Black Green Yellow + Heroine (4) -->
+        <white_cost>0</white_cost> 
+        <black_cost>1</black_cost> 
+        <pink_cost>0</pink_cost> 
+        <green_cost>1</green_cost> 
+        <blue_cost>0</blue_cost>
+        <yellow_cost>1</yellow_cost>
+        <girl_cost>1</girl_cost> 
+        <text>When Safa enters, Surge X, where X is your Spark Counter.
+        At the End of your Turn, if you spent 3 or more temporary mana this turn, your opponent Tucks a random card from their Hand.</text> 
+        <flavor_text>“Don't get your legs tripped up.”</flavor_text>
+        <picture>set2/card_008.png</picture> 
+        <logic>p=8;d=4;</logic> 
+        <card_type>HEROINE</card_type>
+        <sub_type>KNIGHT</sub_type>
+        <rarity>S</rarity> 
+        <card_number>8</card_number> 
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed> 
+        <current_state>Deck</current_state> 
+    </card>
+
+    <card>
+        <name>Elowen, Solarium Rogue</name> <!-- Green Blue Yellow 4 drop-->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost> 
+        <pink_cost>0</pink_cost> 
+        <green_cost>1</green_cost> 
+        <blue_cost>2</blue_cost>
+        <yellow_cost>1</yellow_cost>
+        <girl_cost>0</girl_cost> 
+        <text>When Elowen enters, Surge 1.
+        Reveal the top 3 cards of your Deck. You may put an Action from among them into your hand. Put the rest on the bottom.
+        If you control another Knight, Illuminate 2.</text> 
+        <flavor_text>“Threads of light weave the future.”</flavor_text>
+        <picture>set2/card_009.png</picture>
+        <logic>p=7;d=0;</logic> 
+        <card_type>HEROINE</card_type>
+        <sub_type>KNIGHT</sub_type>
+        <rarity>S</rarity> 
+        <card_number>9</card_number> 
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed> 
+        <current_state>Deck</current_state> 
+    </card>
+
+    <card>
+        <name>Phalia, Sunflare Ambusher</name> <!-- Pink Yellow 4 drop -->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost> 
+        <pink_cost>3</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>0</blue_cost>
+        <yellow_cost>1</yellow_cost>
+        <girl_cost>0</girl_cost> 
+        <text>When Phalia enters, Surge 2, then Tuck a random card from your Hand.
+        Spark 2 — Draw 2 cards.</text> 
+        <flavor_text>“Risk is just another word for opportunity.”</flavor_text>
+        <picture>set2/card_010.png</picture> 
+        <logic>p=6;d=0;</logic> 
+        <card_type>HEROINE</card_type>
+        <sub_type>KNIGHT</sub_type>
+        <rarity>A</rarity> 
+        <card_number>10</card_number> 
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed> 
+        <current_state>Deck</current_state> 
+    </card>
+
+	<card>
+        <name>Shiro, Guard of the Bridge</name> 
+        <white_cost>0</white_cost>          <!-- Green Blue Yellow 6 drop -->
+        <black_cost>0</black_cost> 
+        <pink_cost>0</pink_cost> 
+        <green_cost>2</green_cost> 
+        <blue_cost>1</blue_cost>
+        <yellow_cost>3</yellow_cost>
+        <girl_cost>0</girl_cost> 
+        <text>When Shiro enters, If you have exactly 1 Card in Hand, Weave an Item and 2 Non-Items.
+        Otherwise, Weave an Item and a Non-Item.
+        </text> 
+        <flavor_text>“I'm busy, please step back.” - Shiro</flavor_text>
+        <picture>set2/card_011.png</picture> 
+        <logic>p=6;d=0;</logic> 
+        <card_type>HEROINE</card_type>
+        <sub_type>HIREDHAND</sub_type>
+        <rarity>A</rarity> 
+        <card_number>11</card_number> 
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed> 
+        <current_state>Deck</current_state> 
+    </card>
+	<card>
+        <name>Aimi, Tavern Bouncer</name> <!-- Black Blue Yellow 6 drop -->
+        <white_cost>0</white_cost> 
+        <black_cost>2</black_cost> 
+        <pink_cost>0</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>1</blue_cost>
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>1</girl_cost> 
+        <text>When Aimi enters, if your Opponent controls 2 Heroines or Less, they Flip a Card of their Choice from their Used Pile.
+        If they control 3 Heroines, they return a Heroine of their Choice from the Field to their Hand.</text> 
+        <flavor_text>“You've had a few too many, time to go.”</flavor_text>
+        <picture>set2/card_012.png</picture> 
+        <logic>p=6;d=0;</logic> 
+        <card_type>HEROINE</card_type>
+        <sub_type>HIREDHAND</sub_type>
+        <rarity>S+</rarity> 
+        <card_number>12</card_number> 
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed> 
+        <current_state>Deck</current_state> 
+    </card>
+	<card>
+        <name>Erina, Whisperwood Farmer</name> 
+        <white_cost>0</white_cost>  <!-- Green Yellow 6 drop -->
+        <black_cost>0</black_cost> 
+        <pink_cost>0</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>2</blue_cost>
+        <yellow_cost>3</yellow_cost>
+        <girl_cost>1</girl_cost> 
+        <text>When Erina enters, Draw a Card.
+        At the End of your Turn, randomly Dream either a Gilded Thyme-Leaf or a Silver-plated Buckle onto the Field.</text> 
+        <flavor_text>“The crops in the Whisperwood grow organic bliss.”</flavor_text>
+        <picture>set2/card_013.png</picture> 
+        <logic>p=6;d=0;</logic> 
+        <card_type>HEROINE</card_type>
+        <sub_type>HIREDHAND</sub_type>
+        <rarity>A</rarity> 
+        <card_number>13</card_number> 
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed> 
+        <current_state>Deck</current_state> 
+    </card>
+	<card>
+        <name>The Princess' Personal Guard</name> 
+        <white_cost>1</white_cost> <!-- White Green Blue Yellow 6 drop -->
+        <black_cost>0</black_cost> 
+        <pink_cost>0</pink_cost>            <!-- Dream payoff in non-black -->
+        <green_cost>1</green_cost> 
+        <blue_cost>2</blue_cost>
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>0</girl_cost> 
+        <text>When The Princess' Personal Guard enters, Dream 3. 
+        At the End of your Turn, if you have 10 or more Dreamed Heroines in your Used Pile, Flip one chosen randomly to Third from the Top of your Deck.</text> 
+        <flavor_text>“Fine, I'll agree to be on a Card... but only because the Princess loves 4 Queens.”</flavor_text>
+        <picture>set2/card_014.png</picture> 
+        <logic>p=6;d=0;</logic> 
+        <card_type>HEROINE</card_type>
+        <sub_type>HIREDHAND</sub_type>
+        <rarity>A</rarity> 
+        <card_number>14</card_number> 
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed> 
+        <current_state>Deck</current_state> 
+    </card>
+	<card>
+        <name>Mira, the People's Healer</name> 
+        <white_cost>0</white_cost> <!-- Pink Blue Yellow 3 drop -->
+        <black_cost>0</black_cost> 
+        <pink_cost>1</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>1</blue_cost>
+        <yellow_cost>1</yellow_cost>
+        <girl_cost>0</girl_cost> 
+        <text>When Mira enters, Dream a random basic Item into your Hand. (Flowers, Coffee Mug, Camping Gear, Textbook, Skull Ring and Fireworks are Basic Items).
+        If you control 2 or more Heroines, You may choose any color of Mana when you play a Dreamed Item.</text> 
+        <flavor_text>“Everyone loves Mira, and Mira loves healing.”</flavor_text>
+        <picture>set2/card_015.png</picture> 
+        <logic>p=6;d=0;</logic> 
+        <card_type>HEROINE</card_type>
+        <sub_type>HIREDHAND</sub_type>
+        <rarity>A</rarity> 
+        <card_number>15</card_number> 
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed> 
+        <current_state>Deck</current_state> 
+    </card>
+    <!-- 11 Items (16 - 26) -->
+    <card>
+        <name>Fireworks</name>	<!-- 16 Yellow Mana -->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Yellow Mana. (Items go immediately to the Used Pile.)</text>
+        <flavor_text>"BANG!"</flavor_text>
+        <picture>set2/card_016.png</picture>
+        <logic>p=0;d=0;</logic>
+        <card_type>Item</card_type>
+        <sub_type>BASIC</sub_type>
+        <rarity>C</rarity>
+        <card_number>16</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Gold-Trimmed Cloak</name>	<!-- 17 Yellow/White Mana -->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Yellow or White Mana.</text>
+        <flavor_text>"Cloaks from Seraphine are known to have the strongest enchantments."</flavor_text>
+        <picture>set2/card_017.png</picture>
+        <logic>p=0;d=0;</logic>
+        <card_type>Item</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>17</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+	<card>
+        <name>Potion of Warmth</name>	<!-- 18 Yellow/Black Mana -->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Yellow or Black Mana.</text>
+        <flavor_text>"Drink this, stop shivering."</flavor_text>
+        <picture>set2/card_018.png</picture>
+        <logic>p=0;d=0;</logic>
+        <card_type>Item</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>18</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Sun Hat</name>	<!-- 19 Yellow/Pink Mana -->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Yellow or Pink Mana.</text>
+        <flavor_text>"Hired-Hands can easily suffer from Sunstroke unless they plan ahead."</flavor_text>
+        <picture>set2/card_019.png</picture>
+        <logic>p=0;d=0;</logic>
+        <card_type>Item</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>19</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Solar Compass</name>
+        <white_cost>0</white_cost> <!-- 20 — Yellow/Green Normal Dual -->
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Yellow or Green Mana.</text>
+        <flavor_text>"It always points toward opportunity."</flavor_text>
+        <picture>set2/card_020.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>Item</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>20</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Sun-Ink Quill</name> 
+        <white_cost>0</white_cost> <!-- 21 — Yellow/Blue Normal Dual -->
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Yellow or Blue Mana.</text>
+        <flavor_text>"Its ink glows with radiant insight."</flavor_text>
+        <picture>set2/card_021.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>Item</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>21</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+
+    <!-- 22 — Yellow/White Double-Up Land -->
+    <card>
+        <name>Radiant Sash</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Yellow or White Capacity.
+    Then, look at the top card of your Deck. If it is an Item, draw it.</text>
+        <flavor_text>"A ribbon that always finds what you need."</flavor_text>
+        <picture>set2/card_022.png</picture>
+        <logic>p=2;d=0;</logic>
+        <card_type>Item</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>22</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+
+    <!-- 23 — Yellow/Black Double-Up Land -->
+    <card>
+        <name>Gloom-Gleam Vial</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Yellow or Black Capacity.
+    Then, look at the top card of your Deck. If it is an Item, draw it.</text>
+        <flavor_text>"A strange warmth flickers inside the glass."</flavor_text>
+        <picture>set2/card_023.png</picture>
+        <logic>p=2;d=0;</logic>
+        <card_type>Item</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>23</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+
+    <!-- 24 — Yellow/Pink Double-Up Land -->
+    <card>
+        <name>Sunpetal Hairpin</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Yellow or Pink Capacity.
+    Then, look at the top card of your Deck. If it is an Item, draw it.</text>
+        <flavor_text>"A tiny charm that brightens any moment."</flavor_text>
+        <picture>set2/card_024.png</picture>
+        <logic>p=2;d=0;</logic>
+        <card_type>Item</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>24</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+
+    <!-- 25 — Yellow/Green Double-Up Land -->
+    <card>
+        <name>Sunleaf Satchel</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Yellow or Green Capacity.
+    Then, look at the top card of your Deck. If it is an Item, draw it.</text>
+        <flavor_text>"Sun-dried leaves woven into a lucky pouch."</flavor_text>
+        <picture>set2/card_025.png</picture>
+        <logic>p=2;d=0;</logic>
+        <card_type>Item</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>25</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+
+    <!-- 26 — Yellow/Blue Double-Up Land -->
+    <card>
+        <name>Skyflare Bookmark</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Yellow or Blue Capacity.
+    Then, look at the top card of your Deck. If it is an Item, draw it.</text>
+        <flavor_text>"A sliver of sky pressed between pages."</flavor_text>
+        <picture>set2/card_026.png</picture>
+        <logic>p=2;d=0;</logic>
+        <card_type>Item</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>26</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+
+    <!-- 13 Action Cards 27 - 39  (6 1 mana actions, 7 multi-colored yellow actions) -->
+    <!-- At least 2 of each KNIGHT/HIREDHAND/BUNNYGIRL synergies -->
+    <card>
+        <name>Rooftop Sunset Visit</name>   <!-- Yellow BUNNYGIRL cantrip ACTION 1-->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>1</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Draw a card. If you control a Bunnygirl, look at your Opponent's Hand.</text>
+        <flavor_text>"Praise the Sun! We're lucky to be here right now."</flavor_text>
+        <picture>set2/card_027.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type>BUNNYGIRL</sub_type>
+        <rarity>B</rarity>
+        <card_number>27</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Solo Date</name>   <!-- White KNIGHT cantrip ACTION 2-->
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Peak 3. If you control a Knight, Draw a card.</text>
+        <flavor_text>"A cup of tea and some time alone."</flavor_text>
+        <picture>set2/card_028.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type>KNIGHT</sub_type>
+        <rarity>B</rarity>
+        <card_number>28</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Over Interest</name>   <!-- Black KNIGHT cantrip ACTION 3-->
+        <white_cost>0</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Randomly insert a Dreamed Skull Ring into your Opponent's Deck. Repeat this for each Knight you control. Peak 2.</text>
+        <flavor_text>"With this incantation, they will be mine."</flavor_text>
+        <picture>set2/card_029.png</picture>
+        <logic>p=0;d=4;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type>KNIGHT</sub_type>
+        <rarity>B</rarity>
+        <card_number>29</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Friendly Encounter</name>   <!-- Pink Bunnygirl cantrip ACTION 4-->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Add a copy of Flowers to your Hand. 
+        If you control a Bunnygirl, shuffle an Ultra Deluxe Pin into your Deck.</text>
+        <flavor_text>"Welcome back Master! Oh - For me? You're too kind."</flavor_text>
+        <picture>set2/card_030.png</picture>
+        <logic>p=7;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type>BUNNYGIRL</sub_type>
+        <rarity>B</rarity>
+        <card_number>30</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Hire a Helper</name>   <!-- Green HIREDHAND cantrip ACTION 5-->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Weave an Item. 
+        If you control a Hired-Hand, Weave a Non-Item instead.</text>
+        <flavor_text>"Only the best for this Estate."</flavor_text>
+        <picture>set2/card_031.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type>HIREDHAND</sub_type>
+        <rarity>B</rarity>
+        <card_number>31</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Cautious Planning</name>   <!-- Blue HIREDHAND cantrip ACTION 6-->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>1</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Illuminate X, where X is 2 plus the number of Hired-Hands you control.
+        Then Draw a Card if the Top card is an Action or Heroine.</text>
+        <flavor_text>"I know they are stealing from me, I just need proof."</flavor_text>
+        <picture>set2/card_032.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type>HIREDHAND</sub_type>
+        <rarity>B</rarity>
+        <card_number>32</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Vote for your Favorite</name>   <!-- White Yellow 2-mana ACTION 7-->
+        <white_cost>1</white_cost> <!-- White Silence -->
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>1</yellow_cost> <!-- Yellow TEMP mana -->
+        <girl_cost>0</girl_cost>
+        <text>Choose to either: 
+        - Silence an Event for 6 turns, or 
+        - Temporarily Gain 1 Girl Mana.
+        Spark 3: Instead, Silence an Event or Heroine for 6 Turns and Temporarily Gain 1 Girl Mana.</text>
+        <flavor_text>"Pay Now to Vote!"</flavor_text>
+        <picture>set2/card_033.png</picture>
+        <logic>p=2;d=3;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>33</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Stir the Competition</name>   <!-- Black Yellow 3-mana ACTION 8-->
+        <white_cost>0</white_cost> 
+        <black_cost>1</black_cost> <!-- Black Flip Event -->
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>2</yellow_cost> <!-- Yellow Spark -->
+        <girl_cost>0</girl_cost>
+        <text>Choose to either: 
+        - Flip an Event on the Field, or 
+        - Weave 2 Items or Actions.
+        Spark 3: Instead, Flip an Event on the Field, then Weave 2 Cards.</text>
+        <flavor_text>"Look Miho's using her Special Ability!"</flavor_text>
+        <picture>set2/card_034.png</picture>
+        <logic>p=4;d=4;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>34</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Street Run-in</name>   <!-- Pink Yellow 4-mana ACTION 9-->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost>
+        <pink_cost>2</pink_cost> <!-- Pink Bottom interaction -->
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>2</yellow_cost> <!-- Yellow Spark/BUNNYGIRL -->
+        <girl_cost>0</girl_cost>
+        <text>Choose to either: 
+        - Search the top half of your Deck for a Bunnygirl card, put it on the Bottom of your Deck. Or,
+        - Draw 2 from the Bottom.
+        Spark 3: Instead, Do Both.</text>
+        <flavor_text>"Is that an Ultra Deluxe Pin? Please, right this way."</flavor_text>
+        <picture>set2/card_035.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>35</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Start the Party</name>   <!-- Green Yellow 2-mana ACTION 10-->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost> 
+        <green_cost>1</green_cost> <!-- Green ItemS -->
+        <blue_cost>0</blue_cost>
+        <yellow_cost>1</yellow_cost> <!-- Yellow Surge -->
+        <girl_cost>0</girl_cost>
+        <text>Surge 1. (Gain 1 Temporary Mana of any Color).
+        You may Discard a card, if you do, Weave an Item.</text>
+        <flavor_text>"Any time someone arrives is a good time for a drink."</flavor_text>
+        <picture>set2/card_036.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>36</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Re-mixed Solution</name>   <!-- Blue Yellow 3-mana ACTION 11-->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>1</blue_cost> <!-- Blue SHUFFLE -->
+        <yellow_cost>2</yellow_cost> <!-- Yellow Surge -->
+        <girl_cost>0</girl_cost>
+        <text>Surge 2. (Gain 2 Temporary Mana of any Color).
+        Shuffle your Hand into your Deck, then Draw that many cards plus One (1).</text>
+        <flavor_text>"A little of this, a bit of that."</flavor_text>
+        <picture>set2/card_037.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>37</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Light the Firecrackers!</name>   <!-- Yellow 2-mana ACTION 12 -->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>0</blue_cost> 
+        <yellow_cost>2</yellow_cost> <!-- Yellow Spark -->
+        <girl_cost>0</girl_cost>
+        <text>Choose to either:
+        - Add a Fireworks to your Hand, or
+        - Add a Rooftop Sunset Visit to your Hand.
+        Spark 3: Instead, Do both.</text>
+        <flavor_text>"Only Ultra Deluxe Pin holders get the rooftop spots."</flavor_text>
+        <picture>set2/card_038.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>38</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Set the Pace</name>   <!-- Yellow 3-mana ACTION 13 -->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>0</blue_cost> 
+        <yellow_cost>3</yellow_cost> <!-- Yellow Surge -->
+        <girl_cost>0</girl_cost>
+        <text>Discard 1, then Draw 2. 
+        Surge 1. (Gain 1 Temporary Mana of any Color).</text>
+        <flavor_text>"Behind Me."</flavor_text>
+        <picture>set2/card_039.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>C</rarity>
+        <card_number>39</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+
+    <!-- 20 Trio Actions 40 - 59 (one per 3-color trio) -->
+
+    <card>
+        <name>Garden Party Politics</name>   <!-- White Black Pink 3-mana ACTION 14 -->
+        <white_cost>1</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Choose to either:
+        - Silence an Event for 3 Turns, or
+        - Peak 3, then Draw 1, or
+        - Flip a card from your Used Pile to the 3rd Card from the Top.</text>
+        <flavor_text>"Everyone smiles, but not everyone agrees."</flavor_text>
+        <picture>set2/card_040.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>40</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Moonlit Harvest</name>   <!-- White Black Green 3-mana ACTION 15 -->
+        <white_cost>1</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Send an Event or Charm your Opponent controls to the Used Pile.
+        If you don't control a Heroine, Draw a card.</text>
+        <flavor_text>"The fields remember every fallen banner."</flavor_text>
+        <picture>set2/card_041.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>41</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Celestial Audit</name>   <!-- White Black Blue 3-mana ACTION 16 -->
+        <white_cost>1</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>1</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Look at your Opponent's Hand. You may Tuck one non-Heroine card from it.
+        If you play this during the Counter Op phase, you may also look at the top 3 cards of your Opponent's Deck and Dream a copy of a chosen card into your Used Pile.</text>
+        <flavor_text>"Every coin remembers where it came from."</flavor_text>
+        <picture>set2/card_042.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>42</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Gilded Oath</name>   <!-- White Black Yellow 4-mana ACTION 17 -->
+        <white_cost>1</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>1</girl_cost>
+        <text>If you control exactly 1 Heroine, Illuminate 10, then Draw 1.
+        If you control exactly 2 Heroines, Dream a Random Set1 or Set2 Heroine into your Top 10 cards.
+        If you control exactly 3 Heroines, Surge 4, return a card of your choice from your Used Pile to your Hand.</text>
+        <flavor_text>"A promise sealed in gold is a promise kept."</flavor_text>
+        <picture>set2/card_043.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>S</rarity>
+        <card_number>43</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Rose Parade</name>   <!-- White Pink Green 3-mana ACTION 18 -->
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Peak 2, then Draw 1.
+        If you don't control a Heroine, Weave a non-Action as well.</text>
+        <flavor_text>"Petals first, petitions later."</flavor_text>
+        <picture>set2/card_044.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>44</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Courtly Masquerade</name>   <!-- White Pink Blue 3-mana ACTION 19 -->
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>1</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Flip an Event you control on the Field to Weave 3 Non-Events. 
+        Only if you control no Events, you may choose to Flip a Charm you control to Weave an Event.
+        Only If you control no Charms, Twirl 3 then Draw 1 from the Bottom.</text>
+        <flavor_text>"Under the mask, everyone is someone else."</flavor_text>
+        <picture>set2/card_045.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>45</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Golden Hour Encore</name>   <!-- White Pink Yellow 4-mana ACTION 20 -->
+        <white_cost>2</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>1</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Draw 2 cards, then if you control a Bunnygirl, Illuminate 2 then Draw 1.
+        Spark 2: If it is the Counter Op phase, Silence up to one Event or Heroine for 3 Turns.</text>
+        <flavor_text>"One more song, for the road."</flavor_text>
+        <picture>set2/card_046.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>46</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Verdant Horizons</name>   <!-- White Green Blue 3-mana ACTION 21 -->
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>1</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Gather 3, Discard 1. Pluck 1 of 4. You may play another Item this Turn.</text>
+        <flavor_text>"The garden keeps no secrets from its keepers."</flavor_text>
+        <picture>set2/card_047.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>47</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Harvest Festival</name>   <!-- White Green Yellow 4-mana ACTION 22 -->
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Gain 1 Mana of any color, Draw a card.
+        If you play this during your Main Phase, Dream a Random Basic Item into your Hand.</text>
+        <flavor_text>"The first harvest feeds the whole square."</flavor_text>
+        <picture>set2/card_048.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>S</rarity>
+        <card_number>48</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Skyline Fireworks Finale</name>   <!-- White Blue Yellow 4-mana ACTION 23 -->
+        <white_cost>2</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>1</blue_cost>
+        <yellow_cost>1</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Pluck 2 of X, where X is 1 + the result of a roll of a 6-sided dice.</text>
+        <flavor_text>"The last burst is always the loudest."</flavor_text>
+        <picture>set2/card_049.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>S</rarity>
+        <card_number>49</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Underworld Soiree</name>   <!-- Black Pink Green 3-mana ACTION 24 -->
+        <white_cost>0</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Gather 4, then Discard 1, then Dream X where X is the number of Items in your Used Pile.
+        If you control no Heroines on the field, return a card of your choice from the Used Pile to your Hand.</text>
+        <flavor_text>"The tunnels go between all notable buildings in this city."</flavor_text>
+        <picture>set2/card_050.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>50</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Midnight Auction</name>   <!-- Black Pink Blue 3-mana ACTION 25 -->
+        <white_cost>0</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>1</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Return an Event or Charm from your Used Pile to your Hand.
+        If you play this during the Counter Op phase, you may look at the Opponent's Hand.</text>
+        <flavor_text>"Going once. Going twice. Gone."</flavor_text>
+        <picture>set2/card_051.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>51</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Street Fair Calamity</name>   <!-- Black Pink Yellow 4-mana ACTION 26 -->
+        <white_cost>0</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>1</girl_cost>
+        <text>Send a Charm your Opponent controls to the Used Pile. Surge 2.
+        If you play this during the Counter Op phase, you may instead send an Event your Opponent controls to the Used Pile with No Surge.</text>
+        <flavor_text>"The exact moment when Zzacaotl broke into the Plane."</flavor_text>
+        <picture>set2/card_052.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>S</rarity>
+        <card_number>52</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Deep Blue Reunion</name>   <!-- Black Green Blue 3-mana ACTION 27 -->
+        <white_cost>0</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>1</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Choose to either:
+        - Send an Event your Opponent controls back to their Hand, or
+        - Flip a Non-Action, Non-Heroine Card from your Used Pile.
+        If you play this during the Counter Op phase, you may do both.</text>
+        <flavor_text>"A meeting in the most surprising of places."</flavor_text>
+        <picture>set2/card_053.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>53</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Ember Bazaar</name>   <!-- Black Green Yellow 3-mana ACTION 28 -->
+        <white_cost>0</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>1</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Discard 1. Surge 2. 
+        If you control a Hired-Hand, Draw 2.</text>
+        <flavor_text>"Everything here is hot, fast, or both."</flavor_text>
+        <picture>set2/card_054.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>54</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Midnight Oil Ration</name>   <!-- Black Blue Yellow 5-mana ACTION 29 -->
+        <white_cost>0</white_cost>
+        <black_cost>2</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>1</blue_cost>
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>1</girl_cost>
+        <text>Spark 2: Dream a random Set1 or Set2 Charm onto the Field under your Control.
+        Spark 3: Search your Deck for an Action, add it to your Hand.
+        Spark 4+: Search your Deck for a Card, Flip it (Put it on Top).</text>
+        <flavor_text>"The lamps burn all night for a reason."</flavor_text>
+        <picture>set2/card_055.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>S+</rarity>
+        <card_number>55</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Tropical Getaway</name>   <!-- Pink Green Blue 3-mana ACTION 30 -->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>1</blue_cost>
+        <yellow_cost>0</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Pluck 1 of X, where X is 5 minus the number of Heroines you control on the Field.
+        If you control a Knight or Hired-Hand, Illuminate 4, then Draw a card.</text>
+        <flavor_text>"The tide washes away every appointment."</flavor_text>
+        <picture>set2/card_056.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>56</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Sunset Picnic</name>   <!-- Pink Green Yellow 3-mana ACTION 31 -->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>1</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Weave an Item. If you've already played an Item this turn, you may play an additional Item this turn.
+        Spark 2: Dream a random Set1 or Set2 Pink, Green or Yellow Charm into the top 5 cards of your Deck.</text>
+        <flavor_text>"Bread, wine, and a sky on fire."</flavor_text>
+        <picture>set2/card_057.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>57</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Neon Confetti</name>   <!-- Pink Blue Yellow 3-mana ACTION 32 -->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>1</blue_cost>
+        <yellow_cost>1</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>Look at a random card of your Deck. If it costs exactly 3, you may Play it without paying it's cost.
+        If it costs less than 3, add it to your Hand.
+        If it costs more than 3, you may choose to Flip it. If you do, Dream a copy of Neon Confetti and randomly insert it into your Deck. (Costs do not include Girl Mana)</text>
+        <flavor_text>"Every color, all at once."</flavor_text>
+        <picture>set2/card_058.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>58</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Solstice Voyage</name>   <!-- Green Blue Yellow 6-mana ACTION 33 -->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>2</blue_cost>
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>1</girl_cost>
+        <text>Dream a random Hired-Hand Heroine. With the card still unknown, you may choose to reduce one of your Mana Capacities by 1. If you do, Flip the newly dreamt Heroine. If you do not reduce your Mana, you may choose to discard exactly 3 Item cards. If you do, Put the newly dreamt Heroine into your Hand. If you do not reduce your Mana or discard exactly 3 Items, your opponent is presented with the same options.</text>
+        <flavor_text>"Set sail at the longest light."</flavor_text>
+        <picture>set2/card_059.png</picture>
+        <logic>p=7;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <sub_type/>
+        <rarity>S+</rarity>
+        <card_number>59</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+
+    <!-- 8 Events (renumbered 60 - 67) --> <!-- Yellow!! 3 Solos and 5 with Multicolors 60 - 68 -->
+
+    <card>
+        <name>Drinking Party</name>   <!-- Yellow 2-mana EVENT 1 -->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost>      <!-- Surge/Charm payoff -->
+        <pink_cost>0</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>0</blue_cost> 
+        <yellow_cost>2</yellow_cost> <!-- Yellow Temp Mana -->
+        <girl_cost>0</girl_cost>
+        <text>At the End of your Turn, if you Gained temporary Mana this turn, Draw a Card.</text>
+        <flavor_text>"Bartender - another round!"</flavor_text>
+        <picture>set2/card_060.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <sub_type/>
+        <rarity>C</rarity>
+        <card_number>60</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Good Night Sleep</name>   <!-- Yellow 5-mana EVENT 2 -->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>0</blue_cost> 
+        <yellow_cost>3</yellow_cost>
+        <girl_cost>2</girl_cost>
+        <text>When this Enters, Dream 1 Heroine.
+        At the Start of your Turn, increment your Spark Counter by 1.</text>
+        <flavor_text>"You look well rested today, sir."</flavor_text>
+        <picture>set2/card_061.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <sub_type/>
+        <rarity>B</rarity>
+        <card_number>61</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Praise the Sun!</name>   <!-- Yellow 4-mana EVENT 3 -->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost>  <!-- 1st Alternate Win-Con -->
+        <pink_cost>0</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>0</blue_cost> 
+        <yellow_cost>4</yellow_cost>
+        <girl_cost>1</girl_cost>
+        <text>At the End of your Turn, Randomly Insert a Dreamed Fireworks into your Opponents Deck.
+        At the Start of your Turn, if there are 15 or More Dreamed Items in your Opponents Deck,
+        You Win the Game.</text>
+        <flavor_text>"The Battles finally over - We Won!"</flavor_text>
+        <picture>set2/card_062.png</picture>
+        <logic>p=7;d=7;</logic>
+        <card_type>EVENT</card_type>
+        <sub_type/>
+        <rarity>S+</rarity>
+        <card_number>62</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Declare a New Holiday</name>   <!-- White Yellow 5-mana EVENT 4 -->
+        <white_cost>3</white_cost> 
+        <black_cost>0</black_cost>  <!-- Interaction -->
+        <pink_cost>0</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>0</blue_cost> 
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>1</girl_cost>
+        <text>At the End of your Turn, Choose to either:
+        - Silence a Heroine for 2 Turns to Draw a Card, or
+        - Silence an Event for 2 Turns to Weave a Non-Heroine.</text>
+        <flavor_text>"Our Soldiers faught bravely, and today we will remember their sacrifices forever onward."</flavor_text>
+        <picture>set2/card_063.png</picture>
+        <logic>p=5;d=5;</logic>
+        <card_type>EVENT</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>63</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Preparing for an Eclipse</name>   <!-- Black Yellow 5-mana EVENT 5 -->
+        <white_cost>0</white_cost> 
+        <black_cost>3</black_cost>  <!-- Choices! -->
+        <pink_cost>0</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>0</blue_cost> 
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>1</girl_cost>
+        <text>At the End of your Turn, Choose to either:
+        - Dream 3, return one card randomly from your Used Pile to your Hand. Or,
+        - If there are 4 or more Dreamed Items in your Used Pile, Randomly Insert a Dreamed Skull Ring into your Opponents Deck.</text>
+        <flavor_text>"The glyphs locked in place just in time - the Eclipse had begun."</flavor_text>
+        <picture>set2/card_064.png</picture>
+        <logic>p=3;d=6;</logic>
+        <card_type>EVENT</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>64</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Lucky Roll Combo</name>   <!-- Pink Yellow 5-mana EVENT 6 -->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost>  <!-- Choices! -->
+        <pink_cost>3</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>0</blue_cost> 
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>1</girl_cost>
+        <text>At the End of your Turn, Choose to either:
+        - Look at the Top Four (4) cards of your Deck, add a Bunnygirl card from among them to your Hand. Or,
+        - Return an Event your Opponent controls more than 1-of on the Field to their Hand.</text>
+        <flavor_text>"Even Knights need some down time."</flavor_text>
+        <picture>set2/card_065.png</picture>
+        <logic>p=7;d=6;</logic>
+        <card_type>EVENT</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>65</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Big Game Luncheon</name>   <!-- Green Yellow 6-mana EVENT 7 -->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost>  <!-- -->
+        <pink_cost>0</pink_cost> 
+        <green_cost>3</green_cost> 
+        <blue_cost>0</blue_cost> 
+        <yellow_cost>3</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this Enters, search your Deck for Two (2) Items and Play them Immediately.
+        At the Start of your Turn, you may Pay Three (3) Mana of any color to Draw 1 and Increase your Spark counter by 1.</text>
+        <flavor_text>"I heard there was going to be a big buffet, but this was a bit much."</flavor_text>
+        <picture>set2/card_066.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>66</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Scientific Breakthroughs</name>   <!-- Blue Yellow 5-mana EVENT 8 -->
+        <white_cost>0</white_cost> 
+        <black_cost>0</black_cost>  <!-- -->
+        <pink_cost>0</pink_cost> 
+        <green_cost>0</green_cost> 
+        <blue_cost>3</blue_cost> 
+        <yellow_cost>2</yellow_cost>
+        <girl_cost>1</girl_cost>
+        <text>At the Start of your Turn, your Opponent Tucks a Card chosen randomly from their Hand or Used Pile.
+        At the End of your Turn, create a Dreamed Crystal Dew Bunch on the Field.</text>
+        <flavor_text>"Seems like we've broken through. - Helia"</flavor_text>
+        <picture>set2/card_067.png</picture>
+        <logic>p=5;d=5;</logic>
+        <card_type>EVENT</card_type>
+        <sub_type/>
+        <rarity>A</rarity>
+        <card_number>67</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+
+    <!-- 6 Charms -->
+
+    <!-- FINAL CARD -->
+    <card>
+        <name>Royal Rank Emblem</name> <!-- White Yellow CHARM 1 -->
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>1</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this Enters, Peak 3.
+		Activate: Increase your Spark Counter by 2.</text>
+        <flavor_text>"Emblems denoting soldiers ranks are commonly worn on their armor."</flavor_text>
+        <picture>set2/card_068.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>CHARM</card_type>
+        <sub_type/>
+        <rarity>S</rarity>
+        <card_number>68</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Ancient Crypt Key</name> <!-- Black Yellow CHARM 2 -->
+        <white_cost>0</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>1</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this Enters, Flip a Random Card from your Hand.
+		Activate: Recall 3.</text>
+        <flavor_text>"Huh - I wonder what this opens."</flavor_text>
+        <picture>set2/card_069.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>CHARM</card_type>
+        <sub_type/>
+        <rarity>S</rarity>
+        <card_number>69</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>VIP Badge</name> <!-- Pink Yellow CHARM 3 <8 MANA!> -->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>4</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>4</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this Enters, Flip a Randomly chosen Heroine or Event your Opponent Controls.
+		Activate: Look at your Opponent's Hand.</text>
+        <flavor_text>"Useful in the Casino's to get where most cant." - Phalia</flavor_text>
+        <picture>set2/card_070.png</picture>
+        <logic>p=0;d=9;</logic>
+        <card_type>CHARM</card_type>
+        <sub_type/>
+        <rarity>S</rarity>
+        <card_number>70</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Silver-plated Buckle</name> <!-- Green Yellow CHARM 4 -->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>1</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this Enters, Send a Charm of your Opponents to the Used Pile.
+		Activate: Create a Dreamed copy of Fireworks in your Hand.</text>
+        <flavor_text>"Buckles like this are given as rewards at tournaments, or bought from vendors."</flavor_text>
+        <picture>set2/card_071.png</picture>
+        <logic>p=0;d=9;</logic>
+        <card_type>CHARM</card_type>
+        <sub_type/>
+        <rarity>S</rarity>
+        <card_number>71</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Security Keycard</name> <!-- Blue Yellow CHARM 5 -->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <yellow_cost>1</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this Enters, Silence the card with the next effect for your Opponent for 2 Turns.
+		Activate: Weave a Non-Heroine Card.</text>
+        <flavor_text>"High-tech magical keycards made by the Syndicate are hard to dupe."</flavor_text>
+        <picture>set2/card_072.png</picture>
+        <logic>p=0;d=9;</logic>
+        <card_type>CHARM</card_type>
+        <sub_type/>
+        <rarity>S</rarity>
+        <card_number>72</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Ultra-Deluxe Pin</name> <!-- Yellow CHARM 6 -->
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <yellow_cost>3</yellow_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this Enters, look at the top Six cards of your Deck. 
+        You may reveal a Bunnygirl from among them and add it to your Hand.
+		Activate: Add 1 Temporary Girl Mana to your Mana Pool for this turn.</text>
+        <flavor_text>"Places started making counterfeit Bunny pins, luckily, the fakes are easy to spot."</flavor_text>
+        <picture>set2/card_073.png</picture>
+        <logic>p=7;d=0;</logic>
+        <card_type>CHARM</card_type>
+        <sub_type>BUNNYGIRL</sub_type>
+        <rarity>S</rarity>
+        <card_number>73</card_number>
+        <set_identifier>SET2</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+
+</cards>

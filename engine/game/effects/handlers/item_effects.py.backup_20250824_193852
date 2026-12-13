@@ -1,0 +1,171 @@
+# item_effects.py
+from game.effects.registry import *
+from game.effects.helpers import *
+
+from game.effects import helpers
+
+@register_effect(31)
+def flowers(card, ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Flowers - Add 1 Pink Mana")
+    helpers.add_mana(ctx=ctx, value=1, color="PINK", on_complete=on_complete)
+    return
+
+@register_effect(32)
+def skull_ring(card, ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Skull Ring - Add 1 Black Mana")
+    helpers.add_mana(ctx=ctx, value=1, color="BLACK", on_complete=on_complete)
+    return
+
+@register_effect(33)
+def textbook(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Textbook - Add 1 Blue Mana")
+    helpers.add_mana(ctx=ctx, value=1, color="BLUE", on_complete=on_complete)
+    return
+
+@register_effect(34)
+def camping_gear(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Camping Gear - Add 1 Green Mana")
+    helpers.add_mana(ctx=ctx, value=1, color="GREEN", on_complete=on_complete)
+    return
+
+@register_effect(35)
+def coffee_mug(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Coffee Mug - Add 1 White Mana")
+    helpers.add_mana(ctx=ctx, value=1, color="WHITE", on_complete=on_complete)
+    return
+
+@register_effect(36)
+def verdant_fetish(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Verdant Fetish - Add 1 Green or 1 Black Mana")
+    helpers.choose_or_mana(ctx=ctx, value=1, colorOne="GREEN", colorTwo="BLACK", on_complete=on_complete)
+    return
+
+@register_effect(37)
+def velvet_brew(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Velvet Brew - Add 1 Pink or 1 White Mana")
+    helpers.choose_or_mana(ctx=ctx, value=1, colorOne="PINK", colorTwo="WHITE", on_complete=on_complete)
+    return
+
+@register_effect(38)
+def nautical_frond(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Nautical Frond - Add 1 Blue or Green Mana")
+    helpers.choose_or_mana(ctx=ctx, value=1, colorOne="BLUE", colorTwo="GREEN", on_complete=on_complete)
+    return
+
+@register_effect(39)
+def rose_tinted_lenses(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Rose-Tinted Lenses - Add 1 Pink or 1 Blue Mana")
+    helpers.choose_or_mana(ctx=ctx, value=1, colorOne="PINK", colorTwo="BLUE", on_complete=on_complete)
+    return
+
+@register_effect(40)
+def ebon_sash(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Ebon Sash - Add 1 Black or 1 Pink Mana")
+    helpers.choose_or_mana(ctx=ctx, value=1, colorOne="BLACK", colorTwo="PINK", on_complete=on_complete)
+    return
+
+@register_effect(41)
+def twilight_brooch(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Twilight Brooch - Add 1 White or 1 Black Mana")
+    helpers.choose_or_mana(ctx=ctx, value=1, colorOne="WHITE", colorTwo="BLACK", on_complete=on_complete)
+    return
+
+@register_effect(42)
+def ivory_quill(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Ivory Quill - Add 1 White or 1 Blue Mana")
+    helpers.choose_or_mana(ctx=ctx, value=1, colorOne="WHITE", colorTwo="BLUE", on_complete=on_complete)
+    return
+
+@register_effect(43)
+def floral_charm(card, ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Floral Charm - Add 1 Green or 1 Pink Mana")
+    helpers.choose_or_mana(ctx=ctx, value=1, colorOne="GREEN", colorTwo="PINK", on_complete=on_complete)
+    return
+
+@register_effect(44)
+def shadow_lens(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Shadow Lens - Add 1 Blue or 1 Black Mana")
+    helpers.choose_or_mana(ctx=ctx, value=1, colorOne="BLUE", colorTwo="BLACK", on_complete=on_complete)
+    return
+
+@register_effect(45)
+def verdant_circlet(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Verdant Circlet - Add 1 White or 1 Green Mana")
+    helpers.choose_or_mana(ctx=ctx, value=1, colorOne="WHITE", colorTwo="GREEN", on_complete=on_complete)
+    return
+
+@register_effect(46)
+def crimson_trinket(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Crimson Trinket - Add 2 Pink Mana")
+    helpers.add_mana(ctx=ctx, value=2, color="PINK", on_complete=on_complete)
+    return
+
+@register_effect(47)
+def ebon_mark(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Ebon Mark - EMPTY FOR NOW")
+    return
+
+@register_effect(48)
+def arcane_calculator(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Arcane Calculator - EMPTY FOR NOW")
+    return
+
+@register_effect(49)
+def forest_saddle(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Forest Saddle - EMPTY FOR NOW")
+    return
+
+@register_effect(50)
+def celestial_slippers(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Celestial Slippers - EMPTY FOR NOW")
+    return
+
+@register_effect(51)
+def primal_totem(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Primal Totem - EMPTY FOR NOW")
+    return
+
+@register_effect(52)
+def gleaming_velvet_brew(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Gleaming Velvet Brew - EMPTY FOR NOW")
+    return
+
+@register_effect(53)
+def radiant_tideleaf(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Radiant Tideleaf - EMPTY FOR NOW")
+    return
+
+@register_effect(54)
+def roselight_lenses(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Roselight Lenses - EMPTY FOR NOW")
+    return
+
+@register_effect(55)
+def midnight_veil(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Midnight Veil - EMPTY FOR NOW")
+    return
+
+@register_effect(56)
+def twilight_pendant(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Twilight Pendant - EMPTY FOR NOW")
+    return
+
+@register_effect(57)
+def ivory_quill_alt(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Ivory Quill (Alt) - EMPTY FOR NOW")
+    return
+
+@register_effect(58)
+def meadow_bloom_charm(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Meadow Bloom Charm - EMPTY FOR NOW")
+    return
+
+@register_effect(59)
+def obsidian_prism(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Obsidian Prism - EMPTY FOR NOW")
+    return
+
+@register_effect(60)
+def verdant_crest(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Verdant Crest - EMPTY FOR NOW")
+    return

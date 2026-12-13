@@ -1,0 +1,192 @@
+# event_effects.py
+from game.effects.registry import *
+from game.effects.helpers import *
+from ingame_context import *
+from ingame_effects import *
+
+@register_effect(91)
+def keep_the_order(ctx, on_complete=None):
+    #Check the game context for which part of the turn we're in...
+    gamestate = ctx.CurrentGameState
+
+    match gamestate:
+        case InGameState.TURN_START:
+            print("[DEBUG] Activating effect for keep_the_order - SOT")
+            return
+        case InGameState.MAIN_ONE:
+            print("[DEBUG] Activating effect for keep_the_order - MAIN 1")
+            return
+        case InGameState.MAIN_TWO:
+            print("[DEBUG] Activating effect for keep_the_order - MAIN 2")
+            return
+        case InGameState.TURN_END:
+            print("[DEBUG] Activating effect for keep_the_order - EOT")
+            return
+        case _:
+            return
+    return
+
+@register_effect(92)
+def fleet_footed_messenger(ctx, on_complete=None):
+    #Check the game context for which part of the turn we're in...
+    gamestate = ctx.CurrentGameState
+
+    match gamestate:
+        case InGameState.TURN_START:
+            print("[DEBUG] Activating effect for Fleet-Footed Messenger - SOT")
+            return
+        case InGameState.MAIN_ONE:
+            print("[DEBUG] Activating effect for Fleet-Footed Messenger - MAIN 1")
+            #When this is played, we need to queue up the EOT effect in the game context.
+
+            return
+        case InGameState.MAIN_TWO:
+            print("[DEBUG] Activating effect for Fleet-Footed Messenger - MAIN 2")
+            return
+        case InGameState.TURN_END:
+            print("[DEBUG] Activating effect for Fleet-Footed Messenger - EOT")
+            return
+        case _:
+            return
+    
+    return
+
+@register_effect(93)
+def council_mandate(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Council Mandate - EMPTY FOR NOW")
+    return
+
+@register_effect(94)
+def whispers_of_temptation(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Whispers of Temptation - EMPTY FOR NOW")
+    return
+
+@register_effect(95)
+def shadows_claim(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Shadow's Claim - EMPTY FOR NOW")
+    return
+
+@register_effect(96)
+def unending_allure(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Unending Allure - EMPTY FOR NOW")
+    return
+
+@register_effect(97)
+def whim_of_the_crown(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Whim of the Crown - EMPTY FOR NOW")
+    return
+
+@register_effect(98)
+def royal_makeover(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Royal Makeover - EMPTY FOR NOW")
+    return
+
+@register_effect(99)
+def court_of_sparkles(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Court of Sparkles - EMPTY FOR NOW")
+    return
+
+@register_effect(100)
+def scrollkeepers_puzzle(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Scrollkeeper’s Puzzle - EMPTY FOR NOW")
+    return
+
+@register_effect(101)
+def arcane_lectures(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Arcane Lectures - EMPTY FOR NOW")
+    return
+
+@register_effect(102)
+def masterful_debate(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Masterful Debate - EMPTY FOR NOW")
+    return
+
+@register_effect(103)
+def dewlight_gathering(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Dewlight Gathering - EMPTY FOR NOW")
+    return
+
+@register_effect(104)
+def forests_gift(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Forest’s Gift - EMPTY FOR NOW")
+    return
+
+@register_effect(105)
+def runes_of_renewal(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Runes of Renewal - EMPTY FOR NOW")
+    return
+
+@register_effect(106)
+def royal_decree(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Royal Decree - EMPTY FOR NOW")
+    return
+
+@register_effect(107)
+def arcane_secretary(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Arcane Secretary - EMPTY FOR NOW")
+    return
+
+@register_effect(108)
+def sacred_grove_pact(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Sacred Grove Pact - EMPTY FOR NOW")
+    return
+
+@register_effect(109)
+def forbidden_liaison(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Forbidden Liaison - EMPTY FOR NOW")
+    return
+
+@register_effect(110)
+def witty_banter(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Witty Banter - EMPTY FOR NOW")
+    return
+
+@register_effect(111)
+def charming_picnic(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Charming Picnic - EMPTY FOR NOW")
+    return
+
+@register_effect(112)
+def seductive_invitation(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Seductive Invitation - EMPTY FOR NOW")
+    return
+
+@register_effect(113)
+def magical_grove(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Magical Grove - EMPTY FOR NOW")
+    return
+
+@register_effect(114)
+def nightshade_research(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Nightshade Research - EMPTY FOR NOW")
+    return
+
+@register_effect(115)
+def twilight_hunt(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Twilight Hunt - EMPTY FOR NOW")
+    return
+
+@register_effect(116)
+def courtly_diplomacy(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Courtly Diplomacy - EMPTY FOR NOW")
+    return
+
+@register_effect(117)
+def sacrificial_accord(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Sacrificial Accord - EMPTY FOR NOW")
+    return
+
+@register_effect(118)
+def royal_expedition(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Royal Expedition - EMPTY FOR NOW")
+    return
+
+@register_effect(119)
+def forbidden_alchemy(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Forbidden Alchemy - EMPTY FOR NOW")
+    return
+
+@register_effect(120)
+def jealous_royalty(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Jealous Royalty - EMPTY FOR NOW")
+    return

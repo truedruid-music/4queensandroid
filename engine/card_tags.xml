@@ -1,0 +1,1780 @@
+<?xml version='1.0' encoding='utf-8'?>
+<card_tags>
+    <!-- ===================================================================
+         Deckbuilding tag registry — see card_tags.py (vocabulary + loader)
+         and new-deck-wizard-spec.md §5.2 (signed-off vocabulary).
+
+         ONLY hand-authored categories live here:
+             playstyle | role | synergy
+         Curve (Early/Mid/Late), tribe (BUNNYGIRL/KNIGHT/HIREDHAND) and
+         Trio (exactly 3 colored costs, girl excluded) are derived at load
+         time and must NOT be stored in this file.
+
+         Identity: (set_identifier, card_number). Every card in
+         card_db.xml (140) and card_db_set2.xml (73) needs an entry.
+         =================================================================== -->
+
+    <!-- ===== SET1 Heroines 1–35 ===== -->
+    <card set_identifier="SET1" card_number="1">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Finisher</tag>
+        <tag category="synergy">Heroine Matters</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="2">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Heroine Matters</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="3">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Heroine Matters</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="4">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Pluck</tag>
+        <tag category="synergy">Heroine Matters</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="5">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Pluck</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="6">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Charm</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="7">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Finisher</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Heroine Matters</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="8">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="9">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="10">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Removal</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="11">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Heroine Matters</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="12">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="13">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Pluck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="14">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Dream</tag>
+    </card>
+    <card set_identifier="SET1" card_number="15">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="synergy">Heroine Matters</tag>
+    </card>
+    <card set_identifier="SET1" card_number="16">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="17">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Disruption</tag>
+    </card>
+    <card set_identifier="SET1" card_number="18">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Heroine Matters</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="19">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Dream</tag>
+    </card>
+    <card set_identifier="SET1" card_number="20">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="synergy">Heroine Matters</tag>
+    </card>
+    <card set_identifier="SET1" card_number="21">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET1" card_number="22">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="23">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="24">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="25">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="26">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET1" card_number="27">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Card Draw</tag>
+    </card>
+    <card set_identifier="SET1" card_number="28">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Pluck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="29">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="30">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Recall</tag>
+        <tag category="synergy">Dream</tag>
+    </card>
+    <card set_identifier="SET1" card_number="31">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Dream</tag>
+    </card>
+    <card set_identifier="SET1" card_number="32">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="33">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="34">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Card Draw</tag>
+    </card>
+    <card set_identifier="SET1" card_number="35">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+
+    <!-- ===== SET1 Items 36–65 (mana base) ===== -->
+    <card set_identifier="SET1" card_number="36">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET1" card_number="37">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET1" card_number="38">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET1" card_number="39">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET1" card_number="40">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET1" card_number="41">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET1" card_number="42">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET1" card_number="43">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET1" card_number="44">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET1" card_number="45">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET1" card_number="46">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET1" card_number="47">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET1" card_number="48">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET1" card_number="49">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET1" card_number="50">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET1" card_number="51">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+    </card>
+    <card set_identifier="SET1" card_number="52">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+    </card>
+    <card set_identifier="SET1" card_number="53">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+    </card>
+    <card set_identifier="SET1" card_number="54">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+    </card>
+    <card set_identifier="SET1" card_number="55">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+    </card>
+    <card set_identifier="SET1" card_number="56">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="57">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="58">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="59">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="60">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="61">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="62">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="63">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="64">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="65">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+
+    <!-- ===== SET1 Actions 66–95, Events 96–100 ===== -->
+    <card set_identifier="SET1" card_number="66">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="67">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="68">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Pluck</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="69">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self-Discard</tag>
+    </card>
+    <card set_identifier="SET1" card_number="70">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Recall</tag>
+    </card>
+    <card set_identifier="SET1" card_number="71">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="72">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="73">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="74">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="75">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+    </card>
+    <card set_identifier="SET1" card_number="76">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET1" card_number="77">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="synergy">Pluck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="78">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="79">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET1" card_number="80">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET1" card_number="81">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Opponent Manipulation</tag>
+    </card>
+    <card set_identifier="SET1" card_number="82">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Disruption</tag>
+    </card>
+    <card set_identifier="SET1" card_number="83">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET1" card_number="84">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Disruption</tag>
+    </card>
+    <card set_identifier="SET1" card_number="85">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Recall</tag>
+    </card>
+    <card set_identifier="SET1" card_number="86">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Card Draw</tag>
+    </card>
+    <card set_identifier="SET1" card_number="87">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Opponent Manipulation</tag>
+    </card>
+    <card set_identifier="SET1" card_number="88">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET1" card_number="89">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="90">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Heroine Matters</tag>
+    </card>
+    <card set_identifier="SET1" card_number="91">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Removal</tag>
+    </card>
+    <card set_identifier="SET1" card_number="92">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Removal</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET1" card_number="93">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Removal</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="94">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Finisher</tag>
+    </card>
+    <card set_identifier="SET1" card_number="95">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Self Manipulation</tag>
+    </card>
+    <card set_identifier="SET1" card_number="96">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Silence</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="97">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Silence</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="98">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="99">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Self-Discard</tag>
+    </card>
+    <card set_identifier="SET1" card_number="100">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+
+    <!-- ===== SET1 Events 101–125, Charms 126–140 ===== -->
+    <card set_identifier="SET1" card_number="101">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Recall</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="102">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="103">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="104">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="105">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self-Discard</tag>
+    </card>
+    <card set_identifier="SET1" card_number="106">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="107">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Pluck</tag>
+        <tag category="synergy">Silence</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="108">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="109">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="110">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="111">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Silence</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="112">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Silence</tag>
+    </card>
+    <card set_identifier="SET1" card_number="113">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="114">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Heroine Matters</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="115">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Pluck</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="116">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="117">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="118">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="119">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET1" card_number="120">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Dream</tag>
+    </card>
+    <card set_identifier="SET1" card_number="121">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Pluck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="122">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Ramp</tag>
+    </card>
+    <card set_identifier="SET1" card_number="123">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET1" card_number="124">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Heroine Matters</tag>
+    </card>
+    <card set_identifier="SET1" card_number="125">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Heroine Matters</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="126">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="127">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Dream</tag>
+    </card>
+    <card set_identifier="SET1" card_number="128">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="129">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Dream</tag>
+    </card>
+    <card set_identifier="SET1" card_number="130">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="131">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="132">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="133">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="134">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Pluck</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET1" card_number="135">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Heroine Matters</tag>
+    </card>
+    <card set_identifier="SET1" card_number="136">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+    </card>
+    <card set_identifier="SET1" card_number="137">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Self Manipulation</tag>
+    </card>
+    <card set_identifier="SET1" card_number="138">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Card Draw</tag>
+    </card>
+    <card set_identifier="SET1" card_number="139">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET1" card_number="140">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Finisher</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Opponent Manipulation</tag>
+    </card>
+
+    <!-- ===== SET2 Heroines 1–15, Items 16–26, Actions 27–37 ===== -->
+    <card set_identifier="SET2" card_number="1">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="synergy">Spark</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="2">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="synergy">Spark</tag>
+    </card>
+    <card set_identifier="SET2" card_number="3">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="synergy">Spark</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET2" card_number="4">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="synergy">Spark</tag>
+    </card>
+    <card set_identifier="SET2" card_number="5">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Spark</tag>
+    </card>
+    <card set_identifier="SET2" card_number="6">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Surge</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="7">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="synergy">Surge</tag>
+        <tag category="synergy">Spark</tag>
+    </card>
+    <card set_identifier="SET2" card_number="8">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="synergy">Surge</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="9">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Surge</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET2" card_number="10">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Surge</tag>
+        <tag category="synergy">Spark</tag>
+    </card>
+    <card set_identifier="SET2" card_number="11">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET2" card_number="12">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Removal</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="13">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="14">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Heroine Matters</tag>
+    </card>
+    <card set_identifier="SET2" card_number="15">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Heroine Matters</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="16">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET2" card_number="17">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET2" card_number="18">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET2" card_number="19">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET2" card_number="20">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET2" card_number="21">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+    </card>
+    <card set_identifier="SET2" card_number="22">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Card Draw</tag>
+    </card>
+    <card set_identifier="SET2" card_number="23">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Card Draw</tag>
+    </card>
+    <card set_identifier="SET2" card_number="24">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Card Draw</tag>
+    </card>
+    <card set_identifier="SET2" card_number="25">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Card Draw</tag>
+    </card>
+    <card set_identifier="SET2" card_number="26">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Card Draw</tag>
+    </card>
+    <card set_identifier="SET2" card_number="27">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+    </card>
+    <card set_identifier="SET2" card_number="28">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET2" card_number="29">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET2" card_number="30">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+    </card>
+    <card set_identifier="SET2" card_number="31">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET2" card_number="32">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Card Draw</tag>
+    </card>
+    <card set_identifier="SET2" card_number="33">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="synergy">Silence</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="34">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET2" card_number="35">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET2" card_number="36">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Surge</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET2" card_number="37">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Surge</tag>
+    </card>
+
+    <!-- ===== SET2 Actions 38–59, Events 60–67, Charms 68–73 =====
+         NOTE: Dream rule (user-confirmed): dreams into the HAND = Card Draw
+         (real card advantage); dreams into the Used Pile = Recursion.
+         The Dream SYNERGY tag marks them for tag rounds either way. -->
+    <card set_identifier="SET2" card_number="38">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Spark</tag>
+    </card>
+    <card set_identifier="SET2" card_number="39">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="synergy">Surge</tag>
+    </card>
+    <card set_identifier="SET2" card_number="40">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Silence</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET2" card_number="41">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Removal</tag>
+        <tag category="role">Card Draw</tag>
+    </card>
+    <card set_identifier="SET2" card_number="42">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Dream</tag>
+    </card>
+    <card set_identifier="SET2" card_number="43">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Heroine Matters</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="44">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET2" card_number="45">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET2" card_number="46">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="synergy">Spark</tag>
+        <tag category="synergy">Silence</tag>
+    </card>
+    <card set_identifier="SET2" card_number="47">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Pluck</tag>
+    </card>
+    <card set_identifier="SET2" card_number="48">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Dream</tag>
+    </card>
+    <card set_identifier="SET2" card_number="49">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Pluck</tag>
+    </card>
+    <card set_identifier="SET2" card_number="50">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Dream</tag>
+    </card>
+    <card set_identifier="SET2" card_number="51">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+    </card>
+    <card set_identifier="SET2" card_number="52">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Removal</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="synergy">Surge</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="53">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Removal</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Self Manipulation</tag>
+    </card>
+    <card set_identifier="SET2" card_number="54">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Surge</tag>
+    </card>
+    <card set_identifier="SET2" card_number="55">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Spark</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="56">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Pluck</tag>
+        <tag category="synergy">Heroine Matters</tag>
+    </card>
+    <card set_identifier="SET2" card_number="57">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Spark</tag>
+        <tag category="synergy">Dream</tag>
+    </card>
+    <card set_identifier="SET2" card_number="58">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Dream</tag>
+    </card>
+    <card set_identifier="SET2" card_number="59">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Heroine Matters</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="60">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Surge</tag>
+    </card>
+    <card set_identifier="SET2" card_number="61">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="62">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Finisher</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="63">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Silence</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="64">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="65">
+        <tag category="playstyle">Choices</tag>
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Removal</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="66">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Spark</tag>
+    </card>
+    <card set_identifier="SET2" card_number="67">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET2" card_number="68">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Spark</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET2" card_number="69">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Recall</tag>
+    </card>
+    <card set_identifier="SET2" card_number="70">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Opponent Manipulation</tag>
+    </card>
+    <card set_identifier="SET2" card_number="71">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Removal</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Dream</tag>
+    </card>
+    <card set_identifier="SET2" card_number="72">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="synergy">Silence</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET2" card_number="73">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="synergy">Girl Mana</tag>
+    </card>
+    <card set_identifier="SET3" card_number="1">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Top Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="15">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Removal</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Charm</tag>
+        <tag category="synergy">Heroine Matters</tag>
+        <tag category="synergy">Girl Mana</tag>
+        <tag category="synergy">Event</tag>
+    </card>
+    <card set_identifier="SET3" card_number="17">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Beckon</tag>
+        <tag category="synergy">Event</tag>
+    </card>
+    <card set_identifier="SET3" card_number="18">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="synergy">Freeze</tag>
+    </card>
+    <card set_identifier="SET3" card_number="19">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Surge</tag>
+        <tag category="synergy">Beckon</tag>
+    </card>
+    <card set_identifier="SET3" card_number="20">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Beckon</tag>
+    </card>
+    <card set_identifier="SET3" card_number="21">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Middle Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="22">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Middle Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="23">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="synergy">Girl Mana</tag>
+        <tag category="synergy">Middle Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="24">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Freeze</tag>
+        <tag category="synergy">Girl Mana</tag>
+        <tag category="synergy">Top Deck</tag>
+        <tag category="synergy">Beckon</tag>
+    </card>
+    <card set_identifier="SET3" card_number="25">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="synergy">Middle Deck</tag>
+        <tag category="synergy">Beckon</tag>
+    </card>
+    <card set_identifier="SET3" card_number="26">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Charm</tag>
+    </card>
+    <card set_identifier="SET3" card_number="27">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Middle Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="28">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Alternate Wincon</tag>
+        <tag category="synergy">Omen</tag>
+    </card>
+    <card set_identifier="SET3" card_number="29">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Top Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="30">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Dream</tag>
+    </card>
+    <card set_identifier="SET3" card_number="31">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="32">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="synergy">Beckon</tag>
+    </card>
+    <card set_identifier="SET3" card_number="33">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Surge</tag>
+        <tag category="synergy">Beckon</tag>
+    </card>
+    <card set_identifier="SET3" card_number="34">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="35">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="synergy">Dream</tag>
+    </card>
+    <card set_identifier="SET3" card_number="37">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Removal</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Silence</tag>
+        <tag category="synergy">Charm</tag>
+        <tag category="synergy">Event</tag>
+    </card>
+    <card set_identifier="SET3" card_number="39">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="synergy">Charm</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="183">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Middle Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="184">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Heroine Matters</tag>
+    </card>
+    <card set_identifier="SET3" card_number="185">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Middle Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="186">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Freeze</tag>
+    </card>
+    <card set_identifier="SET3" card_number="187">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="synergy">Recall</tag>
+        <tag category="synergy">Middle Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="188">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Beckon</tag>
+        <tag category="synergy">Event</tag>
+    </card>
+    <card set_identifier="SET3" card_number="189">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Middle Deck</tag>
+        <tag category="synergy">Top Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="190">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Freeze</tag>
+        <tag category="synergy">Surge</tag>
+    </card>
+    <card set_identifier="SET3" card_number="191">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="192">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Weave</tag>
+        <tag category="synergy">Bottom Deck</tag>
+        <tag category="synergy">Beckon</tag>
+    </card>
+    <card set_identifier="SET3" card_number="193">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Bottom Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="194">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Finisher</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Freeze</tag>
+        <tag category="synergy">Middle Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="195">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Tutor</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Middle Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="196">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Beckon</tag>
+    </card>
+    <card set_identifier="SET3" card_number="197">
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Dream</tag>
+        <tag category="synergy">Middle Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="198">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Silence</tag>
+        <tag category="synergy">Freeze</tag>
+    </card>
+    <card set_identifier="SET3" card_number="199">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Middle Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="200">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Weave</tag>
+    </card>
+    <card set_identifier="SET3" card_number="201">
+        <tag category="playstyle">Recycler</tag>
+        <tag category="role">Card Draw</tag>
+        <tag category="role">Self-Discard</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Middle Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="202">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Freeze</tag>
+    </card>
+    <card set_identifier="SET3" card_number="203">
+        <tag category="playstyle">Engine</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="synergy">Spark</tag>
+        <tag category="synergy">Surge</tag>
+        <tag category="synergy">Middle Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="204">
+        <tag category="playstyle">Engine</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="synergy">Spark</tag>
+        <tag category="synergy">Surge</tag>
+        <tag category="synergy">Charm</tag>
+        <tag category="synergy">Event</tag>
+    </card>
+    <card set_identifier="SET3" card_number="205">
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Ramp</tag>
+        <tag category="role">Self Manipulation</tag>
+        <tag category="synergy">Surge</tag>
+        <tag category="synergy">Middle Deck</tag>
+    </card>
+    <card set_identifier="SET3" card_number="210">
+        <tag category="playstyle">Saboteur</tag>
+        <tag category="playstyle">Recycler</tag>
+        <tag category="playstyle">Mana Focus</tag>
+        <tag category="playstyle">Choices</tag>
+        <tag category="role">Disruption</tag>
+        <tag category="role">Recursion</tag>
+        <tag category="role">Mana Source</tag>
+        <tag category="role">Opponent Manipulation</tag>
+        <tag category="synergy">Freeze</tag>
+        <tag category="synergy">Middle Deck</tag>
+    </card>
+</card_tags>

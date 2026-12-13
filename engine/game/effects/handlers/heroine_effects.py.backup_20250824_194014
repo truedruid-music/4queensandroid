@@ -1,0 +1,154 @@
+# game/effects/handlers/heroine_effects.py
+from game.effects.registry import *
+from game.effects.helpers import *
+
+@register_effect(1)
+def serena_guiding_star(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Serena, Guiding Star - EMPTY FOR NOW")
+    #call helper functions as needed
+    return
+
+@register_effect(2)
+def rosaria_crown_jewel(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Rosaria, Crown Jewel - EMPTY FOR NOW")
+    return
+
+@register_effect(3)
+def aurora_keeper_of_secrets(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Aurora, Keeper of Secrets - EMPTY FOR NOW")
+    return
+
+@register_effect(4)
+def luna_arcane_muse(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Luna, Arcane Muse - EMPTY FOR NOW")
+    return
+
+@register_effect(5)
+def tuuli_woodland_whisper(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Tuuli, Woodland Whisper - EMPTY FOR NOW")
+    return
+
+@register_effect(6)
+def lilith_shadow_dancer(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Lilith, Shadow Dancer - EMPTY FOR NOW")
+    return
+
+@register_effect(7)
+def cassandra_celestial_sage(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Cassandra, Celestial Sage - EMPTY FOR NOW")
+    return
+
+@register_effect(8)
+def vivienne_radiant_blossom(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Vivienne, Radiant Blossom - EMPTY FOR NOW")
+    return
+
+@register_effect(9)
+def elyra_spirit_weaver(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Elyra, Spirit Weaver - EMPTY FOR NOW")
+    return
+
+@register_effect(10)
+def naomi_frosted_elegance(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Naomi, Frosted Elegance - EMPTY FOR NOW")
+    return
+
+@register_effect(11)
+def selene_twilight_oracle(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Selene, Twilight Oracle - EMPTY FOR NOW")
+    return
+
+@register_effect(12)
+def morgana_abyssal_tempest(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Morgana, Abyssal Tempest - EMPTY FOR NOW")
+    return
+
+@register_effect(13)
+def vesper_veil_of_shadows(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Vesper, Veil of Shadows - EMPTY FOR NOW")
+    return
+
+@register_effect(14)
+def liora_whispering_breeze(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Liora, Whispering Breeze - EMPTY FOR NOW")
+    return
+
+@register_effect(15)
+def amelia_blooming_radiance(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Amelia, Blooming Radiance - EMPTY FOR NOW")
+    return
+
+@register_effect(16)
+def isolde_keeper_of_the_flame(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Isolde, Keeper of the Flame - EMPTY FOR NOW")
+    return
+
+@register_effect(17)
+def nysa_shadowborn_seer(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Nysa, Shadowborn Seer - EMPTY FOR NOW")
+    return
+
+@register_effect(18)
+def clara_gilded_princess(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Clara, Gilded Princess - EMPTY FOR NOW")
+    return
+
+@register_effect(19)
+def karina_thorned_embrace(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Karina, Thorned Embrace - EMPTY FOR NOW")
+    return
+
+@register_effect(20)
+def elyse_herald_of_dawn(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Elyse, Herald of Dawn - EMPTY FOR NOW")
+    return
+
+@register_effect(21)
+def talia_mystic_archivist(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Talia, Mystic Archivist - EMPTY FOR NOW")
+    return
+
+@register_effect(22)
+def freya_natures_pact(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Freya, Nature’s Pact - EMPTY FOR NOW")
+    return
+
+@register_effect(23)
+def zara_keeper_of_depths(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Zara, Keeper of Depths - EMPTY FOR NOW")
+    return
+
+@register_effect(24)
+def elara_druidic_harmony(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Elara, Druidic Harmony - EMPTY FOR NOW")
+    return
+
+@register_effect(25)
+def celine_lunar_enchantress(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Celine, Lunar Enchantress - EMPTY FOR NOW")
+    return
+
+@register_effect(26)
+def ivana_shadows_embrace(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Ivana, Shadows Embrace - EMPTY FOR NOW")
+    return
+
+@register_effect(27)
+def astrid_verdant_sanctuary(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Astrid, Verdant Sanctuary - EMPTY FOR NOW")
+    return
+
+@register_effect(28)
+def fiora_prismatic_elegance(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Fiora, Prismatic Elegance - EMPTY FOR NOW")
+    return
+
+@register_effect(29)
+def celestine_jewel_of_virtue(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Celestine, Jewel of Virtue - EMPTY FOR NOW")
+    return
+
+@register_effect(30)
+def vanya_nightshade_duelist(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Vanya, Nightshade Duelist - EMPTY FOR NOW")
+    return

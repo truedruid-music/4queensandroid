@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+tests/sim-results/
+engine/replay/
+*.log
+.buildozer/
+bin/
+build/

@@ -1,0 +1,141 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<player_decks xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="player_decks.xsd">
+    <deck deck_id="002" player_id="1" deck_name="Anysa Celine Karina Preesh" is_Multiplayer="Yes">
+        <card card_number="122" quantity="2"/>
+        <card card_number="17" quantity="1"/>
+        <card card_number="126" quantity="4"/>
+        <card card_number="127" quantity="4"/>
+        <card card_number="85" quantity="2"/>
+        <card card_number="114" quantity="2"/>
+        <card card_number="41" quantity="3"/>
+        <card card_number="46" quantity="3"/>
+        <card card_number="50" quantity="3"/>
+        <card card_number="56" quantity="2"/>
+        <card card_number="61" quantity="3"/>
+        <card card_number="108" quantity="3"/>
+        <card card_number="11" quantity="1"/>
+        <card card_number="58" quantity="1"/>
+        <card card_number="19" quantity="1"/>
+        <card card_number="88" quantity="4"/>
+        <card card_number="25" quantity="1"/>
+    </deck>
+    <deck deck_id="003" player_id="1" deck_name="GPW Events" is_Multiplayer="Yes">
+        <card card_number="6" quantity="1"/>
+        <card card_number="20" quantity="1"/>
+        <card card_number="97" quantity="2"/>
+        <card card_number="102" quantity="4"/>
+        <card card_number="103" quantity="2"/>
+        <card card_number="104" quantity="4"/>
+        <card card_number="126" quantity="4"/>
+        <card card_number="36" quantity="2"/>
+        <card card_number="40" quantity="2"/>
+        <card card_number="42" quantity="4"/>
+        <card card_number="48" quantity="4"/>
+        <card card_number="50" quantity="4"/>
+        <card card_number="8" quantity="1"/>
+        <card card_number="18" quantity="1"/>
+        <card card_number="96" quantity="4"/>
+    </deck>
+    <deck deck_id="004" player_id="1" deck_name="Flip Lock" is_Multiplayer="Yes">
+        <card card_number="101" quantity="3"/>
+        <card card_number="105" quantity="4"/>
+        <card card_number="70" quantity="3"/>
+        <card card_number="81" quantity="3"/>
+        <card card_number="3" quantity="1"/>
+        <card card_number="137" quantity="4"/>
+        <card card_number="136" quantity="2"/>
+        <card card_number="135" quantity="1"/>
+        <card card_number="134" quantity="1"/>
+        <card card_number="45" quantity="2"/>
+        <card card_number="44" quantity="2"/>
+        <card card_number="42" quantity="2"/>
+        <card card_number="47" quantity="2"/>
+        <card card_number="49" quantity="3"/>
+        <card card_number="20" quantity="1"/>
+        <card card_number="57" quantity="1"/>
+        <card card_number="46" quantity="1"/>
+        <card card_number="11" quantity="1"/>
+        <card card_number="73" quantity="2"/>
+        <card card_number="1" quantity="1"/>
+    </deck>
+    <deck deck_id="6" player_id="1" deck_name="SP-one" is_Multiplayer="No">
+        <card card_number="6" quantity="1"/>
+        <card card_number="8" quantity="1"/>
+        <card card_number="36" quantity="3"/>
+        <card card_number="39" quantity="3"/>
+        <card card_number="40" quantity="3"/>
+        <card card_number="42" quantity="2"/>
+        <card card_number="48" quantity="3"/>
+        <card card_number="50" quantity="2"/>
+        <card card_number="80" quantity="1"/>
+        <card card_number="72" quantity="2"/>
+        <card card_number="73" quantity="2"/>
+        <card card_number="83" quantity="3"/>
+        <card card_number="132" quantity="2"/>
+        <card card_number="109" quantity="2"/>
+        <card card_number="1" quantity="1"/>
+        <card card_number="135" quantity="1"/>
+        <card card_number="128" quantity="1"/>
+        <card card_number="126" quantity="3"/>
+        <card card_number="134" quantity="1"/>
+        <card card_number="89" quantity="1"/>
+        <card card_number="27" quantity="1"/>
+        <card card_number="121" quantity="1"/>
+    </deck>
+    <deck deck_id="204" player_id="1" deck_name="BlueWhitePink Lectures" is_Multiplayer="Yes">
+        <deck_fx name="Scrounger"/>
+        <card card_number="11" quantity="1"/>
+        <card card_number="28" quantity="1"/>
+        <card card_number="1" quantity="1"/>
+        <card card_number="4" quantity="1"/>
+        <card card_number="44" quantity="4"/>
+        <card card_number="59" quantity="4"/>
+        <card card_number="47" quantity="4"/>
+        <card card_number="36" quantity="1"/>
+        <card card_number="38" quantity="3"/>
+        <card card_number="139" quantity="3"/>
+        <card card_number="106" quantity="2"/>
+        <card card_number="74" quantity="3"/>
+        <card card_number="132" quantity="4"/>
+        <card card_number="135" quantity="3"/>
+        <card card_number="91" quantity="2"/>
+        <card card_number="103" quantity="1"/>
+        <card card_number="107" quantity="1"/>
+        <card card_number="112" quantity="1"/>
+    </deck>
+    <deck deck_id="205" player_id="1" deck_name="BlackBlueYellow" is_Multiplayer="Yes">
+        <deck_fx name="Dreamer"/>
+        <card card_number="5" quantity="1" set_identifier="SET2"/>
+        <card card_number="4" quantity="1" set_identifier="SET2"/>
+        <card card_number="13" quantity="1" set_identifier="SET2"/>
+        <card card_number="12" quantity="1" set_identifier="SET2"/>
+        <card card_number="23" quantity="4" set_identifier="SET2"/>
+        <card card_number="26" quantity="4" set_identifier="SET2"/>
+        <card card_number="21" quantity="4" set_identifier="SET2"/>
+        <card card_number="18" quantity="4" set_identifier="SET2"/>
+        <card card_number="127" quantity="4"/>
+        <card card_number="100" quantity="2"/>
+        <card card_number="61" quantity="2" set_identifier="SET2"/>
+        <card card_number="67" quantity="2" set_identifier="SET2"/>
+        <card card_number="27" quantity="4" set_identifier="SET2"/>
+        <card card_number="39" quantity="4" set_identifier="SET2"/>
+        <card card_number="77" quantity="1"/>
+        <card card_number="73" quantity="1" set_identifier="SET2"/>
+    </deck>
+    <deck deck_id="206" player_id="1" deck_name="Custom Deck 206" is_Multiplayer="Yes">
+        <deck_fx name="Planner"/>
+        <card card_number="4" quantity="1" set_identifier="SET2"/>
+        <card card_number="13" quantity="1" set_identifier="SET2"/>
+        <card card_number="2" quantity="1" set_identifier="SET2"/>
+        <card card_number="15" quantity="1" set_identifier="SET2"/>
+        <card card_number="24" quantity="4" set_identifier="SET2"/>
+        <card card_number="26" quantity="4" set_identifier="SET2"/>
+        <card card_number="44" quantity="4"/>
+        <card card_number="21" quantity="4" set_identifier="SET2"/>
+        <card card_number="38" quantity="4" set_identifier="SET2"/>
+        <card card_number="72" quantity="4" set_identifier="SET2"/>
+        <card card_number="37" quantity="4" set_identifier="SET2"/>
+        <card card_number="73" quantity="4" set_identifier="SET2"/>
+        <card card_number="65" quantity="4" set_identifier="SET2"/>
+    </deck>
+</player_decks>

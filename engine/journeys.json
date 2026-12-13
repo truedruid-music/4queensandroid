@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "journeys": [
+    {
+      "id": "herald",
+      "name": "The Herald's Round",
+      "text": "Play 2 Actions, 3 Charms, and 4 Events.",
+      "objectives": [
+        { "kind": "PLAY_TYPE", "card_type": "ACTION", "count": 2 },
+        { "kind": "PLAY_TYPE", "card_type": "CHARM",   "count": 3 },
+        { "kind": "PLAY_TYPE", "card_type": "EVENT",   "count": 4 }
+      ]
+    },
+    {
+      "id": "pyre",
+      "name": "The Pyre Tithe",
+      "text": "Send 2 Events to any Used Pile.",
+      "objectives": [
+        { "kind": "USED_TYPE", "card_type": "EVENT", "count": 2 }
+      ]
+    },
+    {
+      "id": "chorus",
+      "name": "Chorus of Charms",
+      "text": "Play 3 Charms.",
+      "objectives": [
+        { "kind": "PLAY_TYPE", "card_type": "CHARM", "count": 3 }
+      ]
+    },
+    {
+      "id": "chronicle",
+      "name": "The Chronicle",
+      "text": "Play 3 Events.",
+      "objectives": [
+        { "kind": "PLAY_TYPE", "card_type": "EVENT", "count": 3 }
+      ]
+    },
+    {
+      "id": "stormer",
+      "name": "Storming Off",
+      "text": "Play 5 Actions.",
+      "objectives": [
+        { "kind": "PLAY_TYPE", "card_type": "ACTION", "count": 5 }
+      ]
+    },
+    {
+      "id": "attrition",
+      "name": "Attrition",
+      "text": "Send 7 cards to the Used Pile.",
+      "objectives": [
+        { "kind": "USED_TOTAL", "count": 7 }
+      ]
+    },
+    {
+      "id": "flurry",
+      "name": "A Sudden Flurry",
+      "text": "Play 4 cards in a single turn.",
+      "objectives": [
+        { "kind": "TURN_PLAYS", "count": 4 }
+      ]
+    },
+    {
+      "id": "procession",
+      "name": "The Long Procession",
+      "text": "Play 11 cards.",
+      "objectives": [
+        { "kind": "PLAY_TOTAL", "count": 11 }
+      ]
+    },
+    {
+      "id": "ramping",
+      "name": "Ramping",
+      "text": "Play 3 Items and 3 Charms.",
+      "objectives": [
+        { "kind": "PLAY_TYPE", "card_type": "ITEM", "count": 3 },
+        { "kind": "PLAY_TYPE", "card_type": "CHARM",   "count": 3 }
+      ]
+    },
+    {
+      "id": "cadence",
+      "name": "Tempo Play",
+      "text": "Play 2 Actions and send 1 Event to a Used Pile.",
+      "objectives": [
+        { "kind": "PLAY_TYPE", "card_type": "ACTION", "count": 2 },
+        { "kind": "USED_TYPE", "card_type": "EVENT",    "count": 1 }
+      ]
+    },
+    {
+      "id": "wellspring",
+      "name": "The Wellspring",
+      "text": "Draw 10 cards.",
+      "objectives": [
+        { "kind": "DRAW_TOTAL", "count": 10 }
+      ]
+    }
+  ],
+  "rewards": [
+    { "id": "draw_1",         "weight": 3, "text": "Draw a card.",
+      "effect": { "kind": "draw", "amount": 1 } },
+    { "id": "draw_2",         "weight": 2, "text": "Draw 2 cards.",
+      "effect": { "kind": "draw", "amount": 2 } },
+    { "id": "draw_2_drop_1",  "weight": 2, "text": "Draw 2, then discard 1.",
+      "effect": { "kind": "draw_discard", "draw": 2, "discard": 1 } },
+    { "id": "draw_bottom_2",  "weight": 3, "text": "Draw 2 from the bottom of your deck.",
+      "effect": { "kind": "draw_bottom", "amount": 2 } },
+    { "id": "peak_3",         "weight": 2, "text": "Peak 3.",
+      "effect": { "kind": "peak", "amount": 3 } },
+    { "id": "illuminate_4",   "weight": 1, "text": "Illuminate 4.",
+      "effect": { "kind": "illuminate", "amount": 4 } },
+    { "id": "pluck_1_of_4",   "weight": 1, "text": "Pluck 1 of 4.",
+      "effect": { "kind": "pluck", "to_hand": 1, "from_deck": 4 } },
+    { "id": "pluck_2_of_5",   "weight": 1, "text": "Pluck 2 of 5.",
+      "effect": { "kind": "pluck", "to_hand": 2, "from_deck": 5 } },
+    { "id": "weave_item",     "weight": 3, "text": "Weave an Item.",
+      "effect": { "kind": "weave", "card_type": "ITEM", "amount": 1 } },
+    { "id": "weave_action",   "weight": 3, "text": "Weave an Action.",
+      "effect": { "kind": "weave", "card_type": "ACTION", "amount": 1 } },
+    { "id": "weave_event",    "weight": 3, "text": "Weave an Event.",
+      "effect": { "kind": "weave", "card_type": "EVENT", "amount": 1 } },
+    { "id": "weave_charm",    "weight": 3, "text": "Weave a Charm.",
+      "effect": { "kind": "weave", "card_type": "CHARM", "amount": 1 } },
+    { "id": "gather_4",       "weight": 3, "text": "Gather 4: look at the top 4 and take an Item.",
+      "effect": { "kind": "gather", "look": 4 } },
+    { "id": "flip_used_1",    "weight": 1, "text": "Flip 1 from your Used pile onto your deck.",
+      "effect": { "kind": "flip_used", "amount": 1 } },
+    { "id": "used_to_hand",   "weight": 3, "text": "Return a random card from your Used pile to your hand.",
+      "effect": { "kind": "used_to_hand", "count": 1 } },
+    { "id": "recycle_used",   "weight": 1, "text": "Shuffle your entire Used pile into your deck.",
+      "effect": { "kind": "recycle_used" } },
+    { "id": "fresh_hand",     "weight": 2, "text": "Shuffle your hand into your deck, then draw that many +1.",
+      "effect": { "kind": "fresh_hand" } },
+    { "id": "filter_2_draw_3", "weight": 2, "text": "Discard 2, then draw 3.",
+      "effect": { "kind": "filter_draw", "discard": 2, "draw": 3 } },
+    { "id": "recover_used_1", "weight": 1, "text": "Shuffle a card from your Used pile into your deck.",
+      "effect": { "kind": "recover_used", "count": 1 } }
+  ]
+}

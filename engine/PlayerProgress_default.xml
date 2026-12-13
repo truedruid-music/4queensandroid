@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='utf-8'?>
+<player_progress>
+    <currency>250</currency>
+    <quest_refresh_date>2026-06-12</quest_refresh_date>
+    <completed_quests />
+    <quest_progress />
+    <tutorials />
+    <tutorials_completed>false</tutorials_completed>
+    <defeated_opponents />
+    <current_icon />
+    <current_cardback>cb_default</current_cardback>
+    <current_click_effect />
+    <holo_tickets>0</holo_tickets>
+    <unlocked_items />
+    <repeatable_quests>
+        <slot id="0" quest_id="rep_win_1" progress="0" />
+        <slot id="1" quest_id="rep_play_1" progress="0" />
+        <slot id="2" quest_id="rep_mana_white" progress="0" />
+    </repeatable_quests>
+    <trivia_progress>
+        <game id="card_text_quiz" completed="false" />
+        <game id="flavor_mc" completed="false" />
+        <game id="flavor_type" completed="false" />
+        <game id="recall_actions" completed="false" />
+        <game id="recall_charms" completed="false" />
+        <game id="recall_events" completed="false" />
+        <game id="recall_heroines" completed="false" />
+        <game id="recall_items" completed="false" />
+    </trivia_progress>
+    <opponent_defeat_count>0</opponent_defeat_count>
+    <inventory>
+        <item id="silver_key" quantity="1" />
+    </inventory>
+    <heroine_affection />
+    <gift_bonanza_stats>
+        <games_played>0</games_played>
+        <games_paid>0</games_paid>
+        <high_score>0</high_score>
+        <total_gifts_won>0</total_gifts_won>
+        <total_gifts_clicked>0</total_gifts_clicked>
+        <perfect_games>0</perfect_games>
+    </gift_bonanza_stats>
+</player_progress>

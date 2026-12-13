@@ -1,0 +1,153 @@
+# action_effects.py
+from game.effects.registry import *
+from game.effects.helpers import *
+
+@register_effect(61)
+def gentle_revisions(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Gentle Revisions - EMPTY FOR NOW")
+    return
+
+@register_effect(62)
+def perfect_placement(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Perfect Placement - EMPTY FOR NOW")
+    return
+
+@register_effect(63)
+def whimsical_reorder(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Whimsical Reorder - EMPTY FOR NOW")
+    return
+
+@register_effect(64)
+def haunted_recall(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Haunted Recall - EMPTY FOR NOW")
+    return
+
+@register_effect(65)
+def nightmares_lesson(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Nightmare's Lesson - EMPTY FOR NOW")
+    return
+
+@register_effect(66)
+def cycle_of_decay(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Cycle of Decay - EMPTY FOR NOW")
+    return
+
+@register_effect(67)
+def glimpse_of_destiny(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Glimpse of Destiny - EMPTY FOR NOW")
+    return
+
+@register_effect(68)
+def divine_vision(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Divine Vision - EMPTY FOR NOW")
+    return
+
+@register_effect(69)
+def forethought(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Forethought - EMPTY FOR NOW")
+    return
+
+@register_effect(70)
+def ripple_in_time(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Ripple in Time - EMPTY FOR NOW")
+    return
+
+@register_effect(71)
+def tidal_rethink(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Tidal Rethink - EMPTY FOR NOW")
+    return
+
+@register_effect(72)
+def mental_cascade(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Mental Cascade - EMPTY FOR NOW")
+    return
+
+@register_effect(73)
+def forage_the_wilds(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Forage the Wilds - EMPTY FOR NOW")
+    return
+
+@register_effect(74)
+def harvest_of_knowledge(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Harvest of Knowledge - EMPTY FOR NOW")
+    return
+
+@register_effect(75)
+def natural_instincts(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Natural Instincts - EMPTY FOR NOW")
+    return
+
+@register_effect(76)
+def elegant_misdirection(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Elegant Misdirection - EMPTY FOR NOW")
+    return
+
+@register_effect(77)
+def sinister_allure(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Sinister Allure - EMPTY FOR NOW")
+    return
+
+@register_effect(78)
+def harvested_plans(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Harvested Plans - EMPTY FOR NOW")
+    return
+
+@register_effect(79)
+def rippled_charm(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Rippled Charm - EMPTY FOR NOW")
+    return
+
+@register_effect(80)
+def rootbound_shadows(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Rootbound Shadows - EMPTY FOR NOW")
+    return
+
+@register_effect(81)
+def judgment_of_the_mind(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Judgment of the Mind - EMPTY FOR NOW")
+    return
+
+@register_effect(82)
+def natures_flow(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Nature’s Flow - EMPTY FOR NOW")
+    return
+
+@register_effect(83)
+def suppressed_insights(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Suppressed Insights - EMPTY FOR NOW")
+    return
+
+@register_effect(84)
+def petal_decay(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Petal Decay - EMPTY FOR NOW")
+    return
+
+@register_effect(85)
+def twilight_reversal(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Twilight Reversal - EMPTY FOR NOW")
+    return
+
+@register_effect(86)
+def ripple_dispel(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Ripple Dispel - EMPTY FOR NOW")
+    return
+
+@register_effect(87)
+def natural_cycle(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Natural Cycle - EMPTY FOR NOW")
+    return
+
+@register_effect(88)
+def shadow_usurpation(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Shadow Usurpation - EMPTY FOR NOW")
+    return
+
+@register_effect(89)
+def enduring_harmony(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Enduring Harmony - EMPTY FOR NOW")
+    return
+
+@register_effect(90)
+def graceful_interruption(ctx, on_complete=None):
+    print("[DEBUG] Activating effect for Graceful Interruption - EMPTY FOR NOW")
+    return

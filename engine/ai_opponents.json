@@ -1,0 +1,396 @@
+{
+  "opponents": [
+    {
+      "id": 1,
+      "name": "Junel of the Verdant Choir",
+      "difficulty": "easy",
+      "description": "A gentle florist from the Verdant Choir who grows her garden one card at a time. Junel's commons-and-uncommons deck is full of familiar blooms and simple, honest tricks.",
+      "deck_id": "122",
+      "batch": 1,
+      "region": "whisperwood"
+    },
+    {
+      "id": 2,
+      "name": "Lysander of the Radiant Courts",
+      "difficulty": "easy",
+      "description": "A bright-eyed courier who delivers letters across the Courts. Lysander's glimmer-and-shadow deck weaves control through patient, measured plays.",
+      "deck_id": "123",
+      "batch": 1,
+      "region": "whisperwood"
+    },
+    {
+      "id": 3,
+      "name": "Marcan, Jewel-Scholar of Rosaria",
+      "difficulty": "intermediate",
+      "description": "A noble archivist who now pores over Aurora's forbidden tomes. His WHITE/BLUE/BLACK control deck archives secrets, counters events, and waits for the perfect moment to strike.",
+      "deck_id": "139",
+      "batch": 1,
+      "region": "whisperwood"
+    },
+    {
+      "id": 4,
+      "name": "Kael of the Moonlit Archives",
+      "difficulty": "intermediate",
+      "description": "A quiet student who pores over Aurora's forbidden tomes. Kael's lock decks are built on secrets, timing windows, and unsettling calm.",
+      "deck_id": "149",
+      "batch": 3,
+      "region": "radiant_courts",
+      "is_boss": true,
+      "boss_power": "Archive Seal"
+    },
+    {
+      "id": 5,
+      "name": "Norgrim the Tide-Dreamer",
+      "difficulty": "hard",
+      "description": "A stout, weather-beaten dwarf storyteller from the Sapphire Coast who claims Luna whispers strategies in his sleep. His tempo decks flow like the tides.",
+      "deck_id": "116",
+      "batch": 1,
+      "region": "whisperwood",
+      "is_boss": true,
+      "boss_power": "Undertow"
+    },
+    {
+      "id": 6,
+      "name": "Theora of the Ember Markets",
+      "difficulty": "intermediate",
+      "description": "A boisterous stage actress who plays 4 Queens with theatrical flair. Her disruption tricks are loud, messy, and surprisingly effective.",
+      "deck_id": "117",
+      "batch": 1,
+      "region": "whisperwood"
+    },
+    {
+      "id": 7,
+      "name": "Elian of the Whisperwood",
+      "difficulty": "easy",
+      "description": "A soft-spoken gatherer who listens to Tuuli's winds for guidance. Elian's charm decks bloom slowly but surely.",
+      "deck_id": "118",
+      "batch": 1,
+      "region": "whisperwood"
+    },
+    {
+      "id": 8,
+      "name": "Bea of the Verdant Choir",
+      "difficulty": "easy",
+      "description": "A cheerful herbalist who brews teas inspired by Tina's teachings. Bea's draw engine flows like a bubbling brook, always refreshing her hand.",
+      "deck_id": "119",
+      "batch": 2,
+      "region": "moonlit_archives"
+    },
+    {
+      "id": 9,
+      "name": "Andrea of the Moonlit Archives",
+      "difficulty": "intermediate",
+      "description": "A meticulous scholar who annotates every match. Cassandra's cosmic logic shapes her elaborate combo turns.",
+      "deck_id": "114",
+      "batch": 4,
+      "region": "shadowbound_sanctum"
+    },
+    {
+      "id": 10,
+      "name": "Viktor of the Radiant Courts",
+      "difficulty": "intermediate",
+      "description": "A radiant artisan who sculpts mana-infused glass. Vivienne's blossoms inspire his aura-woven midrange decks.",
+      "deck_id": "150",
+      "batch": 2,
+      "region": "moonlit_archives"
+    },
+    {
+      "id": 11,
+      "name": "Echo the Moment-Singer",
+      "difficulty": "hard",
+      "description": "A traveling bard who claims Seraphine taught them to weave time itself. Their decks chain effects with uncanny rhythm.",
+      "deck_id": "151",
+      "batch": 7,
+      "region": "ember_markets",
+      "is_boss": true,
+      "boss_power": "Encore"
+    },
+    {
+      "id": 12,
+      "name": "Orin of the Spirit-Crossroads",
+      "difficulty": "intermediate",
+      "description": "A mystic who walks between worlds. Elyra's threads guide his recursion-heavy rituals.",
+      "deck_id": "154",
+      "batch": 2,
+      "region": "moonlit_archives"
+    },
+    {
+      "id": 13,
+      "name": "Jasper of the Frosted Veil",
+      "difficulty": "hard",
+      "description": "A polite gentleman whose smile never reaches his eyes. Now running a PINK/WHITE/BLUE tempo deck that surges with Amelia's speed and Celestine's brilliance.",
+      "deck_id": "137",
+      "batch": 5,
+      "region": "sapphire_coast",
+      "is_boss": true,
+      "boss_power": "Frostbite"
+    },
+    {
+      "id": 14,
+      "name": "Felix the Twilight Scribe",
+      "difficulty": "intermediate",
+      "description": "A moon-ink calligrapher who studies the forest's hidden bounties. His gather deck pulls treasures from the depths of the wilds.",
+      "deck_id": "120",
+      "batch": 3,
+      "region": "radiant_courts"
+    },
+    {
+      "id": 15,
+      "name": "Rowan of the Shadowbound Sanctum",
+      "difficulty": "hard",
+      "description": "A serene shadow-duelist who speaks in riddles. The bloom of dark charms fuels his recursive, oppressive lines of play.",
+      "deck_id": "121",
+      "batch": 2,
+      "region": "moonlit_archives",
+      "is_boss": true,
+      "boss_power": "Sable Bloom"
+    },
+    {
+      "id": 16,
+      "name": "Sabine the Whisper-Collector",
+      "difficulty": "intermediate",
+      "description": "A Used Pile specialist who claims Vesper whispers secrets to her. Her disruption is surgical and unsettling.",
+      "deck_id": "142",
+      "batch": 4,
+      "region": "shadowbound_sanctum"
+    },
+    {
+      "id": 17,
+      "name": "Phoebe of the Moonlit Ropes",
+      "difficulty": "easy",
+      "description": "A cheerful acrobat who practices flips between matches. Vivienne's blossoms guide Phoebe's growth-focused tactics, sprouting powerful mana bursts.",
+      "deck_id": "124",
+      "batch": 3,
+      "region": "radiant_courts"
+    },
+    {
+      "id": 18,
+      "name": "Thorin of the Ember Guard",
+      "difficulty": "intermediate",
+      "description": "A protective caravan guard who shields travelers and cards alike. Amelia's blessings empower his radiant defenses.",
+      "deck_id": "126",
+      "batch": 3,
+      "region": "radiant_courts"
+    },
+    {
+      "id": 19,
+      "name": "Cedra the Thread-Knight",
+      "difficulty": "hard",
+      "description": "A duelist who believes Seraphine's threads bind fate itself. Her timing windows are flawless and frightening.",
+      "deck_id": "112",
+      "batch": 4,
+      "region": "shadowbound_sanctum",
+      "is_boss": true,
+      "boss_power": "Threadbind"
+    },
+    {
+      "id": 20,
+      "name": "Raven of the Shadowbound Sanctum",
+      "difficulty": "intermediate",
+      "description": "A quiet seer who watches opponents more than her cards. Now running a GREEN/BLACK sacrifice-recursion deck that cycles the Used Pile through Karina's thorned paths and Elara's harmony.",
+      "deck_id": "138",
+      "batch": 7,
+      "region": "ember_markets"
+    },
+    {
+      "id": 21,
+      "name": "Hugo the Gilded Merchant",
+      "difficulty": "easy",
+      "description": "A friendly trader from the Ember Markets who loves treasure synergies. Clara's grace inspires his golden engines.",
+      "deck_id": "140",
+      "batch": 5,
+      "region": "sapphire_coast"
+    },
+    {
+      "id": 22,
+      "name": "Ivy of the Thorned Paths",
+      "difficulty": "easy",
+      "description": "A gardener from the Whisperwood who befriended Karina's thorn spirits. Her recursion deck grows wild and tangled, cycling items through the Used Pile into endless value.",
+      "deck_id": "133",
+      "batch": 5,
+      "region": "sapphire_coast"
+    },
+    {
+      "id": 23,
+      "name": "Raviel, Herald of Dawnlight",
+      "difficulty": "hard",
+      "description": "A tiefling temple acolyte who greets each sunrise with a match. Elyse's radiance guides her precise, divine control.",
+      "deck_id": "152",
+      "batch": 6,
+      "region": "verdant_choir"
+    },
+    {
+      "id": 24,
+      "name": "Sage of the Moonlit Stacks",
+      "difficulty": "intermediate",
+      "description": "A blue-black archivist who sorts scrolls by day and Used Piles by night. His recursive engine patiently weaves value from forgotten archives.",
+      "deck_id": "136",
+      "batch": 6,
+      "region": "verdant_choir"
+    },
+    {
+      "id": 25,
+      "name": "Aria of the Verdant Choir",
+      "difficulty": "intermediate",
+      "description": "A gentle giant who hums forest hymns while playing. Freya's pact strengthens her overwhelming board states.",
+      "deck_id": "143",
+      "batch": 5,
+      "region": "sapphire_coast"
+    },
+    {
+      "id": 26,
+      "name": "Marina of the Sapphire Coast",
+      "difficulty": "hard",
+      "description": "A tidecaller who reads the waves like cards. Zara's depths inspire her constant peeking and deep draws.",
+      "deck_id": "146",
+      "batch": 4,
+      "region": "shadowbound_sanctum"
+    },
+    {
+      "id": 27,
+      "name": "Moss of the Whisperwood",
+      "difficulty": "easy",
+      "description": "A druid who believes every card has a spirit. Elara's harmony guides Moss's life-gain and recursion rituals.",
+      "deck_id": "145",
+      "batch": 5,
+      "region": "sapphire_coast"
+    },
+    {
+      "id": 28,
+      "name": "Skarn of the Lunar Choir",
+      "difficulty": "intermediate",
+      "description": "A moon-blessed orc enchanter who follows Celine's shimmering path. His moon-control deck weaves hand knowledge, event silence, and slow value under moonlight.",
+      "deck_id": "134",
+      "batch": 3,
+      "region": "radiant_courts"
+    },
+    {
+      "id": 29,
+      "name": "Yara of the Sapphire Shores",
+      "difficulty": "easy",
+      "description": "A carefree beachcomber who plays between naps. Her beach-tempo deck flows with the tides \u2014 gathering resources and riding coastal rhythms.",
+      "deck_id": "135",
+      "batch": 3,
+      "region": "radiant_courts"
+    },
+    {
+      "id": 30,
+      "name": "Kira of the Verdant Choir",
+      "difficulty": "intermediate",
+      "description": "A recycler who treats the Used Pile like a garden bed. Astrid's teachings help her grow value from scraps.",
+      "deck_id": "144",
+      "batch": 5,
+      "region": "sapphire_coast"
+    },
+    {
+      "id": 31,
+      "name": "Ivor the Prismatic Duelist",
+      "difficulty": "hard",
+      "description": "A traveling painter who sees every match as a canvas. Fiora's spectrum inspires his adaptive multicolor strategies.",
+      "deck_id": "141",
+      "batch": 4,
+      "region": "shadowbound_sanctum"
+    },
+    {
+      "id": 32,
+      "name": "Halorin of the Radiant Courts",
+      "difficulty": "intermediate",
+      "description": "An elven temple novice who believes virtue shines brightest in consistency. Celestine's teachings guide his steady midrange lines.",
+      "deck_id": "147",
+      "batch": 7,
+      "region": "ember_markets"
+    },
+    {
+      "id": 33,
+      "name": "Shade of the Nightbloom",
+      "difficulty": "hard",
+      "description": "A shadow-merchant who trades in the Gilded Market's back alleys. Now running a WHITE/PINK midrange draw engine packed with market value and treasure synergies.",
+      "deck_id": "132",
+      "batch": 6,
+      "region": "verdant_choir"
+    },
+    {
+      "id": 34,
+      "name": "Dawn of the Morning Courts",
+      "difficulty": "intermediate",
+      "description": "A radiant apprentice who greets each day with a match. Dawn's aggressive tempo deck surges forward with fast heroines and precise timing.",
+      "deck_id": "125",
+      "batch": 4,
+      "region": "shadowbound_sanctum"
+    },
+    {
+      "id": 35,
+      "name": "Royal of the Crowned Hall",
+      "difficulty": "hard",
+      "description": "A noble strategist who treats every match like a coronation. Rosaria's brilliance fuels powerful mid-game swings.",
+      "deck_id": "153",
+      "batch": 6,
+      "region": "verdant_choir",
+      "is_boss": true,
+      "boss_power": "Coronation"
+    },
+    {
+      "id": 36,
+      "name": "Whisper of the Hidden Archives",
+      "difficulty": "hard",
+      "description": "A secretive scholar who trades in rumors and riddles. Aurora's secrets empower Whisper's relentless denial.",
+      "deck_id": "155",
+      "batch": 2,
+      "region": "moonlit_archives"
+    },
+    {
+      "id": 37,
+      "name": "Brakk of the Sapphire Coast",
+      "difficulty": "intermediate",
+      "description": "A minotaur alchemist who brews potions from moonlight and secrets. Now running a BLACK/BLUE sacrifice-tutor deck that converts spent events into silvered power.",
+      "deck_id": "131",
+      "batch": 6,
+      "region": "verdant_choir"
+    },
+    {
+      "id": 38,
+      "name": "Chime of the Verdant Choir",
+      "difficulty": "intermediate",
+      "description": "A charm-singer whose melodies sway the forest. Tuuli's winds turn her synergy decks into symphonies.",
+      "deck_id": "148",
+      "batch": 2,
+      "region": "moonlit_archives"
+    },
+    {
+      "id": 39,
+      "name": "Bloom of the Petal Markets",
+      "difficulty": "easy",
+      "description": "A flower vendor who decorates her deck with pressed petals. Now trading in the Ember Markets with a fresh midrange strategy.",
+      "deck_id": "127",
+      "batch": 7,
+      "region": "ember_markets"
+    },
+    {
+      "id": 40,
+      "name": "Star of the Celestial Choir",
+      "difficulty": "hard",
+      "description": "A fallen noble who traded star charts for shadow contracts. Now running a BLACK/PINK/BLUE control deck built on courtly intrigue and hand disruption.",
+      "deck_id": "128",
+      "batch": 6,
+      "region": "verdant_choir"
+    },
+    {
+      "id": 41,
+      "name": "Light of the Radiant Atelier",
+      "difficulty": "intermediate",
+      "description": "A tide-reader who reads secrets in sea-glass. Now running a BLUE/BLACK deep-draw recursion deck that plumbs the depths of the Tideglass.",
+      "deck_id": "129",
+      "batch": 7,
+      "region": "ember_markets"
+    },
+    {
+      "id": 42,
+      "name": "Cross of the Spirit-Bridges",
+      "difficulty": "hard",
+      "description": "A druid who sealed a Pact deep in the Whisperwood. Now running a GREEN/WHITE recursion deck that recycles the Used Pile into endless growth.",
+      "deck_id": "130",
+      "batch": 7,
+      "region": "ember_markets"
+    }
+  ]
+}

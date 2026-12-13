@@ -1,0 +1,2821 @@
+<?xml version='1.0' encoding='utf-8'?>
+<cards>
+    <card>
+        <name>Serena, Guiding Star</name>
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>3</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Serena enters, you may search your Deck for another Heroine and put it on top of your Deck. 
+        Draw 2 cards.</text>
+        <flavor_text>“Allow me to illuminate your path, my dear companions.”</flavor_text>
+        <picture>card_001.png</picture>
+        <logic>p=10;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S+</rarity>
+        <card_number>1</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Rosaria, Crown Jewel</name>
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>3</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>At the Start of your Turn, Draw one card from the bottom of your Deck for each Heroine on your Field.</text>
+        <flavor_text>“My presence inspires brilliance in all who behold me.”</flavor_text>
+        <picture>card_002.png</picture>
+        <logic>p=9;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>2</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Aurora, Keeper of Secrets</name>
+        <white_cost>2</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When Aurora enters, for each Heroine you control, look at the top 3 cards of your Deck. 
+        Put one into your hand and the rest on the bottom of your Deck.</text>
+        <flavor_text>“Every Heroine’s story is etched upon my pages.”</flavor_text>
+        <picture>card_003.png</picture>
+        <logic>p=8;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>3</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Luna, Arcane Muse</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>4</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>At the End of your Turn, Pluck 1 of X, where X is the Number of Heroines you control.</text>
+        <flavor_text>“Together, we weave a tapestry of unimaginable power.”</flavor_text>
+        <picture>card_004.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>4</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Tuuli, Woodland Whisper</name>
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>1</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Tuuli enters, Peak 2 (Look at the top two cards, you may choose to put them on the bottom of your library). 
+        Then, Pluck 1 of 3.</text>
+        <flavor_text>“The forest always provides.”</flavor_text>
+        <picture>card_005.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>5</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Tina, Sweet Bud-Tender</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When Tina enters, look at the top 5 cards of your Deck. 
+            Choose up to one Charm from among them and put it into your hand. Put the rest on the bottom of your Deck in any order.
+		</text>
+        <flavor_text>"Every bloom has a purpose. I just help them find it."</flavor_text>
+        <picture>card_006.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>6</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Cassandra, Celestial Sage</name>
+        <white_cost>3</white_cost>
+        <black_cost>2</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>3</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Cassandra enters, for the rest of the game, you no longer have to Discard down to 7 Cards at the End of Turn.
+        At the End of your Turn, Weave a card for each Blue Heroine on your Field.</text>
+        <flavor_text>"Knowledge without bounds is power without purpose."</flavor_text>
+        <picture>card_007.png</picture>
+        <logic>p=3;d=0;ENT:lose_hand_limit;EOT:Weave_Per_Blue_Heroine</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S+</rarity>
+        <card_number>7</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Vivienne, Radiant Blossom</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>2</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When Vivienne enters, Gain 1 Mana of any Color. 
+        Draw 2 Cards from the Bottom of your Deck.</text>
+        <flavor_text>"Even the brightest petals need a little sunlight to bloom."</flavor_text>
+        <picture>card_008.png</picture>
+        <logic>p=2;d=0;ENT:gain_1_Mana_draw_2_from_bot</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>8</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Elyra, Spirit Weaver</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>At the Start of your Turn: Peak 1. Then, Gather 2. 
+        (Peak; Look at the top X cards of your Deck, you may put them to the bottom.) (Gather; Look at the top X cards of your Deck. You may add an Item card from among them to your hand. Put the rest on the bottom of your Deck in any order.)</text>
+        <flavor_text>"Threads of fate, twisted anew."</flavor_text>
+        <picture>card_009.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>9</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Naomi, Frosted Elegance</name>
+        <white_cost>3</white_cost>
+        <black_cost>3</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Naomi enters, choose up to one Event you control and up to one Event your opponent controls and return them to their respective hands. 
+        Your opponent Flips a random card from their Hand.</text>
+        <flavor_text>"Chilled perfection, outshining all else."</flavor_text>
+        <picture>card_010.png</picture>
+        <logic>p=5;d=4;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>10</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Preesh, Star Oracle</name>
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Preesh enters, look at the top 3 cards of your Deck. Choose a Heroine from among them and add it to your hand. 
+        Shuffle the rest into your Deck.</text>
+        <flavor_text>"The stars whisper secrets — listen carefully."</flavor_text>
+        <picture>card_011.png</picture>
+        <logic>p=7;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>11</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Morgana, Abyssal Tempest</name>
+        <white_cost>0</white_cost>
+        <black_cost>2</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Morgana enters, Dream 3.
+        At the Start of your Turn, Weave an Item.</text>
+        <flavor_text>"Bow before the storm, or be swept away by its fury."</flavor_text>
+        <picture>card_012.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>12</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Vesper, Veil of Shadows</name>
+        <white_cost>0</white_cost>
+        <black_cost>2</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Vesper enters, Pluck 1 of 4. 
+        At the End of your Turn, you may choose to randomly insert up to one card from the opponent's Used Pile into their Deck.</text>
+        <flavor_text>"Even the brightest flame succumbs to the darkness."</flavor_text>
+        <picture>card_013.png</picture>
+        <logic>p=4;d=2;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>13</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Liora, Tight-rope Walker</name>
+        <white_cost>2</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>3</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Liora enters, Dream 3 Events or Charms.
+        At the Start of your Turn, you may Flip an Event or Charm card from your Used Pile.</text>
+        <flavor_text>"Liora takes to heights like a duck to water."</flavor_text>
+        <picture>card_014.png</picture>
+        <logic>p=7;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>14</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Amelia, Blooming Radiance</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Amelia enters, the next Heroine you play costs 1 less Mana of any color. 
+        At the Start of your Turn, pay 1 pink Mana, otherwise shuffle Amelia into your Deck.</text>
+        <flavor_text>"With a single touch, beauty blossoms everywhere."</flavor_text>
+        <picture>card_015.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S+</rarity>
+        <card_number>15</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Seraphine, Weaver of Moments</name>
+        <white_cost>0</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>2</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>
+			When Seraphine enters, Weave an Event or Charm.
+			At the Start of your Turn, you may Tuck 1 card from your hand. (Tuck; Put it on the bottom of your Deck).
+			If you do, Weave an Event or Charm.
+		</text>
+        <flavor_text>"Every moment is a thread. I simply choose which ones to pull."</flavor_text>
+        <picture>card_016.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>16</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Anysa, Shadowborn Seer</name>
+        <white_cost>0</white_cost>
+        <black_cost>2</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Anysa enters, shuffle a random card from your opponent's hand into their Deck. 
+        Draw a card.</text>
+        <flavor_text>"Oh, did you need that?"</flavor_text>
+        <picture>card_017.png</picture>
+        <logic>p=3;d=4;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S+</rarity>
+        <card_number>17</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Clara, Gilded Princess</name>
+        <white_cost>5</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When Clara enters, Draw a card for each Heroine you control on the Field.</text>
+        <flavor_text>"The crown is heavy, but the rewards are boundless."</flavor_text>
+        <picture>card_018.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>18</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Karina, Thorn Digger</name>
+        <white_cost>0</white_cost>
+        <black_cost>3</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Karina enters, Dream 5.
+        At the Start of your Turn if your Used Pile contains more than 10 Items, Draw 2.</text>
+        <flavor_text>"For some reason, people dislike hugging me."</flavor_text>
+        <picture>card_019.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>19</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Elyse, Herald of Dawn</name>
+        <white_cost>3</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Elyse enters, search your Deck for a Heroine. Shuffle your Deck then put the chosen Heroine on Top.</text>
+        <flavor_text>"In the first light, there is hope for all."</flavor_text>
+        <picture>card_020.png</picture>
+        <logic>p=10;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S+</rarity>
+        <card_number>20</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Talia, Mystic Archivist</name>
+        <white_cost>2</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>At the End of your Turn, you may shuffle a non-Item card from your Used Pile into your Deck. If you do, Weave a Card.</text>
+        <flavor_text>"Every story ends, but its echoes remain in my archives."</flavor_text>
+        <picture>card_021.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>21</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Freya, Nature’s Pact</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>1</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>At the End of your Turn, Gather 3. 
+        (Gather; Look at the top X cards of your Deck. You may add an Item card from among them to your hand. Put the rest on the bottom of your Deck in the same order.)</text>
+        <flavor_text>"The wilds owe me nothing, and yet they give me everything."</flavor_text>
+        <picture>card_022.png</picture>
+        <logic>p=2;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>22</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Zara, Keeper of Depths</name>
+        <white_cost>0</white_cost>
+        <black_cost>3</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>At the Start of your Turn, your opponent discards a Non-Heroine card randomly.
+        At the End of your Turn, Draw 1 for every 7 cards you have in your Used Pile.</text>
+        <flavor_text>"In the darkest waters, truth lies waiting to be discovered."</flavor_text>
+        <picture>card_023.png</picture>
+        <logic>p=5;d=3;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>23</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Elara, Druidic Harmony</name>
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>3</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Elara enters, Gather 4.
+        (Look at the top four cards of your Deck, you may put an Item from among them into your hand. Put the rest on the bottom of your Deck in the same order).
+        If this enters in MAIN 2, Draw an additional 3 cards.</text>
+        <flavor_text>"Nature’s rhythm beats through my soul."</flavor_text>
+        <picture>card_024.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>24</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Celine, Lunar Enchantress</name>
+        <white_cost>0</white_cost>
+        <black_cost>3</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When Celine enters, search your deck for an Event or Charm and put it in your Hand. Shuffle your Deck.
+        At the Start of your Turn, Dream 4.</text>
+        <flavor_text>"Under the pale moonlight, illusions crumble."</flavor_text>
+        <picture>card_025.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>25</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Ulu, the Unbothered</name>
+        <white_cost>0</white_cost>
+        <black_cost>3</black_cost>
+        <pink_cost>2</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Ulu enters, Weave 3 Non-Item Cards to your Hand. Then randomly discard a card from your Hand.
+        At the Start of your Turn, you may choose to randomly insert a card from your Used Pile into your Deck.</text>
+        <flavor_text>"Ulu can often be found smoking her pipe in serenity."</flavor_text>
+        <picture>card_026.png</picture>
+        <logic>p=8;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>26</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Astrid, Verdant Recycler</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>1</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			At the End of your Turn, you may randomly insert exactly two Item cards from your Used Pile into your Deck. If you do, Draw a card.
+		</text>
+        <flavor_text>"The forest returns what is given, in time and in kind."</flavor_text>
+        <picture>card_027.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>27</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Fiora, Prismatic Elegance</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>3</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Fiora enters, Pluck 2 of 5. 
+        (Pluck picks cards randomly from your Deck for you to choose from "blindly").</text>
+        <flavor_text>"True beauty is found in a spectrum of possibilities."</flavor_text>
+        <picture>card_028.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>28</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Celestine, Jewel of Virtue</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>2</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When Celestine enters, search your Deck for an Action or Event Card and add it to your hand. 
+        Shuffle your Deck.</text>
+        <flavor_text>"Kindness flows freely from her heart."</flavor_text>
+        <picture>card_029.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S+</rarity>
+        <card_number>29</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Vanya, Nightshade Duelist</name>
+        <white_cost>0</white_cost>
+        <black_cost>5</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Vanya enters, Recall 4.
+        At the End of your Turn, Dream 1.</text>
+        <flavor_text>"The shadows are my allies."</flavor_text>
+        <picture>card_030.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>30</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Thalara, Trailbinder</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>4</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Every other turn, at the Start of your Turn, your opponent shuffles a random card from their hand into their Deck, then adds a Dreamed copy of Camping Gear to their Hand.</text>
+        <flavor_text>"Locals know the Northern parts of the Whisperwood are patrolled by a She-elf with pink hair."</flavor_text>
+        <picture>card_031.png</picture>
+        <logic>p=0;d=5;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>31</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Kivvy, Starblight</name>
+        <white_cost>0</white_cost>
+        <black_cost>2</black_cost>
+        <pink_cost>3</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Kivvy enters, a card chosen randomly, either an Event your opponent controls or a Card in their hand, is shuffled into their Deck.
+        At the End of your Turn, Draw 1 from the bottom of your Deck.</text>
+        <flavor_text>"Her spells will grant your greatest desire, but their cost is immense."</flavor_text>
+        <picture>card_032.png</picture>
+        <logic>p=4;d=4;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>32</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Orlaya, Royal Gardener</name>
+        <white_cost>3</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>4</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Orlaya enters, Flip an Item of your choice from your opponent’s Used Pile. Peak 3.
+        At the End of your Turn, you may choose to Flip the top card of your Used Pile.</text>
+        <flavor_text>"Nourishing all plants, big and small, is Orlaya's bound duty."</flavor_text>
+        <picture>card_033.png</picture>
+        <logic>p=3;d=4;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>33</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Eirwyn, Spirit Harvester</name>
+        <white_cost>2</white_cost>
+        <black_cost>2</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>3</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>At the End of your Turn, if you have 1 or more cards in Hand and your opponent has more cards in Hand than you, they Discard 1. If you have exactly 0 cards in Hand, Draw 2.</text>
+        <flavor_text>"Whispers have been told of Spirit-folk habituating near the Moonlit Archives."</flavor_text>
+        <picture>card_034.png</picture>
+        <logic>p=2;d=6;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>34</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Lixie, The Bitterbloom</name>
+        <white_cost>1</white_cost>
+        <black_cost>2</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When Lixie enters, your Opponent reveals a random card from their Hand. Choose to either: 
+        - Shuffle the chosen card into their Deck, or
+        - Shuffle another randomly chosen card from their hand into their Deck, or
+        - Weave 1 Non-Item.
+        </text>
+        <flavor_text>"Years ago she was sadly cursed to poison any who come into contact. She now lives happily in solitude."</flavor_text>
+        <picture>card_035.png</picture>
+        <logic>p=4;d=4;</logic>
+        <card_type>HEROINE</card_type>
+        <rarity>S</rarity>
+        <card_number>35</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <!--- Items -->
+    <card>
+        <name>Flowers</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Pink Mana. (Items go immediately to the Used Pile.)</text>
+        <flavor_text>"A delicate bouquet that speaks louder than words."</flavor_text>
+        <picture>card_036.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>C</rarity>
+        <card_number>36</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Skull Ring</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Black Mana. (Items go immediately to the Used Pile.)</text>
+        <flavor_text>"A symbol of darkness and defiance, cherished by daring souls."</flavor_text>
+        <picture>card_037.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>C</rarity>
+        <card_number>37</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Textbook</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Blue Mana. (Items go immediately to the Used Pile.)</text>
+        <flavor_text>"Knowledge is the most powerful weapon—if you know how to wield it."</flavor_text>
+        <picture>card_038.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>C</rarity>
+        <card_number>38</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Camping Gear</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Green Mana. (Items go immediately to the Used Pile.)</text>
+        <flavor_text>"Essentials for exploring the great outdoors—or surviving the untamed wilds."</flavor_text>
+        <picture>card_039.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>C</rarity>
+        <card_number>39</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Coffee Mug</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) White Mana. (Items go immediately to the Used Pile.)</text>
+        <flavor_text>"A warm cup of motivation to fuel the day ahead."</flavor_text>
+        <picture>card_040.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>C</rarity>
+        <card_number>40</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Verdant Fetish</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Green or Black Mana.</text>
+        <flavor_text>"A talisman forged from ancient wood and bone, pulsating with primal energy."</flavor_text>
+        <picture>card_041.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>B</rarity>
+        <card_number>41</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Velvet Brew</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Pink or White Mana.</text>
+        <flavor_text>"A steaming cup of sweetness, perfect for warming hearts and minds."</flavor_text>
+        <picture>card_042.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>B</rarity>
+        <card_number>42</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Nautical Frond</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Blue or Green Mana.</text>
+        <flavor_text>"Plucked from ocean-swept shores, brimming with both wisdom and vitality."</flavor_text>
+        <picture>card_043.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>B</rarity>
+        <card_number>43</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Rose-Tinted Lenses</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Pink or Blue Mana.</text>
+        <flavor_text>"See the world through hues of whimsy and brilliance."</flavor_text>
+        <picture>card_044.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>B</rarity>
+        <card_number>44</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Ebon Sash</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Black or Pink Mana.</text>
+        <flavor_text>"A ribbon of midnight silk, tied to secrets and allure."</flavor_text>
+        <picture>card_045.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>B</rarity>
+        <card_number>45</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Twilight Brooch</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) White or Black Mana.</text>
+        <flavor_text>"A glimmering token of balance between light and shadow."</flavor_text>
+        <picture>card_046.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>B</rarity>
+        <card_number>46</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Ivory Study Desk</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) White or Blue Mana.</text>
+        <flavor_text>"Wisdom has been etched onto the surface over thousands of years."</flavor_text>
+        <picture>card_047.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>B</rarity>
+        <card_number>47</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Floral Necklace</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Green or Pink Mana.</text>
+        <flavor_text>"Its delicate petals conceal an untamed spirit."</flavor_text>
+        <picture>card_048.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>B</rarity>
+        <card_number>48</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Shadow Lens</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Blue or Black Mana.</text>
+        <flavor_text>"Peer into the void and uncover the mysteries within."</flavor_text>
+        <picture>card_049.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>B</rarity>
+        <card_number>49</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Leaf-made Circlet</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) White or Green Mana.</text>
+        <flavor_text>"Adorned with emerald leaves, it connects the wearer to the earth's heartbeat."</flavor_text>
+        <picture>card_050.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>B</rarity>
+        <card_number>50</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Crimson Trinket</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Pink Mana Capacity.
+        Illuminate 2.</text>
+        <flavor_text>"An exquisite bauble that radiates charm and allure."</flavor_text>
+        <picture>card_051.png</picture>
+        <logic>p=2;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>A</rarity>
+        <card_number>51</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Mark of Darkness</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Black Mana Capacity.
+        Illuminate 2.</text>
+        <flavor_text>"A permanent pledge to shadowed power."</flavor_text>
+        <picture>card_052.png</picture>
+        <logic>p=2;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>A</rarity>
+        <card_number>52</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Arcane Calculator</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Blue Mana Capacity.
+        Illuminate 2.</text>
+        <flavor_text>"It doesn't just solve problems; it reveals hidden truths."</flavor_text>
+        <picture>card_053.png</picture>
+        <logic>p=2;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>A</rarity>
+        <card_number>53</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Forest Saddle</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Green Mana Capacity.
+        Illuminate 2.</text>
+        <flavor_text>"Crafted for journeys through the heart of nature's wonders."</flavor_text>
+        <picture>card_054.png</picture>
+        <logic>p=2;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>A</rarity>
+        <card_number>54</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Celestial Slippers</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) White Mana Capacity.
+        Illuminate 2.</text>
+        <flavor_text>"Elegant footwear that whispers of divine grace with each step."</flavor_text>
+        <picture>card_055.png</picture>
+        <logic>p=2;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>A</rarity>
+        <card_number>55</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Primal Totem</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Black, Green, or White Mana Capacity. Peak 1.
+        </text>
+        <flavor_text>"Hewn from ancient roots and bone, it hums with wild and shadowed energy."</flavor_text>
+        <picture>card_056.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>A</rarity>
+        <card_number>56</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Gleaming Violet Brew</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Black, Pink, or White Mana Capacity. Peak 1.</text>
+        <flavor_text>"A luxurious blend of sweetness and warmth, brewed to perfection."</flavor_text>
+        <picture>card_057.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>A</rarity>
+        <card_number>57</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Radiant Tideleaf</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Black, Blue, or Green Mana Capacity. Peak 1.</text>
+        <flavor_text>"A rare leaf imbued with the essence of the sea and the forest."</flavor_text>
+        <picture>card_058.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>A</rarity>
+        <card_number>58</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Roselight Ring</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Blue, Pink, or White Mana Capacity. Peak 1.</text>
+        <flavor_text>"See the world through hues of twilight and dream-like brilliance."</flavor_text>
+        <picture>card_059.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>A</rarity>
+        <card_number>59</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Midnight Veil</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Black, Green, or Pink Mana Capacity. Peak 1.</text>
+        <flavor_text>"A silken ribbon of shadows and elegance, whispered to hold forbidden secrets."</flavor_text>
+        <picture>card_060.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>A</rarity>
+        <card_number>60</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Twilight Pendant</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Black, Blue, or White Mana Capacity. Peak 1.</text>
+        <flavor_text>"A celestial relic that balances light and shadow in perfect harmony."</flavor_text>
+        <picture>card_061.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>A</rarity>
+        <card_number>61</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Skywhisper Quill</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Blue, Green, or White Mana Capacity. Peak 1.</text>
+        <flavor_text>"A quill that captures the brilliance of light and the wisdom of the sky."</flavor_text>
+        <picture>card_062.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>A</rarity>
+        <card_number>62</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Meadow Bloom Bouquet</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Blue, Green, or Pink Mana Capacity. Peak 1.</text>
+        <flavor_text>"A bountiful bouquet imbued with the nurturing energy of spring."</flavor_text>
+        <picture>card_063.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>A</rarity>
+        <card_number>63</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Obsidian Prism</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Black, Blue, or Pink Mana Capacity. Peak 1.</text>
+        <flavor_text>"A shard of midnight, refracting deep mysteries and profound power."</flavor_text>
+        <picture>card_064.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>A</rarity>
+        <card_number>64</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Ezra's Emerald</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When you play this, Gain one (1) Green, Pink, or White Mana Capacity. Peak 1.</text>
+        <flavor_text>"See how it pulses with life and purity?"</flavor_text>
+        <picture>card_065.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ITEM</card_type>
+        <rarity>A</rarity>
+        <card_number>65</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <!--- Actions -->
+    <card>
+        <name>Gentle Revisions</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Draw a card, Tuck 1. (Tuck; Put X cards, in this case from your Hand, to the bottom of your Deck).</text>
+        <flavor_text>"A graceful tweak can change everything."</flavor_text>
+        <picture>card_066.png</picture>
+        <logic>p=2;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>C</rarity>
+        <card_number>66</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Perfect Placement</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>3</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Flip 1 Card from your Hand, then Draw 2 from the bottom of your Deck.</text>
+        <flavor_text>"An artist knows when to hold on and when to let go."</flavor_text>
+        <picture>card_067.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>B</rarity>
+        <card_number>67</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Whimsical Organizing</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>2</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text> Twirl 2 (Re-order the bottom 2 cards of your Deck.). Pluck 1 of 3.
+        (Pluck picks cards randomly from your Deck for you to pick from "blindly").</text>
+        <flavor_text>"Every piece falls into place in time."</flavor_text>
+        <picture>card_068.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>B</rarity>
+        <card_number>68</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Haunted Shrine Visit</name>
+        <white_cost>0</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Draw 2, then Discard 1 card randomly.</text>
+        <flavor_text>"What is forgotten can always return."</flavor_text>
+        <picture>card_069.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>C</rarity>
+        <card_number>69</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Nightmare's Imprint</name>
+        <white_cost>0</white_cost>
+        <black_cost>4</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Choose to either:
+        - Randomly insert up to one card from your Used Pile to your Deck, or 
+        - Recall 5. (Recall; Return an Event with cost X or less to the Field from your Used Pile.)</text>
+        <flavor_text>"Her shadows whispered secrets of the past."</flavor_text>
+        <picture>card_070.png</picture>
+        <logic>p=7;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>A</rarity>
+        <card_number>70</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Cycle of Decay</name>
+        <white_cost>0</white_cost>
+        <black_cost>2</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Dream 2, then Tuck one card randomly from your USED pile.
+        (Dream creates a copy of X random cards from either your Deck or your opponent’s and puts it in your Used Pile.)</text>
+        <flavor_text>"Some things refuse to rest."</flavor_text>
+        <picture>card_071.png</picture>
+        <logic>p=2;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>B</rarity>
+        <card_number>71</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Glimpse of Destiny</name>
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Draw a card, Peak 1. (Look at the top card of your Deck, you may choose to put it on the bottom of your Deck).</text>
+        <flavor_text>"The future is but a reflection of the present."</flavor_text>
+        <picture>card_072.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>C</rarity>
+        <card_number>72</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Divine Vision</name>
+        <white_cost>3</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Peak 3. Draw 2 cards.
+        (Peak; Look at the top X cards of your Deck, you may put them to the bottom.)</text>
+        <flavor_text>"Clarity comes to those who seek it."</flavor_text>
+        <picture>card_073.png</picture>
+        <logic>p=8;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>A</rarity>
+        <card_number>73</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Forethought</name>
+        <white_cost>2</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Weave an Event to the Top of your Deck. 
+        You may Tuck up to 1 Card from your USED pile.</text>
+        <flavor_text>"Preparation is power."</flavor_text>
+        <picture>card_074.png</picture>
+        <logic>p=2;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>B</rarity>
+        <card_number>74</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Ripple in Time</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>1</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Draw a card, then shuffle 1 card from your Hand into your Deck.</text>
+        <flavor_text>"All paths flow like water."</flavor_text>
+        <picture>card_075.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>C</rarity>
+        <card_number>75</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Tidal Rethink</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>3</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Draw 3, Discard 2, Weave an Action.</text>
+        <flavor_text>"Every tide washes away doubt."</flavor_text>
+        <picture>card_076.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>A</rarity>
+        <card_number>76</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Mental Cascade</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Pluck 1 of 2. Pluck 1 of 3. Discard a card.</text>
+        <flavor_text>"Sometimes, a small ripple becomes a wave."</flavor_text>
+        <picture>card_077.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>B</rarity>
+        <card_number>77</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Forage the Wilds</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Gather 3. (Gather; Look at the top X cards of your Deck. You may add an Item card from among them to your hand. Put the rest on the bottom of your Deck in any order.)</text>
+        <flavor_text>"The earth always provides."</flavor_text>
+        <picture>card_078.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>C</rarity>
+        <card_number>78</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Harvest into Goods</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>3</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Gather 4, then Weave a Card.
+        (Weaving randomly selects a card from your deck and puts it in your hand.)</text>
+        <flavor_text>"Amid the leaves lies wisdom untold."</flavor_text>
+        <picture>card_079.png</picture>
+        <logic>p=7;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>B</rarity>
+        <card_number>79</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Natural Instincts</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Weave an Item. 
+        If there are no Items left in your Deck, Draw 2.</text>
+        <flavor_text>"To find what you seek, follow the whispers of the wind."</flavor_text>
+        <picture>card_080.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>B</rarity>
+        <card_number>80</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Elegant Misdirection</name>
+        <white_cost>3</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>2</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Your Opponent reveals their hand. You choose a card. They Flip that card. (Flip; Put it on the top of their Deck).</text>
+        <flavor_text>"I saw them - they went that way."</flavor_text>
+        <picture>card_081.png</picture>
+        <logic>p=0;d=6;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>A</rarity>
+        <card_number>81</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Sinister Allure</name>
+        <white_cost>0</white_cost>
+        <black_cost>2</black_cost>
+        <pink_cost>2</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Shuffle 1 non-Heroine card chosen randomly from opponent’s hand into their Deck.</text>
+        <flavor_text>"You never know when fate will smile—or bite."</flavor_text>
+        <picture>card_082.png</picture>
+        <logic>p=0;d=5;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>A</rarity>
+        <card_number>82</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Harvested Plans</name>
+        <white_cost>3</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Gain 1 Mana of any color. Weave an Item or Heroine.</text>
+        <flavor_text>"Everyone looks forward to a bountiful harvest."</flavor_text>
+        <picture>card_083.png</picture>
+        <logic>p=1;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>A</rarity>
+        <card_number>83</card_number>s
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Results of Desire</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>3</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>3</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Shuffle 2 cards chosen randomly from opponent’s hand into their Deck. They Draw a card.</text>
+        <flavor_text>"You're already out of gifts for me?"</flavor_text>
+        <picture>card_084.png</picture>
+        <logic>p=0;d=7;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>A</rarity>
+        <card_number>84</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Rootbound Shadows</name>
+        <white_cost>0</white_cost>
+        <black_cost>3</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Gather 3, then Discard 1. 
+        Recall 6. (Recall; Return an Event with cost X of less from your Used Pile to the Field).</text>
+        <flavor_text>"Nature takes what cannot be spared."</flavor_text>
+        <picture>card_085.png</picture>
+        <logic>p=7;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>A</rarity>
+        <card_number>85</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Judgment of the Mind</name>
+        <white_cost>3</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>3</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Look at your opponent’s hand. You may choose up to 1 non-Heroine card. The opponent shuffles the chosen card into their Deck.
+        If you don't choose a card, Draw 2.</text>
+        <flavor_text>"The mind may wander, but it cannot hide."</flavor_text>
+        <picture>card_086.png</picture>
+        <logic>p=4;d=4;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>A</rarity>
+        <card_number>86</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Nature’s Flow</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>3</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Draw 2. Shuffle your opponent’s Used Pile into their Deck
+        (Even if there are no cards in the USED pile, the Deck is shuffled).</text>
+        <flavor_text>"What grows, regrows. What fades, remains."</flavor_text>
+        <picture>card_087.png</picture>
+        <logic>p=4;d=3;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>A</rarity>
+        <card_number>87</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Suppressed Insights</name>
+        <white_cost>0</white_cost>
+        <black_cost>2</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Look at your opponent's hand, then your opponent shuffles a card of their choice from their hand into their Deck.
+        Weave a Non-Heroine card.</text>
+        <flavor_text>"Lost forever in the void of Ve'resh."</flavor_text>
+        <picture>card_088.png</picture>
+        <logic>p=4;d=2;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>A</rarity>
+        <card_number>88</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Petal Bloom Ceremony</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>2</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Reveal the Bottom Card of your Deck. If it is an Event or Heroine, you may put it on the Field.
+        If you do not reveal an Event or Heroine, or do not put it on the Field, you may choose to Draw the revealed card.
+        </text>
+        <flavor_text>"Beautiful Sakura outline the Grand Courtyard."</flavor_text>
+        <picture>card_089.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>A</rarity>
+        <card_number>89</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Twilight Reversal</name>
+        <white_cost>3</white_cost>
+        <black_cost>4</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Weave an Event. 
+        Repeat this for each Heroine you control with a Black Mana symbol.</text>
+        <flavor_text>"Neither light nor shadow can hold what must fade."</flavor_text>
+        <picture>card_090.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>A</rarity>
+        <card_number>90</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Ruin the Moment</name>
+        <white_cost>2</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Remove an Event from the Field and send it to the Used Pile.</text>
+        <flavor_text>"I'm busy - did you need something?"</flavor_text>
+        <picture>card_091.png</picture>
+        <logic>p=0;d=5;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>B</rarity>
+        <card_number>91</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Forest Escapade</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>1</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Remove an Event from the Field and send it to the Used Pile.
+        It's owner Weaves an Item.</text>
+        <flavor_text>"How about a nice stroll?"</flavor_text>
+        <picture>card_092.png</picture>
+        <logic>p=1;d=4;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>B</rarity>
+        <card_number>92</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Shadow Usurpation</name>
+        <white_cost>3</white_cost>
+        <black_cost>4</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>2</girl_cost>
+        <text>Gain control of an Event on the Field.
+        It enters as though you cast it from your Hand, and now belongs to your Deck.</text>
+        <flavor_text>"Whispers in the dark shift the course of fate."</flavor_text>
+        <picture>card_093.png</picture>
+        <logic>p=0;d=8;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>A</rarity>
+        <card_number>93</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Enduring Harmony</name>
+        <white_cost>2</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>The next time a triggered effect occurs at the Start or End of your Turn, it triggers twice.</text>
+        <flavor_text>"What’s begun is meant to endure."</flavor_text>
+        <picture>card_094.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>A</rarity>
+        <card_number>94</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Playful Interruption</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>3</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>1</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>Flip up to one Event on the Field. (Flip; Put it on top of it's owners Deck).</text>
+        <flavor_text>"Sometimes, a pause is all it takes to win the game."</flavor_text>
+        <picture>card_095.png</picture>
+        <logic>p=0;d=5;</logic>
+        <card_type>ACTION</card_type>
+        <rarity>B</rarity>
+        <card_number>95</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <!--- Events -->
+    <card>
+        <name>Keep the Order</name>
+        <white_cost>2</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this enters, Silence up to one target Heroine or Event until the Start of your next Turn.
+        At the Start of your Turn, Peak 1.</text>
+        <flavor_text>"Stay in line, everyone."</flavor_text>
+        <picture>card_096.png</picture>
+        <logic>p=2;d=3;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>B</rarity>
+        <card_number>96</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Fleet-Footed Messenger</name>
+        <white_cost>3</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When this enters, Silence up to one other Event on the Field. 
+        At the End of your Turn, Draw a card.</text>
+        <flavor_text>"A message delivered in haste can change the fate of kingdoms."</flavor_text>
+        <picture>card_097.png</picture>
+        <logic>p=3;d=5;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>B</rarity>
+        <card_number>97</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Council Mandate</name>
+        <white_cost>4</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>At the End of your Turn, Peak 2. 
+        At the Start of your Turn, Draw a card.</text>
+        <flavor_text>"Decisions made in these halls echo across the realm."</flavor_text>
+        <picture>card_098.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>A</rarity>
+        <card_number>98</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Succumb to Temptation</name>
+        <white_cost>0</white_cost>
+        <black_cost>2</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this enters, both players randomly Discard 1 non-Heroine card from their Hand. (If they only have Heroines left, no Discard occurs).</text>
+        <flavor_text>"Her words offer power, her gaze promises ruin."</flavor_text>
+        <picture>card_099.png</picture>
+        <logic>p=0;d=5;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>B</rarity>
+        <card_number>99</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Shadow's Claim</name>
+        <white_cost>0</white_cost>
+        <black_cost>3</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When this enters, you may send one of your other Events to the Used Pile. If you do, Draw 2.
+        At the End of your Turn, Dream 2. (Create a dream copy of 2 cards chosen randomly from either players' Decks and add them to your Used Pile.)
+        </text>
+        <flavor_text>"Every shadow hides a secret waiting to be claimed."</flavor_text>
+        <picture>card_100.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>B</rarity>
+        <card_number>100</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Playful Taunt</name>
+        <white_cost>0</white_cost>
+        <black_cost>4</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text> When this enters in Main 1 or Main 2, choose to either:
+        - Return an Action from your Used Pile to your Hand, or 
+        - Recall 3.
+        </text>
+        <flavor_text>"Her motto is 'Whats Yours is Mine'."</flavor_text>
+        <picture>card_101.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>A</rarity>
+        <card_number>101</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Whim of the Crown</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>2</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this enters, Draw 1 from the Bottom of your Deck.
+        At the Start of your Turn, Illuminate 2.</text>
+        <flavor_text>"Her wishes become laws, her whims history."</flavor_text>
+        <picture>card_102.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>B</rarity>
+        <card_number>102</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Shopping Spree</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>3</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>At the Start of your Turn, Twirl 4. (Re-order the bottom 4 cards of your Deck.)
+        At the End of your Turn, Draw 1 from the Bottom.</text>
+        <flavor_text>"Who needs savings anyway?"</flavor_text>
+        <picture>card_103.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>B</rarity>
+        <card_number>103</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Court of Sparkles</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>4</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>At the Start of your Turn, Peak 1. 
+        At the End of your Turn, Draw a card for each Event on your Field, then Tuck 1.</text>
+        <flavor_text>"Her radiance draws all eyes, her schemes direct their gazes."</flavor_text>
+        <picture>card_104.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>A</rarity>
+        <card_number>104</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Scrollkeeper’s Puzzle</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this enters, Draw a card then Discard 1. 
+        At the End of your Turn, return an Event you control on the Field back to your Hand.</text>
+        <flavor_text>"Answers lie within the puzzle, if only you have the patience to find them."</flavor_text>
+        <picture>card_105.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>B</rarity>
+        <card_number>105</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Arcane Lectures</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>3</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When this enters, look at your opponent’s hand. 
+        At the Start of your Turn, Draw 2, then shuffle 1 card from your hand into your Deck.</text>
+        <flavor_text>"Enlightenment is a gift, and her lessons are priceless."</flavor_text>
+        <picture>card_106.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>B</rarity>
+        <card_number>106</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Masterful Debate</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>4</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>
+        When this enters, choose to either: 
+        - Pluck 1 of 4, or 
+        - Silence up to one Heroine or Event until this leaves the Field.
+        At the End of your Turn, you may randomly insert up to 1 card from either player’s Used Pile into their Deck.
+        </text>
+        <flavor_text>"Now is not the time for chit-chat, prove your point."</flavor_text>
+        <picture>card_107.png</picture>
+        <logic>p=6;d=2;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>A</rarity>
+        <card_number>107</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Dewlight Gathering</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this enters, Weave a Charm to the Top of your Deck.
+        At the Start of your Turn, Peak 1.
+        </text>
+        <flavor_text>"Each droplet reflects the dawn of possibility."</flavor_text>
+        <picture>card_108.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>B</rarity>
+        <card_number>108</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Forest’s Gift</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>3</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When this enters, Gain 1 Mana of any Color. 
+        At the End of your Turn, you may choose to Discard a card, if you do, Weave an Item.</text>
+        <flavor_text>"With each gift she offers, the forest binds you closer to its heart."</flavor_text>
+        <picture>card_109.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>B</rarity>
+        <card_number>109</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Runes of Renewal</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>4</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When this enters, Draw 3 then Discard 2. 
+        At the End of your Turn, you may return up to 1 Item from your Used Pile to Hand.</text>
+        <flavor_text>"Among the ancient runes lies a secret to eternal growth."</flavor_text>
+        <picture>card_110.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>A</rarity>
+        <card_number>110</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Royal Decree</name>
+        <white_cost>2</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>4</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When this enters, Silence up to one Heroine until this card leaves the Field. 
+        At the Start of your Turn, Weave an Action.</text>
+        <flavor_text>"In her presence, even the mightiest warriors bow."</flavor_text>
+        <picture>card_111.png</picture>
+        <logic>p=5;d=4;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>B</rarity>
+        <card_number>111</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Meeting with an Arcane Secretary</name>
+        <white_cost>2</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this enters, Illuminate 4. (Look at the top 4 cards of your Deck; you may reorder them).
+        At the End of your Turn, Silence up to one Event on the Field until your next Turn.</text>
+        <flavor_text>"The quill dances in her hands, etching power into every page."</flavor_text>
+        <picture>card_112.png</picture>
+        <logic>p=3;d=6;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>B</rarity>
+        <card_number>112</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Sacred Forest Pact</name>
+        <white_cost>3</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When this enters, Weave a Non-Heroine card. If you control another Event called Sacred Forest Pact, Weave 2 Non-Item cards instead.
+        At the Start of your Turn, choose to either: 
+        - Flip a Card from your Hand, or 
+        - Return this Event to your Hand.</text>
+        <flavor_text>"In the heart of the forest, mortal and immortal find harmony."</flavor_text>
+        <picture>card_113.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>A</rarity>
+        <card_number>113</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Forbidden Liaison</name>
+        <white_cost>3</white_cost>
+        <black_cost>3</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When this enters, Draw 3. If you control at least two Heroines, one White and one Black, Weave 3 Non-Item cards instead.
+        At the Start of your Turn, Illuminate 3.</text>
+        <flavor_text>"Bound by desire, torn by duty."</flavor_text>
+        <picture>card_114.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>A</rarity>
+        <card_number>114</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Witty Banter</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>2</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When this enters, look at a random card from your Deck. 
+        If it's a Heroine or Charm, you may play it without paying it's Mana Cost.
+        If it's an Item or Action, you may put it in your Hand.
+        If it's an Event, you may put it in your Used Pile.
+        At the End of your Turn, Pluck 1 of 3.</text>
+        <flavor_text>"Her smile enchants, her intellect disarms."</flavor_text>
+        <picture>card_115.png</picture>
+        <logic>p=7;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>B</rarity>
+        <card_number>115</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Charming Picnic</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>2</pink_cost>
+        <green_cost>3</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When this enters, gain 2 Pink Mana. 
+        At the Start of your Turn, Weave a Non-Action Card.</text>
+        <flavor_text>"The soft sunlight, a gentle breeze, and secrets shared between friends."</flavor_text>
+        <picture>card_116.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>B</rarity>
+        <card_number>116</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Seductive Invitation</name>
+        <white_cost>0</white_cost>
+        <black_cost>3</black_cost>
+        <pink_cost>2</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When this enters, your opponent Tucks 1 card from their Hand randomly. (Tuck; Places it on the bottom of their Deck). 
+        At the End of your Turn, choose to either Draw 1 or Dream 3.</text>
+        <flavor_text>"Every word promises splendor; every glance conceals deception."</flavor_text>
+        <picture>card_117.png</picture>
+        <logic>p=4;d=5;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>B</rarity>
+        <card_number>117</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Magical Grove</name>
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>1</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>At the End of your Turn, choose to either:
+        - Gather 3, or 
+        - Look at the top 3 cards of your Deck, put an Action from among them into your Hand. Put the rest to the bottom. or
+        - Illuminate 3</text>
+        <flavor_text>"Within the grove’s embrace, the arcane and the natural become one."</flavor_text>
+        <picture>card_118.png</picture>
+        <logic>p=8;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>S</rarity>
+        <card_number>118</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Nightshade Research</name>
+        <white_cost>0</white_cost>
+        <black_cost>3</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>3</blue_cost>
+        <girl_cost>1</girl_cost>
+        <text>When this enters, Tuck a card of your choice from your opponent’s Used Pile. 
+        At the Start of your Turn, choose to either: 
+        - Illuminate 4 or 
+        - Dream 4</text>
+        <flavor_text>"Vanya's knowledge of poisons is as vast as the starry skies." - Preesh</flavor_text>
+        <picture>card_119.png</picture>
+        <logic>p=4;d=4;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>A</rarity>
+        <card_number>119</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Twilight Hunt</name>
+        <white_cost>0</white_cost>
+        <black_cost>2</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this enters Discard 1, then Draw 3. 
+        At the End of your Turn, choose to either:
+        - Dream 2 or 
+        - Return an Item of your choice from your Used Pile to your Hand.</text>
+        <flavor_text>"Under the moon’s gaze, they find their prey."</flavor_text>
+        <picture>card_120.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>A</rarity>
+        <card_number>120</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Courtly Diplomacy</name>
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this enters, Illuminate 5, then Draw a card, then Shuffle your Deck afterwards.
+        At the Start of your Turn, Pluck 1 of 4.</text>
+        <flavor_text>"Charm, wit, and a touch of magic ensure peace—for now."</flavor_text>
+        <picture>card_121.png</picture>
+        <logic>p=8;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>S</rarity>
+        <card_number>121</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Moon Witch Gathering</name>
+        <white_cost>1</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>At the end of your turn, you may send up to one Charm on your field to the Used Pile.
+        If you do, Gain one (1) Mana of any color.</text>
+        <flavor_text>"One Charm, Two Charm, Three Charm..."</flavor_text>
+        <picture>card_122.png</picture>
+        <logic>p=7;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>S</rarity>
+        <card_number>122</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Royal Expedition</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>1</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this enters, Weave an Item. 
+        At the Start of your Turn, you may choose to Gain 1 Pink, Green or Blue Mana temporarily. If you do, Flip a Card chosen randomly from your Hand.</text>
+        <flavor_text>"In order to be on time, the horses had to endure a days journey without rest."</flavor_text>
+        <picture>card_123.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>S</rarity>
+        <card_number>123</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Lesser Known Alchemy</name>
+        <white_cost>0</white_cost>
+        <black_cost>2</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>2</green_cost>
+        <blue_cost>1</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this enters, you may send this and another Event you control on the Field to the USED Pile. If you do, Search your Deck for a Heroine and Place it 4th from the Top.
+        At the Start of your Turn, you may send this to the Used Pile. If you do, Illuminate 4.</text>
+        <flavor_text>"Many a potion are brewed in cozy corners like this."</flavor_text>
+        <picture>card_124.png</picture>
+        <logic>p=8;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>S</rarity>
+        <card_number>124</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Earning a Nickname</name>
+        <white_cost>2</white_cost>
+        <black_cost>3</black_cost>
+        <pink_cost>2</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>When this enters, return a Heroine you control on the Field to your Hand. If you do, Draw 2.
+        At the Start of your Turn, you may return a Heroine you control on the Field to your Hand. If you do, Draw 2 from the bottom.</text>
+        <flavor_text>"It's no wonder everyone calls her Ardent."</flavor_text>
+        <picture>card_125.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>EVENT</card_type>
+        <rarity>S</rarity>
+        <card_number>125</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Gilded Thyme Leaf</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When this enters, Gather X, where X is twice the number of Charms you control.
+			Activate: Add 1 Mana of any color to your Mana Pool for this Turn.
+		</text>
+        <flavor_text>"Even a single leaf can change the course of a harvest."</flavor_text>
+        <picture>card_126.png</picture>
+        <logic>p=5;d=0;</logic>
+        <card_type>CHARM</card_type>
+        <rarity>A</rarity>
+        <card_number>126</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Blackstone Piece</name>
+        <white_cost>0</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When this enters, Dream X, where X is twice the number of Charms you control.
+			Activate: Add 1 Mana of any color to your Mana Pool for this Turn.
+		</text>
+        <flavor_text>"A quiet promise of darkness to come."</flavor_text>
+        <picture>card_127.png</picture>
+        <logic>p=2;d=3;</logic>
+        <card_type>CHARM</card_type>
+        <rarity>A</rarity>
+        <card_number>127</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Scarf of Protection</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When this enters, Gather 3.
+			Activate: Return an Item from your Used Pile to your Hand.
+		</text>
+        <flavor_text>"The elven scarves are only given to very few lucky adventurers."</flavor_text>
+        <picture>card_128.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>CHARM</card_type>
+        <rarity>A</rarity>
+        <card_number>128</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Mosswhisper Token</name>
+        <white_cost>0</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When this enters, you may return an Item from your Used Pile to the top of your Deck.
+			Activate: Dream 2.
+		</text>
+        <flavor_text>"The forest never forgets a favor."</flavor_text>
+        <picture>card_129.png</picture>
+        <logic>p=2;d=0;</logic>
+        <card_type>CHARM</card_type>
+        <rarity>C</rarity>
+        <card_number>129</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Rainbow Feather</name>
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When this enters, look at the top 4 cards of your Deck. You may reveal an Event from among them and put it into your hand. The rest stay on top.
+			Activate: Peak 3.
+		</text>
+        <flavor_text>"Oh now thats High Fashion." - Morgana</flavor_text>
+        <picture>card_130.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>CHARM</card_type>
+        <rarity>B</rarity>
+        <card_number>130</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Glowing Cloverbud Branch</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>1</green_cost>
+        <blue_cost>1</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When this enters, Draw a card.
+			Activate: Tuck the Top Card of your Opponent's Deck.
+		</text>
+        <flavor_text>"Given to novice elven mages upon iniation."</flavor_text>
+        <picture>card_131.png</picture>
+        <logic>p=2;d=4;</logic>
+        <card_type>CHARM</card_type>
+        <rarity>B</rarity>
+        <card_number>131</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Brilliant Moonpetal Bud</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When this enters, Tuck 1, then Draw a Card.
+			Activate: Add 1 Pink, Green or White Mana to your Mana Pool for this Turn.
+		</text>
+        <flavor_text>"Set aside one wish to make room for another."</flavor_text>
+        <picture>card_132.png</picture>
+        <logic>p=3;d=0;</logic>
+        <card_type>CHARM</card_type>
+        <rarity>C</rarity>
+        <card_number>132</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Silver Sword Bauble</name>
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When this enters, Peak X, where X is twice the number of Charms you control.
+			Activate: Add 1 White Mana to your Mana Pool for this Turn.
+		</text>
+        <flavor_text>"When the Sun catches the blade, it's best to avert your eyes."</flavor_text>
+        <picture>card_133.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>CHARM</card_type>
+        <rarity>S</rarity>
+        <card_number>133</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Roseprism Trinket</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>2</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When this enters, Pluck 1 of 3.
+			Activate: Tuck up to one Event or Charm Card from your Used Pile.
+		</text>
+        <flavor_text>"Beaming light through Roseprism one of the earlier experiments in learning Alchemy."</flavor_text>
+        <picture>card_134.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>CHARM</card_type>
+        <rarity>B</rarity>
+        <card_number>134</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Ribbon of Echoes</name>
+        <white_cost>1</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>0</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When this enters, look at the bottom 2 cards of your Deck. Put a Heroine or Event from among them into your hand.
+			Activate: Add 1 White, Pink, or Blue Mana to your Mana Pool for this Turn.
+		</text>
+        <flavor_text>"Oh I saw this in the Shop window the other day!" - Celestine</flavor_text>
+        <picture>card_135.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>CHARM</card_type>
+        <rarity>A</rarity>
+        <card_number>135</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Blushpetal Relic</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>1</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>1</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When this enters, Draw a card.
+			Activate: Illuminate 4. You can choose to Shuffle your Deck.
+		</text>
+        <flavor_text>"A secret pressed by Druids before the World Tree was cut down."</flavor_text>
+        <picture>card_136.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>CHARM</card_type>
+        <rarity>A</rarity>
+        <card_number>136</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Crystal Dew Bunch</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>1</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When this enters, Illuminate X, where X is twice the number of Charms you control.
+			Activate: Add 1 Blue, Black, or White Mana to your Mana Pool for this Turn.
+		</text>
+        <flavor_text>"Amplifying science magic is literally my specialty." - Preesh</flavor_text>
+        <picture>card_137.png</picture>
+        <logic>p=4;d=0;</logic>
+        <card_type>CHARM</card_type>
+        <rarity>B</rarity>
+        <card_number>137</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Sack of Tideglass</name>
+        <white_cost>0</white_cost>
+        <black_cost>1</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>1</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When this enters, Look at the Opponent's Hand.
+			Activate: Draw a card.
+		</text>
+        <flavor_text>"The glass given by the Sea is said to help peek into the future by sages."</flavor_text>
+        <picture>card_138.png</picture>
+        <logic>p=2;d=1;</logic>
+        <card_type>CHARM</card_type>
+        <rarity>C</rarity>
+        <card_number>138</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Frostwhorl Shard</name>
+        <white_cost>0</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When this enters, Weave an Action.
+			Activate: You may pay 2 Blue Mana to Weave an Action.
+		</text>
+        <flavor_text>"With a twist of frost, the tales continue."</flavor_text>
+        <picture>card_139.png</picture>
+        <logic>p=6;d=0;</logic>
+        <card_type>CHARM</card_type>
+        <rarity>B</rarity>
+        <card_number>139</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    <card>
+        <name>Echoquartz Bloom</name>
+        <white_cost>2</white_cost>
+        <black_cost>0</black_cost>
+        <pink_cost>0</pink_cost>
+        <green_cost>0</green_cost>
+        <blue_cost>2</blue_cost>
+        <girl_cost>0</girl_cost>
+        <text>
+			When this enters, the next time a triggered effect occurs at the Start or End of your Turn, it triggers twice.
+			Activate: Choose to Shuffle either your Deck or your Opponent's Deck.
+		</text>
+        <flavor_text>"Some moments are too beautiful to happen only once."</flavor_text>
+        <picture>card_140.png</picture>
+        <logic>p=4;d=2;</logic>
+        <card_type>CHARM</card_type>
+        <rarity>S</rarity>
+        <card_number>140</card_number>
+        <set_identifier>SET1</set_identifier>
+        <is_revealed>false</is_revealed>
+        <current_state>Deck</current_state>
+    </card>
+    
+</cards>

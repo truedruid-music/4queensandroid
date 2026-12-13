@@ -1,0 +1,202 @@
+{
+  "version": 2,
+  "default_power": "Scrounger",
+  "display_order": [
+    "Scrounger",
+    "Builder",
+    "Dreamer",
+    "Planner",
+    "Gatherer",
+    "Cleaner",
+    "Scrapper",
+    "Sprinter",
+    "Chanter"
+  ],
+  "powers": {
+    "Scrounger": {
+      "display_name": "Scrounger",
+      "icon": "Scrounger_FX.png",
+      "cost": { "any": 4 },
+      "effect": { "kind": "scrounge", "draw": 1, "discard": 1 },
+      "requires": null,
+      "keywords": [],
+      "text": "4 of any Mana: Each player draws 1 and discards 1.",
+      "short_text": "Each player draws 1 and discards 1.",
+      "sfx": "card_draw"
+    },
+    "Builder": {
+      "display_name": "Builder",
+      "icon": "Builder_FX.png",
+      "cost": { "any": 4 },
+      "effect": { "kind": "surge", "amount": 1 },
+      "requires": null,
+      "keywords": ["SURGE"],
+      "text": "4 of any Mana: Surge 1.",
+      "short_text": "Surge 1.",
+      "sfx": "surge"
+    },
+    "Dreamer": {
+      "display_name": "Dreamer",
+      "icon": "Dreamer_FX.png",
+      "cost": { "BLACK": 2 },
+      "effect": { "kind": "dream", "amount": 1 },
+      "requires": null,
+      "keywords": ["DREAM"],
+      "text": "2 Black Mana: Dream 1.",
+      "short_text": "Dream 1.",
+      "sfx": "dream"
+    },
+    "Planner": {
+      "display_name": "Planner",
+      "icon": "Planner_FX.png",
+      "cost": { "WHITE": 2 },
+      "effect": { "kind": "peak", "amount": 1 },
+      "requires": null,
+      "keywords": ["PEAK"],
+      "text": "2 White Mana: Peak 1.",
+      "short_text": "Peak 1.",
+      "sfx": "peak"
+    },
+    "Gatherer": {
+      "display_name": "Gatherer",
+      "icon": "Gatherer_FX.png",
+      "cost": { "GREEN": 3 },
+      "effect": { "kind": "gather", "amount": 2 },
+      "requires": null,
+      "keywords": ["GATHER"],
+      "text": "3 Green Mana: Gather 2.",
+      "short_text": "Gather 2.",
+      "sfx": "gather"
+    },
+    "Cleaner": {
+      "display_name": "Cleaner",
+      "icon": "Cleaner_FX.png",
+      "cost": { "BLUE": 4 },
+      "effect": { "kind": "recycle_used", "count": 1 },
+      "requires": null,
+      "keywords": [],
+      "text": "4 Blue Mana: Shuffle in a card from a USED pile into its owner's deck.",
+      "short_text": "Recycle 1 card from a USED pile.",
+      "sfx": "shuffle"
+    },
+    "Scrapper": {
+      "display_name": "Scrapper",
+      "icon": "Scrapper_FX.png",
+      "cost": { "any": 5 },
+      "effect": { "kind": "sacrifice_and_draw", "sacrifice": 1, "draw": 1 },
+      "requires": "charm",
+      "keywords": [],
+      "text": "5 of any Mana: Sacrifice a Charm, then draw a card.",
+      "short_text": "Sacrifice a Charm, then draw a card.",
+      "sfx": "pluck"
+    },
+    "Sprinter": {
+      "display_name": "Sprinter",
+      "icon": "Sprinter_FX.png",
+      "cost": { "YELLOW": 2 },
+      "effect": { "kind": "spark", "amount": 1 },
+      "requires": null,
+      "keywords": ["SPARK"],
+      "text": "2 Yellow Mana: Increase your Spark Counter by 1 this turn.",
+      "short_text": "Spark +1 this turn.",
+      "sfx": "spark"
+    },
+    "Chanter": {
+      "display_name": "Chanter",
+      "icon": "Chanter_FX.png",
+      "cost": { "PINK": 3 },
+      "effect": { "kind": "silence_charm", "duration": 2, "targets": 1 },
+      "requires": null,
+      "keywords": ["SILENCE"],
+      "text": "3 Pink Mana: Silence a Charm until your next turn.",
+      "short_text": "Silence a Charm until your next turn.",
+      "sfx": "weave"
+    },
+
+    "Undertow": {
+      "display_name": "Undertow",
+      "icon": "Undertow_FX.png",
+      "cost": { "any": 0 },
+      "effect": { "kind": "gather", "amount": 1 },
+      "requires": null,
+      "keywords": ["GATHER"],
+      "text": "At the start of Norgrim's turn, Gather 1.",
+      "short_text": "Gather 1 each turn.",
+      "sfx": "gather",
+      "ai_only": true,
+      "auto": true
+    },
+    "Sable Bloom": {
+      "display_name": "Sable Bloom",
+      "icon": "Sablebloom_FX.png",
+      "cost": { "BLACK": 3 },
+      "effect": { "kind": "boss_dream_recall", "amount": 2, "return": 1 },
+      "requires": null,
+      "keywords": ["DREAM"],
+      "text": "3 Black Mana: Dream 2, then return 1 random Dreamed card from his Used Pile to his Hand.",
+      "short_text": "Dream 2, return 1 Dreamed card to hand.",
+      "sfx": "dream",
+      "ai_only": true
+    },
+    "Archive Seal": {
+      "display_name": "Archive Seal",
+      "icon": "ArchiveSeal_FX.png",
+      "cost": { "any": 4 },
+      "effect": { "kind": "boss_hand_tuck", "count": 1, "exclude": ["HEROINE"] },
+      "requires": null,
+      "keywords": [],
+      "text": "4 of any Mana: Look at your hand; tuck 1 non-Heroine card to the bottom of your deck.",
+      "short_text": "Tuck 1 non-Heroine from your hand.",
+      "sfx": "shuffle",
+      "ai_only": true
+    },
+    "Threadbind": {
+      "display_name": "Threadbind",
+      "icon": "Threadbind_FX.png",
+      "cost": { "any": 3 },
+      "effect": { "kind": "boss_bounce_charm", "count": 1, "draw": 1 },
+      "requires": null,
+      "keywords": [],
+      "text": "3 of any Mana: Return 1 of your Charms to your hand; Cedra draws 1.",
+      "short_text": "Bounce a Charm, then draw 1.",
+      "sfx": "pluck",
+      "ai_only": true
+    },
+    "Frostbite": {
+      "display_name": "Frostbite",
+      "icon": "Frostbite_FX.png",
+      "cost": { "any": 5 },
+      "effect": { "kind": "boss_silence_charms", "duration": 2 },
+      "requires": null,
+      "keywords": ["SILENCE"],
+      "text": "5 of any Mana: Silence all of your Charms until his next turn.",
+      "short_text": "Silence all your Charms.",
+      "sfx": "weave",
+      "ai_only": true
+    },
+    "Coronation": {
+      "display_name": "Coronation",
+      "icon": "Coronation_FX.png",
+      "cost": { "any": 6 },
+      "effect": { "kind": "boss_tutor_heroine", "count": 1 },
+      "requires": null,
+      "keywords": [],
+      "text": "6 of any Mana: Search his deck for a Heroine, put it into his hand, then shuffle.",
+      "short_text": "Tutor a Heroine to hand.",
+      "sfx": "card_draw",
+      "ai_only": true
+    },
+    "Encore": {
+      "display_name": "Encore",
+      "icon": "Encore_FX.png",
+      "cost": { "any": 5 },
+      "effect": { "kind": "boss_copy_last_card", "max_effects": 1 },
+      "requires": null,
+      "keywords": [],
+      "text": "5 of any Mana: Repeat the last card Echo played this turn.",
+      "short_text": "Repeat his last card this turn.",
+      "sfx": "surge",
+      "ai_only": true
+    }
+  }
+}

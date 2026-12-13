@@ -1,0 +1,97 @@
+<?xml version='1.0' encoding='utf-8'?>
+<collection xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="collection.xsd" player_id="1">
+    <card card_number="15" quantity="1" full_art_variant="card_015_fullart_castle.png" alt_art_enabled="true" />
+    <card card_number="11" quantity="1" />
+    <card card_number="4" quantity="1" />
+    <card card_number="3" quantity="1" />
+    <card card_number="40" quantity="4" />
+    <card card_number="36" quantity="4" />
+    <card card_number="47" quantity="4" />
+    <card card_number="44" quantity="3" />
+    <card card_number="59" quantity="1" />
+    <card card_number="38" quantity="4" />
+    <card card_number="42" quantity="4" />
+    <card card_number="72" quantity="4" />
+    <card card_number="75" quantity="4" />
+    <card card_number="134" quantity="3" />
+    <card card_number="105" quantity="3" />
+    <card card_number="102" quantity="3" />
+    <card card_number="68" quantity="2" />
+    <card card_number="73" quantity="2" />
+    <card card_number="67" quantity="2" />
+    <card card_number="76" quantity="1" />
+    <card card_number="121" quantity="2" />
+    <card card_number="95" quantity="1" />
+    <card card_number="91" quantity="2" />
+    <card card_number="81" quantity="3" />
+    <card card_number="115" quantity="2" />
+    <card card_number="86" quantity="1" />
+    <card card_number="84" quantity="1" />
+    <card card_number="111" quantity="1" />
+    <card card_number="6" quantity="1" />
+    <card card_number="24" quantity="1" />
+    <card card_number="8" quantity="1" />
+    <card card_number="33" quantity="1" />
+    <card card_number="39" quantity="4" />
+    <card card_number="48" quantity="3" />
+    <card card_number="50" quantity="3" />
+    <card card_number="132" quantity="4" />
+    <card card_number="78" quantity="4" />
+    <card card_number="66" quantity="4" />
+    <card card_number="74" quantity="3" />
+    <card card_number="80" quantity="1" />
+    <card card_number="79" quantity="2" />
+    <card card_number="89" quantity="1" />
+    <card card_number="98" quantity="1" />
+    <card card_number="83" quantity="1" />
+    <card card_number="116" quantity="2" />
+    <card card_number="129" quantity="4" />
+    <card card_number="37" quantity="4" />
+    <card card_number="93" quantity="1" />
+    <card card_number="138" quantity="4" />
+    <card card_number="2" quantity="1" />
+    <card card_number="96" quantity="2" />
+    <card card_number="62" quantity="1" />
+    <card card_number="27" quantity="1" />
+    <card card_number="13" quantity="1" />
+    <card card_number="19" quantity="1" />
+    <card card_number="23" quantity="1" />
+    <card card_number="43" quantity="4" />
+    <card card_number="58" quantity="1" />
+    <card card_number="49" quantity="4" />
+    <card card_number="41" quantity="3" />
+    <card card_number="127" quantity="2" />
+    <card card_number="108" quantity="1" />
+    <card card_number="139" quantity="3" />
+    <card card_number="77" quantity="1" />
+    <card card_number="92" quantity="1" />
+    <card card_number="109" quantity="2" />
+    <card card_number="88" quantity="1" />
+    <card card_number="124" quantity="1" />
+    <card card_number="87" quantity="2" />
+    <card card_number="101" quantity="1" />
+    <card card_number="34" quantity="1" />
+    <card card_number="69" quantity="4" />
+    <card card_number="50" quantity="1" set_identifier="SET2" />
+    <card card_number="35" quantity="1" set_identifier="SET2" />
+    <card card_number="16" quantity="4" set_identifier="SET2" />
+    <card card_number="26" quantity="1" set_identifier="SET2" />
+    <card card_number="60" quantity="1" set_identifier="SET2" />
+    <card card_number="18" quantity="1" set_identifier="SET2" />
+    <card card_number="53" quantity="1" set_identifier="SET2" />
+    <card card_number="37" quantity="1" set_identifier="SET2" />
+    <card card_number="39" quantity="1" set_identifier="SET2" />
+    <card card_number="119" quantity="2" />
+    <card card_number="58" quantity="1" set_identifier="SET2" />
+    <card card_number="29" quantity="1" set_identifier="SET2" />
+    <card card_number="56" quantity="1" />
+    <card card_number="104" quantity="1" />
+    <card card_number="63" quantity="1" />
+    <card card_number="106" quantity="1" />
+    <card card_number="113" quantity="1" />
+    <card card_number="117" quantity="1" />
+    <card card_number="112" quantity="1" />
+    <card card_number="25" quantity="1" />
+    <card card_number="99" quantity="1" />
+    <card card_number="61" quantity="1" />
+</collection>
