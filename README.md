@@ -116,9 +116,12 @@ The phase 4 check plays a whole match through the same calls the buttons make:
   three Neuton faces into `assets/fonts/`. The sheet shows art; the board never
   does. Serif titles are registered by `app/fonts.py`.
 - Phase 6 (build): `buildozer.spec` and a root `main.py` entry point exist, with
-  `minapi 24`, `api 36`, both ARM ABIs and `kivy==2.3.0,lxml`. The APK itself is
-  **not built**: buildozer needs Linux or WSL with Docker and this machine has
-  neither.
+  `minapi 24`, `api 36`, both ARM ABIs and `kivy==2.3.0`. The APK is built on
+  GitHub Actions (`.github/workflows/android.yml`); this machine is Windows and
+  cannot run buildozer. lxml is not in the build: its C code fails against the
+  Python 3.14 the packer now uses. `app/xmlcompat.py` gives the rules the few
+  `etree` calls they make on top of the standard `xml.etree.ElementTree`.
+  Check: `KIVY_NO_ARGS=1 python tests/phase5_no_lxml.py`.
 - Phases 7-9 (more screens, polish, release): not done. Cards, Store, Decks,
   quests, drafts and the rest of the plan's v1 list still need screens.
 

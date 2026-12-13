@@ -15,8 +15,10 @@ Last updated: 2026-12-13.
   `KIVY_NO_ARGS=1 PYTHONPATH=engine python tests/phase4_interactive.py`.
 - **Phase 5**: `tools/build_assets.py` -> 140 card faces at 360 px (7.5 MB) and
   three Neuton faces. Card art shows only in the pulled-up sheet.
-- **Phase 6**: `buildozer.spec` (minapi 24, api 36, arm64 + armv7, kivy 2.3,
-  lxml) and a root `main.py` for the packaged entry point.
+- **Phase 6**: `buildozer.spec` (minapi 24, api 36, arm64 + armv7, kivy 2.3)
+  and a root `main.py` for the packaged entry point. The APK is built on GitHub
+  Actions. lxml is out of the build; `app/xmlcompat.py` stands in for it. Check:
+  `KIVY_NO_ARGS=1 python tests/phase5_no_lxml.py`.
 
 ## Not done
 
@@ -38,6 +40,10 @@ Last updated: 2026-12-13.
 - `pick_x_cards_from_card_list_modal` takes `(num_cards, card_list)`. Getting
   that order wrong crashed every card-pick effect.
 - The rules need `ctx.notification_manager`; `HeadlessNotices` stands in.
+- lxml does not compile against Python 3.14, which python-for-android now
+  builds ("no member named 'ma_version_tag' in 'PyDictObject'"). It is removed
+  from `requirements`, and `app/xmlcompat.py` maps `lxml.etree` onto the
+  standard module and adds the small `.xpath()` the deck loader uses.
 - Decks store card numbers, not (set, number). Load only `card_db.xml` into the
   lookup, or set 3 cards replace base cards and every effect stops working.
 - All shipped decks are SET3 cards that resolve to base-set numbers. The engine

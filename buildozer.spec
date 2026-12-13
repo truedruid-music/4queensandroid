@@ -17,9 +17,10 @@ source.exclude_patterns = _shot*.png,*.md,*.spec.bak,.gitignore,*.pyc,*.backup*
 version = 0.1.0
 
 # Kivy 2.3 is the last line that still supports OpenGL ES 2.0 cleanly, which is
-# what a 2020 phone gives us. lxml is needed by the rules (ingame_deck,
-# card_tags, collection_deck).
-requirements = python3,kivy==2.3.0,lxml
+# what a 2020 phone gives us. lxml is not built: its C code fails against the
+# Python 3.14 the packer now uses. app/xmlcompat.py covers the calls the rules
+# make, so the build has no native XML dependency.
+requirements = python3,kivy==2.3.0
 
 orientation = portrait
 fullscreen = 0
