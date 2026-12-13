@@ -114,7 +114,7 @@ class QueensApp(App):
                 print(f"[app] played {card['name']}")
         elif self.shot == "answered":
             if screen._prompt.parent is not None:
-                screen._prompt.answer_last()
+                screen._prompt.answer_first()
         elif self.shot == "prompt":
             if screen._prompt.parent is not None:
                 return  # a real question is already up

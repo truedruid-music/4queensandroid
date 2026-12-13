@@ -501,10 +501,10 @@ class PromptSheet(Widget):
             row.set_border(theme.GOLD if chosen else theme.LINE)
         self._update_hint()
 
-    def answer_last(self) -> bool:
-        """Take the last answer on offer. The screenshot runner uses this."""
+    def answer_first(self) -> bool:
+        """Take the first answer on offer. The screenshot runner uses this."""
         if self._kind == "choice" and self._options:
-            self._answer(self._options[-1])
+            self._answer(self._options[0])
             return True
         return False
 
@@ -601,6 +601,9 @@ class MatchScreen(Screen):
                               colour=theme.GOLD))
         self._mana = ManaRow()
         head.add_widget(self._mana)
+        self._power_chip = Chip(text="POWER", colour=theme.GOLD)
+        self._power_chip.bind(on_touch_down=self._use_power)
+        head.add_widget(self._power_chip)
         hand_panel.add_widget(head)
         self._hand_scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
                                        bar_color=(*theme.GOLD_DIM[:3], 0.5))
@@ -753,6 +756,9 @@ class MatchScreen(Screen):
         self._hint.text = self._hint_text(actions)
         power = me.get("power") or "No power"
         self._power.text = str(power).replace("_", " ").title()
+        ready = bool(actions.get("can_power"))
+        self._power_chip._bg_colour.rgba = theme.GOLD_DIM if ready else theme.PANEL_3
+        self._power_chip.color = theme.BG if ready else theme.MUTED
         self._end_button.children[0].colour = (theme.TEXT if actions["can_end"] else theme.DIM)
 
         self._fill_feed()
@@ -844,6 +850,17 @@ class MatchScreen(Screen):
             self._run(lambda: self.match.activate(card["id"]))
         else:
             self._run(lambda: self.match.play(card["id"]))
+
+    def _use_power(self, chip, touch):
+        """Tap the power chip to spend the deck power for this turn."""
+        if not chip.collide_point(*touch.pos) or touch.button != "left":
+            return False
+        if self.match is None or self._busy:
+            return True
+        if not self.match.actions().get("can_power"):
+            return True
+        self._run(self.match.use_power)
+        return True
 
     def _end(self) -> None:
         if self._busy or self.match is None:
