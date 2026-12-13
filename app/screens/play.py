@@ -41,7 +41,7 @@ class PlayScreen(BaseScreen):
                 chips.append("Beaten")
             row = ListRow(
                 title=opponent["name"],
-                subtitle=f"Opponent {opponent['id']}",
+                subtitle=f"Deck {opponent['deck']}" if opponent.get("deck") else "Rival",
                 chips=chips,
                 on_tap=lambda _row, opponent=opponent: self._pick_opponent(opponent),
             )
@@ -72,4 +72,4 @@ class PlayScreen(BaseScreen):
         if not (self._deck and self._opponent):
             self._refresh()
             return
-        self._note.text = "The match view lands in Phase 4."
+        self.nav("match", deck_id=self._deck["id"], opponent=self._opponent)

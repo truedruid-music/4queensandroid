@@ -113,6 +113,7 @@ def opponents() -> list[dict]:
             "id": str(oid),
             "name": opponent.get("name", "Opponent"),
             "difficulty": opponent.get("difficulty", ""),
+            "deck": str(opponent.get("deck_id", "")),
             "defeated": str(oid) in {str(d) for d in defeated},
         })
     return rows

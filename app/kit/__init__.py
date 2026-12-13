@@ -40,6 +40,14 @@ class Label(KivyLabel):
         self.text_size = (max(self.width, 1), None)
 
 
+class Title(Label):
+    """A serif heading. The one place the app leaves the sans face."""
+
+    def __init__(self, text="", size=None, colour=None, **kwargs):
+        kwargs.setdefault("font_name", theme.FONT_SERIF)
+        super().__init__(text=text, size=size or theme.FONT_TITLE, colour=colour, **kwargs)
+
+
 class Panel(BoxLayout):
     """A dark plate with a thin border. The base surface of every screen."""
 
@@ -234,6 +242,13 @@ class PrimaryButton(ButtonBehavior, Panel):
         self.add_widget(Label(text=text, size=theme.FONT_BODY, colour=theme.TEXT,
                               halign="center"))
 
+    def set_accent(self, accent: bool) -> None:
+        """Turn the main action look on or off without rebuilding the button."""
+        self._accent = bool(accent)
+        self._base_colour = theme.BLUE_SOFT if accent else theme.PANEL_2
+        self._base_border = theme.BLUE if accent else theme.LINE
+        self.reset()
+
     def on_press(self):
         self.set_colour(theme.BLUE if self._accent else theme.PANEL_3)
 
@@ -243,4 +258,4 @@ class PrimaryButton(ButtonBehavior, Panel):
             self.on_tap(self)
 
 
-__all__ = ["Label", "Panel", "ListRow", "Chip", "Tile", "MeterBar", "PrimaryButton"]
+__all__ = ["Label", "Title", "Panel", "ListRow", "Chip", "Tile", "MeterBar", "PrimaryButton"]

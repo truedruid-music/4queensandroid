@@ -70,10 +70,11 @@ FONT_MICRO = 11
 LETTER_SPACING_TITLE = 0.06
 LETTER_SPACING_LABEL = 0.04
 
-# One sans face for data, one serif for titles. Kivy ships Roboto; the Neuton
-# files move into assets/fonts when the asset pipeline runs (Phase 5).
+# One sans face for data, one serif for titles. Kivy ships Roboto for body text;
+# Neuton ships in assets/fonts and is registered by app/fonts.py.
 FONT_SANS = None
-FONT_SERIF = None
+FONT_SERIF = "Neuton"
+FONT_SERIF_BOLD = "NeutonBold"
 
 
 def mana_colour(name: str):

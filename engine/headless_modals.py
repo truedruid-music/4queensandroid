@@ -135,10 +135,15 @@ class HeadlessModals:
         self._note("card_list_question", text, options)
         self._call(callback, picked)
 
-    def pick_x_cards_from_card_list_modal(self, card_list=None, x=0, callback=None, **kwargs):
+    def pick_x_cards_from_card_list_modal(self, num_cards=0, card_list=None, callback=None, **kwargs):
+        # The real helper takes (num_cards, card_list). Getting this order wrong
+        # made every card-pick effect crash with "'int' object is not iterable".
         cards = list(card_list or [])
-        picked = cards[: max(0, int(x))]
+        want = max(0, int(num_cards or 0))
+        picked = cards[:want]
         self._note("pick_cards", f"picked {len(picked)} of {len(cards)}")
+        if len(picked) < want and not kwargs.get("mayDecision"):
+            picked = cards
         self._call(callback, picked)
 
     def show_order_cards_modal(self, card_list=None, callback=None, **kwargs):
@@ -156,6 +161,29 @@ class HeadlessModals:
             self._note(name, args[0] if args else "")
 
         return _noop
+
+
+class HeadlessNotices:
+    """Stand-in for the desktop toast manager (``ctx.notification_manager``).
+
+    The rules use it to flash small messages during an effect. A phone UI does
+    not need them: the rule log already says what happened. Keep the calls so
+    a rule never crashes on ``None.show``.
+    """
+
+    def __init__(self) -> None:
+        self.log: list[Any] = []
+
+    def show(self, *args, **kwargs) -> None:
+        self.log.append((args, kwargs))
+
+    def hide(self, *args, **kwargs) -> None:
+        return None
+
+    def __getattr__(self, name: str):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return lambda *a, **k: None
 
 
 class _FakeWindow:

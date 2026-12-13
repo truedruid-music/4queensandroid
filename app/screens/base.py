@@ -9,7 +9,7 @@ from kivy.uix.screenmanager import Screen
 from kivy.uix.scrollview import ScrollView
 
 from app import data, theme
-from app.kit import Chip, Label, Panel
+from app.kit import Chip, Label, Panel, Title
 
 
 class BaseScreen(Screen):
@@ -40,7 +40,7 @@ class BaseScreen(Screen):
             back = Chip(text="Back", colour=theme.GOLD)
             back.bind(on_touch_down=self._on_back)
             bar.add_widget(back)
-        bar.add_widget(Label(text=self.heading, size=theme.FONT_TITLE))
+        bar.add_widget(Title(text=self.heading, size=theme.FONT_TITLE))
         self._currency_chip = Chip(text=str(data.currency()), colour=theme.GOLD, filled=True)
         bar.add_widget(self._currency_chip)
         outer.add_widget(bar)

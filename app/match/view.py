@@ -1,0 +1,630 @@
+"""The match view: text rows, a live rule feed, one clear next step.
+
+No card art here. A card is a text row with its name and cost. Tap a row to
+pull the card up: the sheet shows the full text and the Play or Activate
+button. The timeline in the middle is the heart of the screen: it says what
+the rules just did, newest at the bottom.
+"""
+
+from __future__ import annotations
+
+import os
+
+from kivy.clock import Clock
+from kivy.graphics import Color, Ellipse, Rectangle
+from kivy.metrics import dp
+from kivy.uix.behaviors import ButtonBehavior
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.image import Image
+from kivy.uix.screenmanager import Screen
+from kivy.uix.scrollview import ScrollView
+from kivy.uix.widget import Widget
+
+from app import theme
+from app.kit import Chip, Label, Panel, PrimaryButton, Title
+
+ART_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "assets", "cards",
+)
+
+
+def _art_path(number) -> str:
+    """The card face, if the asset build wrote one for this card."""
+    try:
+        path = os.path.join(ART_DIR, f"{int(number)}.jpg")
+    except (TypeError, ValueError):
+        return ""
+    return path if os.path.exists(path) else ""
+
+MANA_ORDER = ("WHITE", "BLACK", "BLUE", "GREEN", "PINK", "YELLOW")
+MANA_LETTER = {
+    "WHITE": "W", "BLACK": "B", "BLUE": "U",
+    "GREEN": "G", "PINK": "P", "YELLOW": "Y",
+}
+
+TYPE_COLOUR = {
+    "HEROINE": theme.GOLD,
+    "ACTION": theme.BLUE,
+    "EVENT": theme.GREEN,
+    "ITEM": theme.MUTED,
+    "CHARM": theme.MANA["VIOLET"],
+}
+
+PHASE_LABEL = {
+    "PRE_GAME": "Dealing",
+    "TURN_START": "Turn start",
+    "DRAW": "Draw",
+    "MAIN_ONE": "Main",
+    "COUNTER_OP": "Counter",
+    "MAIN_TWO": "Main two",
+    "TURN_END": "Turn end",
+}
+
+
+def _hex(colour) -> str:
+    """A theme tuple as the #rrggbb string Kivy markup wants."""
+    return "#{:02x}{:02x}{:02x}".format(
+        int(colour[0] * 255), int(colour[1] * 255), int(colour[2] * 255)
+    )
+
+
+def _safe(text: str) -> str:
+    """Escape the few characters Kivy markup reads."""
+    return str(text).replace("&", "&amp;").replace("[", "&#91;").replace("]", "&#93;")
+
+
+class Pip(Widget):
+    """One mana colour: a small dot and its count."""
+
+    def __init__(self, colour, count, **kwargs):
+        super().__init__(size_hint=(None, None), size=(dp(28), dp(18)), **kwargs)
+        with self.canvas:
+            self._tint = Color(*colour)
+            self._dot = Ellipse()
+        self._count = Label(text=str(count), size=theme.FONT_MICRO, colour=theme.MUTED,
+                            halign="left")
+        self.add_widget(self._count)
+        self.bind(pos=self._sync, size=self._sync)
+        self._sync()
+
+    def _sync(self, *_):
+        radius = dp(4)
+        self._dot.pos = (self.x, self.center_y - radius)
+        self._dot.size = (radius * 2, radius * 2)
+        self._count.text_size = (dp(18), None)
+        self._count.pos = (self.x + dp(11), self.y)
+        self._count.size = (dp(18), self.height)
+
+
+class ManaRow(BoxLayout):
+    """The available mana, colour by colour. Empty colours are dropped."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("orientation", "horizontal")
+        kwargs.setdefault("size_hint", (None, None))
+        kwargs.setdefault("height", dp(18))
+        kwargs.setdefault("spacing", dp(6))
+        super().__init__(**kwargs)
+        self.bind(minimum_width=self.setter("width"))
+        self._last = None
+
+    def set_mana(self, pool) -> None:
+        pool = {k: int(v or 0) for k, v in (pool or {}).items()}
+        if pool == self._last:
+            return
+        self._last = pool
+        self.clear_widgets()
+        for name in MANA_ORDER:
+            amount = pool.get(name, 0)
+            if amount:
+                self.add_widget(Pip(theme.mana_colour(name), amount))
+        if not self.children:
+            self.add_widget(Label(text="no mana", size=theme.FONT_MICRO, colour=theme.DIM,
+                                  size_hint=(None, None), width=dp(52), height=dp(18)))
+
+
+class CardRow(ButtonBehavior, Panel):
+    """One card as a text row. Gold edge when it can be used now."""
+
+    def __init__(self, card, action_word="", on_tap=None, **kwargs):
+        self.card = card
+        self.on_tap = on_tap
+        self._action_word = action_word
+        kwargs.setdefault("size_hint_y", None)
+        kwargs.setdefault("height", dp(50))
+        kwargs.setdefault("padding", [dp(10), dp(4)])
+        kwargs.setdefault("spacing", dp(0))
+        usable = bool(card.get("playable") or card.get("activatable"))
+        kwargs.setdefault("colour", theme.PANEL_2 if usable else theme.BG_SOFT)
+        kwargs.setdefault("border", theme.GOLD_DIM if usable else theme.LINE)
+        super().__init__(**kwargs)
+
+        title = Label(text=card.get("name", "Card"), size=theme.FONT_BODY,
+                      colour=theme.TEXT if usable else theme.MUTED,
+                      shorten=True, size_hint_y=None, height=dp(22))
+        self.add_widget(title)
+
+        meta = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(18),
+                         spacing=dp(6))
+        meta.add_widget(Label(text=self._meta_text(), size=theme.FONT_MICRO, markup=True,
+                              colour=theme.DIM, shorten=True))
+        if action_word:
+            meta.add_widget(Label(text=action_word, size=theme.FONT_MICRO,
+                                  colour=theme.GOLD, size_hint_x=None, width=dp(58),
+                                  halign="right"))
+        self.add_widget(meta)
+
+    def _meta_text(self) -> str:
+        card = self.card
+        kind_name = str(card.get("type", ""))
+        tint = _hex(TYPE_COLOUR.get(kind_name, theme.MUTED))
+        bits = [f"[color={tint}]{kind_name.title()}[/color]"]
+        costs = card.get("cost") or {}
+        if costs:
+            bits.append(" ".join(f"{n} {MANA_LETTER.get(k, k)}" for k, n in costs.items()))
+        if card.get("girl_cost"):
+            bits.append(f"{card['girl_cost']} girl")
+        if card.get("frozen"):
+            bits.append("frozen")
+        if card.get("silenced"):
+            bits.append("silenced")
+        if not costs and kind_name == "ITEM":
+            bits.append("free")
+        return "  ·  ".join(bits)
+
+    def on_press(self):
+        self.set_colour(theme.PANEL_3)
+
+    def on_release(self):
+        self.reset()
+        if self.on_tap:
+            self.on_tap(self.card)
+
+
+class CardSheet(Widget):
+    """The pulled-up card: full text, one action, one way out."""
+
+    def __init__(self, on_close, on_action, **kwargs):
+        super().__init__(**kwargs)
+        self._on_close = on_close
+        self._on_action = on_action
+        self._card = None
+        with self.canvas.before:
+            self._dim = Color(0, 0, 0, 0.74)
+            self._scrim = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync, size=self._sync)
+
+        self._panel = Panel(padding=[dp(14), dp(12)], spacing=dp(8))
+        self.add_widget(self._panel)
+
+        head = BoxLayout(size_hint_y=None, height=dp(26), spacing=dp(8))
+        self._kind = Chip(text="CARD", colour=theme.GOLD)
+        head.add_widget(self._kind)
+        head.add_widget(Label(text="", size=theme.FONT_MICRO))  # spacer
+        close = Chip(text="Close", colour=theme.MUTED)
+        close.bind(on_touch_down=self._tap_close)
+        head.add_widget(close)
+        self._panel.add_widget(head)
+
+        # Art sits at the top left, only when a card is pulled up (plan D6).
+        top = BoxLayout(size_hint_y=None, height=dp(150), spacing=dp(12))
+        self._art = Image(size_hint=(None, None), size=(dp(104), dp(146)),
+                          allow_stretch=True, keep_ratio=True)
+        self._art_frame = Panel(size_hint=(None, None), size=(dp(108), dp(150)),
+                                padding=[dp(2), dp(2)], colour=theme.BG_SOFT,
+                                border=theme.LINE)
+        self._art_frame.add_widget(self._art)
+        top.add_widget(self._art_frame)
+        names = BoxLayout(orientation="vertical", spacing=dp(4))
+        self._name = Title(text="", size=theme.FONT_HEADING, halign="left",
+                           size_hint_y=None, height=dp(56), valign="top")
+        names.add_widget(self._name)
+        self._cost = Label(text="", size=theme.FONT_SMALL, colour=theme.MUTED,
+                           size_hint_y=None, height=dp(18))
+        names.add_widget(self._cost)
+        self._set_line = Label(text="", size=theme.FONT_MICRO, colour=theme.DIM,
+                               size_hint_y=None, height=dp(16), shorten=True)
+        names.add_widget(self._set_line)
+        top.add_widget(names)
+        self._panel.add_widget(top)
+
+        body = ScrollView(do_scroll_x=False, bar_width=dp(2), size_hint_y=None,
+                          height=dp(96))
+        self._text = Label(text="", size=theme.FONT_BODY, wrap=True, halign="left",
+                           colour=theme.TEXT, size_hint_y=None, valign="top")
+        self._text.bind(texture_size=self._text.setter("size"))
+        body.add_widget(self._text)
+        self._panel.add_widget(body)
+
+        self._panel.add_widget(Label(text="", size=theme.FONT_MICRO, size_hint_y=1))
+
+        self._hint = Label(text="", size=theme.FONT_MICRO, colour=theme.DIM,
+                           size_hint_y=None, height=dp(18))
+        self._panel.add_widget(self._hint)
+
+        self._action = PrimaryButton(text="PLAY", on_tap=lambda _b: self._act())
+        self._panel.add_widget(self._action)
+
+    def _sync(self, *_):
+        self._scrim.pos = self.pos
+        self._scrim.size = self.size
+        height = min(self.height * 0.62, dp(400))
+        self._panel.pos = (self.x, self.y)
+        self._panel.size = (self.width, height)
+
+    def open_card(self, card: dict, can_play: bool, can_activate: bool) -> "CardSheet":
+        self._card = card
+        self._kind.text = str(card.get("type", "CARD")).upper()
+        self._name.text = card.get("name", "Card")
+        costs = card.get("cost") or {}
+        bits = [f"{n} {k.title()}" for k, n in costs.items()]
+        if card.get("girl_cost"):
+            bits.append(f"{card['girl_cost']} girl")
+        self._cost.text = "  ·  ".join(bits) if bits else "No cost"
+        number = card.get("number") or 0
+        self._set_line.text = f"Card {number}" if number else ""
+        text = card.get("text") or "No text on this card."
+        self._text.halign = "left"
+        self._text.text = text
+        self._text.text_size = (max(self.width - dp(40), 1), None)
+        art = _art_path(number)
+        self._art.source = art
+        self._art.opacity = 1 if art else 0
+        self._art_frame.opacity = 1 if art else 0
+        usable = can_play or can_activate
+        self._action.set_accent(usable)
+        if can_play:
+            self._action.children[0].text = "PLAY"
+            self._hint.text = "This card can be played now."
+        elif can_activate:
+            self._action.children[0].text = "ACTIVATE"
+            self._hint.text = "Tap to use this charm."
+        else:
+            self._action.children[0].text = "NOT NOW"
+            self._hint.text = "This card waits for its moment."
+        return self
+
+    def _act(self):
+        if self._card:
+            self._on_action(self._card)
+
+    def _tap_close(self, chip, touch):
+        if chip.collide_point(*touch.pos) and touch.button == "left":
+            self._on_close()
+        return True
+
+    def on_touch_down(self, touch):
+        # Swallow the touch so the board below cannot take it.
+        super().on_touch_down(touch)
+        return True
+
+
+class ResultSheet(Widget):
+    """Match over: who won, and the two ways on."""
+
+    def __init__(self, on_home, on_rematch, **kwargs):
+        super().__init__(**kwargs)
+        with self.canvas.before:
+            self._dim = Color(0, 0, 0, 0.8)
+            self._scrim = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync, size=self._sync)
+        panel = Panel(padding=[dp(20), dp(20)], spacing=dp(10))
+        self._panel = panel
+        panel.add_widget(Label(text="MATCH OVER", size=theme.FONT_MICRO,
+                               colour=theme.GOLD, size_hint_y=None, height=dp(18)))
+        self._title = Title(text="", size=theme.FONT_TITLE, size_hint_y=None,
+                            height=dp(32))
+        panel.add_widget(self._title)
+        self._line = Label(text="", size=theme.FONT_SMALL, colour=theme.MUTED,
+                           size_hint_y=None, height=dp(20))
+        panel.add_widget(self._line)
+        panel.add_widget(Label(text="", size=theme.FONT_MICRO, size_hint_y=None,
+                               height=dp(6)))
+        panel.add_widget(PrimaryButton(text="REMATCH", on_tap=lambda _b: on_rematch()))
+        panel.add_widget(PrimaryButton(text="HOME", accent=False,
+                                       on_tap=lambda _b: on_home()))
+        self.add_widget(panel)
+
+    def _sync(self, *_):
+        self._scrim.pos = self.pos
+        self._scrim.size = self.size
+        height = min(self.height * 0.42, dp(270))
+        self._panel.pos = (self.x, self.y)
+        self._panel.size = (self.width, height)
+
+    def show(self, winner: str, turns: int) -> None:
+        won = winner == "USER"
+        self._title.text = "You win." if won else ("You lose." if winner != "DRAW" else "A draw.")
+        self._line.text = f"The match ended on turn {turns}."
+        self.opacity = 1
+        self.disabled = False
+
+
+class MatchScreen(Screen):
+    """A live match. One board, one feed, one hand."""
+
+    def __init__(self, nav=None, **kwargs):
+        super().__init__(**kwargs)
+        self.nav = nav
+        self.match = None
+        self.deck_id = ""
+        self.opponent = {}
+        self._busy = False
+
+        with self.canvas.before:
+            self._bg = Color(*theme.BG)
+            self._bg_rect = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync_bg, size=self._sync_bg)
+
+        root = BoxLayout(orientation="vertical", padding=[dp(14), dp(10)],
+                         spacing=dp(8))
+        self.add_widget(root)
+        self._root = root
+
+        # Top bar
+        bar = BoxLayout(size_hint_y=None, height=dp(38), spacing=dp(8))
+        back = Chip(text="Back", colour=theme.GOLD)
+        back.bind(on_touch_down=self._go_home)
+        bar.add_widget(back)
+        bar.add_widget(Label(text="MATCH", size=theme.FONT_LABEL, colour=theme.MUTED))
+        self._turn_chip = Chip(text="T1", colour=theme.GOLD, filled=True)
+        bar.add_widget(self._turn_chip)
+        root.add_widget(bar)
+
+        # Opponent
+        self._opponent_panel = Panel(size_hint_y=None, height=dp(84),
+                                     padding=[dp(12), dp(8)], spacing=dp(3))
+        top = BoxLayout(size_hint_y=None, height=dp(24), spacing=dp(8))
+        self._opp_name = Title(text="Opponent", size=theme.FONT_HEADING, shorten=True)
+        top.add_widget(self._opp_name)
+        self._opp_diff = Chip(text="", colour=theme.BLUE)
+        top.add_widget(self._opp_diff)
+        self._opponent_panel.add_widget(top)
+        self._opp_counts = Label(text="", size=theme.FONT_MICRO, colour=theme.MUTED,
+                                 size_hint_y=None, height=dp(16))
+        self._opponent_panel.add_widget(self._opp_counts)
+        self._opp_field = Label(text="", size=theme.FONT_MICRO, colour=theme.DIM,
+                                shorten=True, size_hint_y=None, height=dp(16))
+        self._opponent_panel.add_widget(self._opp_field)
+        root.add_widget(self._opponent_panel)
+
+        # Timeline
+        self._timeline_panel = Panel(padding=[dp(12), dp(8)], spacing=dp(4))
+        self._timeline_panel.add_widget(Label(text="TIMELINE", size=theme.FONT_MICRO,
+                                              colour=theme.GOLD, size_hint_y=None,
+                                              height=dp(16)))
+        self._feed_scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
+                                       bar_color=(*theme.GOLD_DIM[:3], 0.5))
+        self._feed = Label(text="", size=theme.FONT_SMALL, wrap=True, markup=True,
+                           halign="left", colour=theme.TEXT, size_hint_y=None,
+                           valign="top")
+        self._feed.bind(texture_size=self._feed.setter("size"))
+        self._feed.bind(width=self._sync_feed_width)
+        self._feed_scroll.add_widget(self._feed)
+        self._timeline_panel.add_widget(self._feed_scroll)
+        root.add_widget(self._timeline_panel)
+
+        # Hand and field
+        hand_panel = Panel(size_hint_y=None, height=dp(300),
+                           padding=[dp(10), dp(8)], spacing=dp(4))
+        head = BoxLayout(size_hint_y=None, height=dp(22), spacing=dp(8))
+        head.add_widget(Label(text="YOUR HAND", size=theme.FONT_MICRO,
+                              colour=theme.GOLD))
+        self._mana = ManaRow()
+        head.add_widget(self._mana)
+        hand_panel.add_widget(head)
+        self._hand_scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
+                                       bar_color=(*theme.GOLD_DIM[:3], 0.5))
+        self._hand_box = BoxLayout(orientation="vertical", size_hint_y=None,
+                                   spacing=dp(6))
+        self._hand_box.bind(minimum_height=self._hand_box.setter("height"))
+        self._hand_scroll.add_widget(self._hand_box)
+        hand_panel.add_widget(self._hand_scroll)
+        root.add_widget(hand_panel)
+
+        # Footer
+        footer = Panel(size_hint_y=None, height=dp(72), padding=[dp(12), dp(8)],
+                       spacing=dp(6))
+        line = BoxLayout(spacing=dp(8))
+        left = BoxLayout(orientation="vertical", spacing=dp(2))
+        self._hint = Label(text="", size=theme.FONT_MICRO, colour=theme.MUTED,
+                           size_hint_y=None, height=dp(16))
+        left.add_widget(self._hint)
+        self._power = Label(text="", size=theme.FONT_MICRO, colour=theme.GOLD,
+                            size_hint_y=None, height=dp(16))
+        left.add_widget(self._power)
+        line.add_widget(left)
+        self._end_button = PrimaryButton(text="END PHASE", on_tap=lambda _b: self._end())
+        self._end_button.size_hint_x = None
+        self._end_button.width = dp(140)
+        line.add_widget(self._end_button)
+        footer.add_widget(line)
+        root.add_widget(footer)
+
+        self._sheet = CardSheet(on_close=self._close_sheet, on_action=self._use_card)
+        self._result = ResultSheet(on_home=lambda: self.nav("home"),
+                                   on_rematch=self._rematch)
+
+    # ── lifecycle ──────────────────────────────────────────────────────────
+    def _sync_bg(self, *_):
+        self._bg_rect.pos = self.pos
+        self._bg_rect.size = self.size
+
+    def prepare(self, deck_id: str, opponent: dict) -> None:
+        """Set the two seats going, then paint them."""
+        self.deck_id = deck_id
+        self.opponent = opponent or {}
+        for child in (self._sheet, self._result):
+            if child.parent is self:
+                self.remove_widget(child)
+        self._feed.text = "Dealing the decks…"
+        self._hand_box.clear_widgets()
+        Clock.schedule_once(lambda *_: self._deal(), 0.05)
+
+    def _deal(self) -> None:
+        from engine import facade
+
+        try:
+            self.match = facade.start_match(self.deck_id, self.opponent.get("deck", ""))
+            self.match.begin()
+        except Exception as exc:
+            import traceback
+
+            traceback.print_exc()
+            self._feed.text = f"[color={_hex(theme.DANGER)}]The match could not start: {exc}[/color]"
+            self.match = None
+            return
+        self.refresh()
+        if self.match.finished:
+            self._show_result()
+
+    def _rematch(self) -> None:
+        self.prepare(self.deck_id, self.opponent)
+
+    # ── painting ───────────────────────────────────────────────────────────
+    def refresh(self) -> None:
+        match = self.match
+        if match is None:
+            return
+        state = match.state()
+        actions = match.actions()
+        me = state.get("me", {})
+        op = state.get("opponent", {})
+
+        self._turn_chip.text = f"T{state.get('turn', 0)} {PHASE_LABEL.get(actions['phase'], actions['phase'])}"
+        self._opp_name.text = self.opponent.get("name", "Opponent")
+        difficulty = self.opponent.get("difficulty", "")
+        self._opp_diff.text = difficulty.title() if difficulty else "AI"
+        self._opp_counts.text = (
+            f"HAND {op.get('hand_count', 0)}   ·   FIELD {op.get('field_count', 0)}"
+            f"   ·   GIRLS {op.get('heroines', 0)}"
+        )
+        field_names = [c.get("name", "") for c in actions.get("opponent_field", [])]
+        self._opp_field.text = "  ·  ".join(field_names) if field_names else "No cards on the field."
+
+        self._mana.set_mana(me.get("pool", {}))
+        self._hint.text = self._hint_text(actions)
+        power = me.get("power") or "No power"
+        self._power.text = str(power).replace("_", " ").title()
+        self._end_button.children[0].colour = (theme.TEXT if actions["can_end"] else theme.DIM)
+
+        self._fill_feed()
+        self._fill_hand(actions)
+
+        if match.finished:
+            self._show_result()
+
+    def _hint_text(self, actions) -> str:
+        if actions["finished"]:
+            return "The match is over."
+        if not actions["my_turn"]:
+            return "The opponent is thinking…"
+        if actions["phase"] == "COUNTER_OP":
+            return "Counter window. Play an action, or end the phase."
+        playable = sum(1 for c in actions["hand"] if c["playable"])
+        if playable:
+            return f"{playable} card{'s' if playable != 1 else ''} ready. Tap one, or end the phase."
+        return "No playable cards. End the phase."
+
+    def _fill_feed(self) -> None:
+        events = self.match.events[-70:] if self.match else []
+        gold, muted, blue = _hex(theme.GOLD_DIM), _hex(theme.MUTED), _hex(theme.BLUE)
+        lines = []
+        for event in events:
+            tag = "SETUP" if not event["turn"] else f"T{event['turn']}"
+            actor = event.get("actor")
+            name = ""
+            if actor:
+                colour = gold if actor == "USER" else blue
+                name = f"[color={colour}]{_safe(actor)}[/color]  "
+            lines.append(
+                f"[color={muted}]{tag:>4}[/color]   {name}{_safe(event['message'])}"
+            )
+        self._feed.text = "\n".join(lines) or "The feed is empty."
+        self._feed.text_size = (max(self._feed_scroll.width - dp(26), 1), None)
+        Clock.schedule_once(self._scroll_feed, 0.02)
+
+    def _sync_feed_width(self, *_):
+        self._feed.text_size = (max(self._feed.width, 1), None)
+
+    def _scroll_feed(self, *_):
+        self._feed_scroll.scroll_y = 0
+
+    def _fill_hand(self, actions) -> None:
+        self._hand_box.clear_widgets()
+        field = actions.get("field", [])
+        if field:
+            self._hand_box.add_widget(Label(text="ON YOUR FIELD", size=theme.FONT_MICRO,
+                                            colour=theme.GOLD, size_hint_y=None,
+                                            height=dp(16)))
+            for card in field:
+                word = "ACTIVATE" if card.get("activatable") else ""
+                self._hand_box.add_widget(CardRow(card, action_word=word,
+                                                  on_tap=self._open_card))
+        hand = actions.get("hand", [])
+        self._hand_box.add_widget(Label(text="IN YOUR HAND", size=theme.FONT_MICRO,
+                                        colour=theme.GOLD, size_hint_y=None,
+                                        height=dp(16)))
+        if not hand:
+            self._hand_box.add_widget(Label(text="Empty hand.", size=theme.FONT_SMALL,
+                                            colour=theme.DIM, size_hint_y=None,
+                                            height=dp(24)))
+        for card in hand:
+            word = "PLAY" if card.get("playable") else ""
+            self._hand_box.add_widget(CardRow(card, action_word=word,
+                                              on_tap=self._open_card))
+        Clock.schedule_once(lambda *_: setattr(self._hand_scroll, "scroll_y", 1), 0.02)
+
+    # ── actions ────────────────────────────────────────────────────────────
+    def _open_card(self, card: dict) -> None:
+        if self.match is None or self.match.finished:
+            return
+        self._sheet.open_card(card, card.get("playable", False),
+                              card.get("activatable", False))
+        self._sheet.pos = self.pos
+        self._sheet.size = self.size
+        self.add_widget(self._sheet)
+
+    def _close_sheet(self) -> None:
+        if self._sheet.parent is self:
+            self.remove_widget(self._sheet)
+
+    def _use_card(self, card: dict) -> None:
+        if self._busy or self.match is None:
+            return
+        self._busy = True
+        try:
+            if card.get("activatable") and not card.get("playable"):
+                self.match.activate(card["id"])
+            else:
+                self.match.play(card["id"])
+        finally:
+            self._busy = False
+        self._close_sheet()
+        self.refresh()
+
+    def _end(self) -> None:
+        if self._busy or self.match is None:
+            return
+        self._busy = True
+        try:
+            self.match.end_phase()
+        finally:
+            self._busy = False
+        self.refresh()
+
+    def _show_result(self) -> None:
+        if self.match is None or not self.match.finished:
+            return
+        if self._result.parent is self:
+            return
+        self._result.show(self.match.winner or "DRAW", self.match.state()["turn"])
+        self._result.pos = self.pos
+        self._result.size = self.size
+        self.add_widget(self._result)
+
+    def _go_home(self, chip, touch):
+        if chip.collide_point(*touch.pos) and touch.button == "left":
+            self.nav("home")
+        return True

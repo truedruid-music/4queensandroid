@@ -21,6 +21,11 @@ from kivy.metrics import Metrics  # noqa: E402
 # Window.size is in dp on Windows (it reports pixels back), so ask for a phone
 # in dp and let the desktop clamp the height to its screen.
 WIDTH_DP, HEIGHT_DP = 412, 916
+if "ANDROID_ARGUMENT" not in os.environ:
+    # Config sizes are in dp, so this gives a phone-shaped window of exactly
+    # WIDTH_DP x HEIGHT_DP dp. Kivy scales it by the desktop density (1.75).
+    Config.set("graphics", "width", str(WIDTH_DP))
+    Config.set("graphics", "height", str(HEIGHT_DP))
 Config.set("graphics", "resizable", "1")
 if "--shot" not in sys.argv:
     Config.set("input", "mouse", "mouse,multitouch_on_demand")
@@ -30,7 +35,8 @@ from kivy.clock import Clock  # noqa: E402
 from kivy.core.window import Window  # noqa: E402
 from kivy.uix.screenmanager import NoTransition, ScreenManager  # noqa: E402
 
-from app import storage, theme  # noqa: E402
+from app import data, fonts, storage, theme  # noqa: E402
+from app.match import MatchScreen  # noqa: E402
 from app.screens import HomeScreen, PlayScreen, SettingsScreen  # noqa: E402
 
 
@@ -43,8 +49,7 @@ class QueensApp(App):
 
     def build(self):
         Window.clearcolor = theme.BG
-        # Window.size takes physical pixels and reports logical units back, so
-        # divide by the density to get a canvas of exactly WIDTH_DP x HEIGHT_DP.
+        fonts.register()
         Clock.schedule_once(lambda *_: self._resize(), 0.2)
         storage.ensure_profile()
 
@@ -53,20 +58,67 @@ class QueensApp(App):
             ("home", HomeScreen),
             ("play", PlayScreen),
             ("settings", SettingsScreen),
+            ("match", MatchScreen),
         ):
             self.manager.add_widget(factory(name=name, nav=self.go))
 
         if self.shot:
-            self.manager.current = self.shot if self.shot in self.manager.screen_names else "home"
-            Clock.schedule_once(self._save_shot, 2.4)
+            match_shots = ("match", "sheet", "result", "after")
+            if self.shot in match_shots:
+                self.manager.current = "match"
+            else:
+                self.manager.current = self.shot if self.shot in self.manager.screen_names else "home"
+            if self.shot in match_shots:
+                self._shot_match()
+                if self.shot in ("sheet", "result", "after"):
+                    Clock.schedule_once(self._shot_variant, 3.2)
+            Clock.schedule_once(self._save_shot, 4.8 if self.shot in match_shots else 2.4)
         return self.manager
 
-    def _resize(self) -> None:
-        Window.size = (int(WIDTH_DP / Metrics.density), int(HEIGHT_DP / Metrics.density))
+    def _shot_match(self) -> None:
+        """Give the screenshot a real match to draw."""
+        decks = data.decks()
+        opponents = data.opponents()
+        if not decks or not opponents:
+            return
+        screen = self.manager.get_screen("match")
+        screen.prepare(decks[0]["id"], opponents[0])
 
-    def go(self, name: str) -> None:
-        if name and name in self.manager.screen_names:
-            self.manager.current = name
+    def _shot_variant(self, _dt):
+        """Put the sheet or the result panel on screen for the shot."""
+        screen = self.manager.get_screen("match")
+        if screen.match is None:
+            return
+        if self.shot == "sheet":
+            actions = screen.match.actions()
+            card = next((c for c in actions["hand"] if c["playable"]), None)
+            if card is None and actions["hand"]:
+                card = actions["hand"][0]
+            if card:
+                screen._open_card(card)
+        elif self.shot == "after":
+            # Play one card through the same path a tap uses, then repaint.
+            actions = screen.match.actions()
+            card = next((c for c in actions["hand"] if c["playable"]), None)
+            if card:
+                screen._use_card(card)
+                print(f"[app] played {card['name']}")
+        else:
+            screen.match.context.victory_winner = "USER"
+            screen.refresh()
+
+    def _resize(self) -> None:
+        if "ANDROID_ARGUMENT" in os.environ:
+            return  # the phone sets its own window
+        print(f"[app] window {tuple(int(v) for v in Window.size)} density {Metrics.density}")
+
+    def go(self, name: str, **params) -> None:
+        if not name or name not in self.manager.screen_names:
+            return
+        screen = self.manager.get_screen(name)
+        if params and hasattr(screen, "prepare"):
+            screen.prepare(**params)
+        self.manager.current = name
 
     def _save_shot(self, _dt):
         target = os.path.join(ROOT, "app", "_shot.png")

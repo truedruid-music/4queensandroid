@@ -1,0 +1,40 @@
+[app]
+
+# The title on the launcher and in the task switcher.
+title = 4Queens
+
+# org.4queens.queens4 is the application id Android shows in settings.
+package.name = queens4
+package.domain = org.4queens
+
+source.dir = .
+source.include_exts = py,png,jpg,jpeg,ttf,xml,json,ini
+
+# Everything else stays in the repo but does not go on the phone.
+source.exclude_dirs = tests,tools,__pycache__,engine/__pycache__,engine/net/__pycache__
+source.exclude_patterns = _shot*.png,*.md,*.spec.bak,.gitignore,*.pyc,*.backup*
+
+version = 0.1.0
+
+# Kivy 2.3 is the last line that still supports OpenGL ES 2.0 cleanly, which is
+# what a 2020 phone gives us. lxml is needed by the rules (ingame_deck,
+# card_tags, collection_deck).
+requirements = python3,kivy==2.3.0,lxml
+
+orientation = portrait
+fullscreen = 0
+
+# Plan D9: Android 7 minimum, target the current API level.
+android.api = 36
+android.minapi = 24
+android.archs = arm64-v8a, armeabi-v7a
+android.permissions = INTERNET
+android.presplash_color = #12100f
+android.allow_backup = True
+
+# Keep the window dark before the first frame is drawn.
+android.entrypoint = org.kivy.android.PythonActivity
+
+[buildozer]
+log_level = 2
+warn_on_root = 1

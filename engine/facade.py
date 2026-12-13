@@ -5,16 +5,20 @@ helper and the Kivy clock, so a view module never imports the rules directly.
 
     from engine import facade
 
-    match = facade.start_match("200", "201", seed=7)
+    match = facade.start_match("200", "201", seed=7).begin()
+    match.actions()        -> what the player may tap right now
+    match.play(card_id)    -> play a card from hand
+    match.activate(card_id)-> activate a charm on the field
+    match.end_phase()      -> advance, then let the AI take its turn
     match.state()          -> dict snapshot, safe to render
     match.run_ai_turns()   -> advance both seats with the built-in AI
-    match.log              -> one line per rule event
+    match.events           -> recent rule lines, newest last
     match.finished, match.winner
 
-Status: Phase 1. The rules run with no Kivy widgets (see tests/phase1_no_widgets).
-The interactive layer, `actions()`, `play()` and `answer()`, arrives with the
-match view in Phase 4: it needs the pending-decision queue that the sheet UI
-consumes, and that does not exist yet. Do not add those names before they work.
+Status: Phase 4. The interactive layer exists. Rule choices that the desktop
+shows as popups (pick a colour, pick cards) are answered by the headless
+policy in ``headless_modals``: the first option wins. The sheet UI for those
+arrives later, so do not claim they are answered by the player.
 """
 
 from __future__ import annotations
@@ -80,6 +84,64 @@ class Match:
         self.deck_a = deck_a
         self.deck_b = deck_b
         self.log: list[str] = []
+        self.events: list[dict[str, Any]] = []
+        self.ai = None
+        self._db: dict | None = None
+
+    # ── setup ──────────────────────────────────────────────────────────────
+    def begin(self) -> "Match":
+        """Deal both decks and walk to the player's first main phase."""
+        from ingame_deck import InGameDeck
+
+        ctx = self.context
+        ctx.game_mode = "ai"
+        db = card_database()
+
+        # Player decks are stored under player_id 1, AI decks under 2. Retry the
+        # other seat when a deck id comes from the wrong table.
+        original = InGameDeck.load_deck
+
+        def patched(deck, deck_id="0", card_db=None, player_owner=None, deck_player_id="1"):
+            result = original(deck, deck_id, card_db, player_owner, deck_player_id)
+            if deck_player_id == "1" and not result.cards:
+                deck.cards = []
+                result = original(deck, deck_id, card_db, player_owner, "2")
+            return result
+
+        InGameDeck.load_deck = patched
+        try:
+            ctx.setup_game_state(deck_id=self.deck_a, db_dict=db, opponent_deck_id=self.deck_b)
+        finally:
+            InGameDeck.load_deck = original
+
+        try:
+            ctx.add_game_log_listener(self._on_log)
+        except Exception:
+            pass
+        self._pull_events()
+        # The coin flip can give the AI the first turn.
+        if self._ai_can_act():
+            self.run_ai()
+        return self
+
+    def _on_log(self, logger) -> None:
+        """Copy the logger's structured entries into a flat, newest-last list."""
+        events = []
+        for turn_key in logger.turn_order:
+            for entry in logger.entries_by_turn.get(turn_key, []):
+                events.append({
+                    "turn": turn_key,
+                    "actor": entry.get("actor"),
+                    "phase": entry.get("phase"),
+                    "message": entry.get("message", ""),
+                })
+        self.events = events
+        self.log = [str(e["message"]) for e in events]
+
+    def _pull_events(self) -> None:
+        logger = getattr(self.context, "game_logger", None)
+        if logger is not None and hasattr(logger, "turn_order"):
+            self._on_log(logger)
 
     # ── read side ──────────────────────────────────────────────────────────
     @property
@@ -105,7 +167,206 @@ class Match:
             "finished": self.finished,
             "winner": self.winner,
             "prompts": len(self.modals.prompts),
+            "my_turn": self._my_turn(),
+            "last_message": self.last_message(),
         }
+
+    def last_message(self) -> str:
+        """The most recent rule popup text, if any."""
+        if not self.modals.prompts:
+            return ""
+        return str(self.modals.prompts[-1].get("text", ""))
+
+    def _my_turn(self) -> bool:
+        name = getattr(getattr(self.context, "WhosTurnIsIt", None), "name", "")
+        return name == "PLAYER_TURN"
+
+    # ── interactive side ───────────────────────────────────────────────────
+    def actions(self) -> dict[str, Any]:
+        """Everything the player may tap now, as plain data."""
+        ctx = self.context
+        phase = getattr(getattr(ctx, "CurrentGameState", None), "name", "")
+        my_turn = self._my_turn()
+        me = ctx.current_player
+        in_main = phase in ("MAIN_ONE", "MAIN_TWO")
+        in_counter = phase == "COUNTER_OP"
+
+        hand = []
+        for card in _zone(ctx, me, "HAND"):
+            hand.append(_card_row(card, playable=self._can_play(card, my_turn, in_main, in_counter)))
+
+        field = []
+        for card in _zone(ctx, me, "FIELD"):
+            field.append(_card_row(
+                card,
+                activatable=(my_turn and phase in ("MAIN_ONE", "MAIN_TWO")
+                             and getattr(getattr(card, "card_type", None), "name", "") == "CHARM"
+                             and not getattr(card, "is_silenced", False)),
+            ))
+
+        opponent_field = [_card_row(card) for card in _zone(ctx, ctx.opposing_player, "FIELD")]
+        can_end = (not self.finished and my_turn
+                   and phase in ("MAIN_ONE", "MAIN_TWO", "COUNTER_OP"))
+        return {
+            "phase": phase,
+            "turn": getattr(ctx, "CurrentTurn", 0),
+            "my_turn": my_turn,
+            "hand": hand,
+            "field": field,
+            "opponent_field": opponent_field,
+            "can_end": can_end,
+            "can_power": bool(not self.finished and my_turn and getattr(me, "deck_power", None)),
+            "finished": self.finished,
+            "winner": self.winner,
+        }
+
+    def _can_play(self, card, my_turn: bool, in_main: bool, in_counter: bool) -> bool:
+        if self.finished or getattr(card, "is_frozen", False):
+            return False
+        kind = getattr(getattr(card, "card_type", None), "name", "")
+        if not (in_main or (in_counter and kind == "ACTION")):
+            return False
+        me = self.context.current_player
+        try:
+            costs = dict(getattr(card, "mana_cost", {}) or {})
+            if not me.can_afford_cost(costs, int(getattr(card, "girl_cost", 0) or 0)):
+                return False
+        except Exception:
+            return False
+        if kind == "ITEM" and getattr(me, "played_item_this_turn", False):
+            if int(getattr(me, "extra_item_plays", 0) or 0) <= 0:
+                return False
+        return True
+
+    def play(self, card_id: str) -> dict[str, Any]:
+        """Play one card from hand. Returns {ok, message}."""
+        card = self._card(card_id)
+        if card is None:
+            return {"ok": False, "message": "That card has moved."}
+        before = len(self.modals.prompts)
+        try:
+            accepted = self.context.play_card(card)
+        except Exception as exc:
+            import traceback
+
+            print(f"[facade] play failed: {exc}")
+            traceback.print_exc()
+            return {"ok": False, "message": "The play was refused."}
+        self._pull_events()
+        if self._ai_can_act():
+            self.run_ai()
+        return {"ok": bool(accepted), "message": self._new_message(before)}
+
+    def activate(self, card_id: str) -> dict[str, Any]:
+        """Activate a charm on the field."""
+        card = self._card(card_id)
+        if card is None:
+            return {"ok": False, "message": "That card has moved."}
+        before = len(self.modals.prompts)
+        try:
+            accepted = self.context.activate_card(card)
+        except Exception as exc:
+            print(f"[facade] activate failed: {exc}")
+            return {"ok": False, "message": "The activation was refused."}
+        self._pull_events()
+        if self._ai_can_act():
+            self.run_ai()
+        return {"ok": bool(accepted), "message": self._new_message(before)}
+
+    def use_power(self) -> dict[str, Any]:
+        """Use the deck power once this turn."""
+        before = len(self.modals.prompts)
+        try:
+            accepted = self.context.use_deck_power()
+        except Exception as exc:
+            print(f"[facade] deck power failed: {exc}")
+            return {"ok": False, "message": "The deck power was refused."}
+        self._pull_events()
+        if self._ai_can_act():
+            self.run_ai()
+        return {"ok": bool(accepted), "message": self._new_message(before)}
+
+    def end_phase(self) -> dict[str, Any]:
+        """Advance one phase, then hand the turn to the AI when it is theirs."""
+        if self.finished:
+            return {"ok": False, "message": "The match is over."}
+        if not self.actions()["can_end"]:
+            return {"ok": False, "message": "Not your move."}
+        before = len(self.modals.prompts)
+        self.context.goto_next_game_phase(caller="player_button")
+        if self._ai_can_act():
+            self.run_ai()
+        self._pull_events()
+        return {"ok": True, "message": self._new_message(before)}
+
+    def _new_message(self, before: int) -> str:
+        """Only messages raised by the action just taken, never an old one."""
+        new = self.modals.prompts[before:]
+        if not new:
+            return ""
+        return str(new[-1].get("text", ""))
+
+    # ── AI ─────────────────────────────────────────────────────────────────
+    def _ensure_ai(self):
+        if self.ai is None:
+            import game_assets
+            from ai_opponent import AIOpponent
+
+            self.ai = AIOpponent(card_db_path=game_assets.card_db_path(), difficulty="intermediate")
+            self.context.ai_opponent = self.ai
+        return self.ai
+
+    def _ai_can_act(self) -> bool:
+        if self.finished:
+            return False
+        ctx = self.context
+        op_turn = getattr(getattr(ctx, "WhosTurnIsIt", None), "name", "") == "OP_TURN"
+        phase = getattr(getattr(ctx, "CurrentGameState", None), "name", "")
+        return op_turn or (phase == "COUNTER_OP" and not op_turn)
+
+    def run_ai(self, max_actions: int = 160) -> "Match":
+        """Let the AI seat finish its move, then stop at the player's turn."""
+        ai = self._ensure_ai()
+        ctx = self.context
+        for _ in range(max_actions):
+            if self.finished or not self._ai_can_act():
+                break
+            try:
+                action = ai.choose_action(ctx, 2)
+            except Exception as exc:
+                print(f"[facade] AI choose_action failed: {exc}")
+                break
+            if action is None:
+                before = (ctx.CurrentTurn, ctx.CurrentGameState.name)
+                ctx.goto_next_game_phase(caller="ai_action")
+                if (ctx.CurrentTurn, ctx.CurrentGameState.name) == before:
+                    break
+                continue
+            kind = action.get("type")
+            try:
+                if kind == "play_card":
+                    ctx.play_card(action.get("card"))
+                elif kind == "activate_charm":
+                    ctx.activate_card(action.get("card"))
+                elif kind == "use_deck_power":
+                    if not ctx.use_deck_power():
+                        break
+                else:
+                    break
+            except Exception as exc:
+                print(f"[facade] AI {kind} failed: {exc}")
+                break
+        self._pull_events()
+        return self
+
+    def _card(self, card_id: str):
+        if not card_id:
+            return None
+        for player in (self.context.current_player, self.context.opposing_player):
+            for card in getattr(getattr(player, "deck", None), "cards", []) or []:
+                if getattr(card, "card_ingame_identifier", None) == card_id:
+                    return card
+        return None
 
     # ── run side ───────────────────────────────────────────────────────────
     def run_ai_turns(self, max_steps: int = 4000) -> "Match":
@@ -142,13 +403,124 @@ def _player_view(player) -> dict[str, Any]:
     if player is None:
         return {}
     deck = getattr(player, "deck", None)
+    hand = _cards_in(deck, "HAND")
+    field = _cards_in(deck, "FIELD")
     return {
         "name": getattr(player, "name", ""),
         "mana": dict(getattr(player, "mana", {}) or {}),
-        "hand": _cards_in(deck, "HAND"),
-        "field": _cards_in(deck, "FIELD"),
+        "pool": dict(getattr(player, "mana_pool", {}) or {}),
+        "hand": hand,
+        "field": field,
         "used": _cards_in(deck, "USED"),
+        "hand_count": len(hand),
+        "field_count": len(field),
+        "deck_count": len(getattr(deck, "cards", []) or []),
+        "power": str(getattr(player, "deck_power", "") or ""),
+        "heroines": sum(1 for c in field if c.get("type") == "HEROINE"),
     }
+
+
+def _zone(context, player, state_name: str) -> list:
+    """Return the live card objects in one zone."""
+    if player is None:
+        return []
+    deck = getattr(player, "deck", None)
+    getter = getattr(deck, "get_cards_in_state", None)
+    if not callable(getter):
+        return []
+    try:
+        from card import CurrentState
+
+        return list(getter(getattr(CurrentState, state_name)) or [])
+    except Exception:
+        return []
+
+
+def _card_row(card, playable: bool = False, activatable: bool = False) -> dict[str, Any]:
+    """One card as the UI needs it: text, cost, id. No game object."""
+    kind = getattr(getattr(card, "card_type", None), "name", "")
+    costs = {key: value for key, value in (getattr(card, "mana_cost", {}) or {}).items() if value}
+    return {
+        "id": getattr(card, "card_ingame_identifier", ""),
+        "number": int(getattr(card, "card_number", 0) or 0),
+        "name": getattr(card, "name", ""),
+        "type": kind,
+        "text": getattr(card, "text", "") or "",
+        "cost": costs,
+        "girl_cost": int(getattr(card, "girl_cost", 0) or 0),
+        "frozen": bool(getattr(card, "is_frozen", False)),
+        "silenced": bool(getattr(card, "is_silenced", False)),
+        "playable": bool(playable),
+        "activatable": bool(activatable),
+    }
+
+
+def card_database() -> dict:
+    """Load the card pool the rules look up, keyed by card number.
+
+    Only ``card_db.xml`` is read, which is what the desktop single-player path
+    and the AI simulator use. Decks store card numbers, not (set, number)
+    pairs, so loading set 2 or 3 into the same table would replace the base
+    card of that number with one that has no effect handler.
+    """
+    import xml.etree.ElementTree as ET
+
+    import game_assets
+    from card import Card
+
+    lookup: dict = {}
+    for file_name in ("card_db.xml",):
+        try:
+            raw = game_assets.card_db_bytes(file_name)
+        except Exception:
+            continue
+        if not raw:
+            continue
+        try:
+            root = ET.fromstring(raw)
+        except Exception as exc:
+            print(f"[facade] {file_name} did not parse: {exc}")
+            continue
+        for node in root.iter("card"):
+            number = _int(_text(node, "card_number"))
+            if not number:
+                continue
+            try:
+                lookup[number] = Card(
+                    name=_text(node, "name"),
+                    white_cost=_int(_text(node, "white_cost")),
+                    black_cost=_int(_text(node, "black_cost")),
+                    pink_cost=_int(_text(node, "pink_cost")),
+                    green_cost=_int(_text(node, "green_cost")),
+                    blue_cost=_int(_text(node, "blue_cost")),
+                    yellow_cost=_int(_text(node, "yellow_cost")),
+                    girl_cost=_int(_text(node, "girl_cost")),
+                    text=_text(node, "text"),
+                    flavor_text=_text(node, "flavor_text"),
+                    picture=_text(node, "picture") or None,
+                    logic=_text(node, "logic"),
+                    card_type=_text(node, "card_type") or "ACTION",
+                    rarity=_text(node, "rarity") or "C",
+                    card_number=number,
+                    set_identifier=_text(node, "set_identifier"),
+                    sub_type=_text(node, "sub_type"),
+                    current_state=_text(node, "current_state") or "DECK",
+                )
+            except Exception as exc:
+                print(f"[facade] card {number} did not load: {exc}")
+    return lookup
+
+
+def _text(node, tag: str) -> str:
+    child = node.find(tag)
+    return (child.text or "").strip() if child is not None and child.text else ""
+
+
+def _int(value: str) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
 
 
 def _cards_in(deck, state_name: str) -> list[dict[str, Any]]:
@@ -196,5 +568,7 @@ def start_match(deck_a: str, deck_b: str, *, seed: int | None = None) -> Match:
 
     context = ingame_context.GameContext()
     context.modals = modals
+    # The rules flash toasts through this object. There is no screen here.
+    context.notification_manager = headless_modals.HeadlessNotices()
 
     return Match(context, modals, str(deck_a), str(deck_b))
