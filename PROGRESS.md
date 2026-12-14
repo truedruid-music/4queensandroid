@@ -130,6 +130,15 @@ Last updated: 2026-12-13.
   sits under `HAND n · FIELD n · GIRLS n` in the top panel, which grew by 18 dp.
   Violet joined the order for set 3 charms. Shot check: two rows drawn with a
   part-spent pool (`1/2`, `0/1` dim, `3/3`, ...) and a rival row of `1/1`, `2/3`.
+- **Phase 9l (cost symbols, the play as a picture)**: a card's cost is now the
+  game's mana symbols and a number, not letters: `CardRow` (both shapes) and the
+  card sheet use a new `ManaCost` row of `Pip`s. A dark colour sits on a pale
+  disc (`ManaSymbol`), because Black's own symbol is black and read as nothing on
+  the dark plates. The play flash shows the card face instead of a sentence: the
+  caption "YOU PLAYED" / "OPPONENT PLAYED" over the face, which takes the box
+  height. A card with no face file still gets the old big sentence. The face is
+  found by name in the state (`_number_for`), so `_cards_in` in `facade` now
+  carries `number`. `PLAY_FLASH_SECONDS` is 2.2 now that the box shows a card.
 - **Phase 8c (face first, tinted rows)**: the card sheet now gives the face four
   fifths of the screen and keeps a thin strip under it for the name, the cost,
   the text and the action. Cards rows are tinted by mana colour, like the card
@@ -156,6 +165,9 @@ Last updated: 2026-12-13.
 ## Gotchas found
 
 - Kivy's `sp()` returns **-26.25** on this machine. Use `dp()` for fonts.
+- `kit.Label` takes `colour=` as a build-time argument and turns it into Kivy's
+  `color`. Setting `.colour` on a label after it is built changes nothing: the
+  text keeps its old colour and no error is raised. Set `.color`.
 - A widget with `size_hint=(None, None)` and no `height` keeps Kivy's default
   100 px. A `BoxLayout` does not clip, so that widget drew over the lines above
   it, and its width pushed the row's other children off to the left. Give every

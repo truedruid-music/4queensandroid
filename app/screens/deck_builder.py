@@ -80,7 +80,7 @@ class StepperRow(Panel):
     def set_count(self, count: int, card: dict) -> None:
         capped = min(MAX_COPIES, int(card.get("owned") or 0))
         self._count.text = str(count) if count else "\u00b7"
-        self._count.colour = theme.GOLD if count else theme.DIM
+        self._count.color = theme.GOLD if count else theme.DIM
         self.set_border(theme.GOLD_DIM if count else theme.LINE)
 
 

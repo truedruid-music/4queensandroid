@@ -745,6 +745,8 @@ def _cards_in(deck, state_name: str) -> list[dict[str, Any]]:
     for card in cards:
         rows.append({
             "name": getattr(card, "name", ""),
+            # The number finds the card face; the UI draws it, so keep it here.
+            "number": int(getattr(card, "card_number", 0) or 0),
             "cost": dict(getattr(card, "mana_cost", {}) or {}),
             "type": getattr(getattr(card, "card_type", None), "name", ""),
         })

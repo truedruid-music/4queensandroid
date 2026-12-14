@@ -17,6 +17,7 @@ import traceback
 from kivy.clock import Clock
 from kivy.graphics import Color, Ellipse, Rectangle
 from kivy.metrics import dp
+from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.image import Image
@@ -52,10 +53,6 @@ def _art_path(number) -> str:
     return path if os.path.exists(path) else ""
 
 MANA_ORDER = ("WHITE", "BLACK", "BLUE", "GREEN", "PINK", "YELLOW", "VIOLET")
-MANA_LETTER = {
-    "WHITE": "W", "BLACK": "B", "BLUE": "U",
-    "GREEN": "G", "PINK": "P", "YELLOW": "Y",
-}
 
 TYPE_COLOUR = {
     "HEROINE": theme.GOLD,
@@ -72,7 +69,7 @@ AI_STEP_PAUSE = 0.4
 AI_PLAY_KINDS = ("play_card", "activate_charm", "use_deck_power")
 
 # A play takes over the timeline for a moment, then gives it back.
-PLAY_FLASH_SECONDS = 1.6
+PLAY_FLASH_SECONDS = 2.2
 PLAY_LINE = re.compile(r"^(USER|OP) played (.+?)\.$")
 
 # The rule words a question can use, said in plain English under the question.
@@ -161,6 +158,35 @@ class ManaDot(Widget):
         self._dot.size = (radius * 2, radius * 2)
 
 
+class ManaSymbol(AnchorLayout):
+    """A mana picture. A dark colour sits on a pale disc, or it would vanish.
+
+    Black's own symbol is black: on the dark plates it read as nothing at all.
+    """
+
+    def __init__(self, name, size, **kwargs):
+        kwargs.setdefault("size_hint", (None, None))
+        kwargs.setdefault("size", (size, size))
+        kwargs.setdefault("pos_hint", {"center_y": 0.5})
+        super().__init__(**kwargs)
+        colour = theme.mana_colour(name)
+        if 0.299 * colour[0] + 0.587 * colour[1] + 0.114 * colour[2] < 0.35:
+            with self.canvas.before:
+                Color(*theme.LINE[:3], 0.9)
+                self._disc = Ellipse()
+            self.bind(pos=self._sync_disc, size=self._sync_disc)
+            self._sync_disc()
+        path = _mana_icon(name)
+        if path:
+            self.add_widget(Image(source=path, fit_mode="contain"))
+        else:
+            self.add_widget(ManaDot(colour))
+
+    def _sync_disc(self, *_):
+        self._disc.pos = self.pos
+        self._disc.size = self.size
+
+
 class Pip(BoxLayout):
     """One mana colour: its symbol, then how much is left of its capacity.
 
@@ -180,15 +206,7 @@ class Pip(BoxLayout):
         kwargs.setdefault("size", (self.SYMBOL + dp(4) + self.DIGIT * len(text), dp(18)))
         kwargs.setdefault("spacing", dp(1))
         super().__init__(**kwargs)
-        path = _mana_icon(name)
-        if path:
-            self.add_widget(Image(source=path, fit_mode="contain",
-                                  size_hint=(None, None),
-                                  size=(self.SYMBOL, self.SYMBOL),
-                                  pos_hint={"center_y": 0.5}))
-        else:
-            self.add_widget(ManaDot(theme.mana_colour(name),
-                                    pos_hint={"center_y": 0.5}))
+        self.add_widget(ManaSymbol(name, self.SYMBOL))
         # A label left to its own size never wraps: the count stays on one line.
         self.add_widget(Label(text=text, size=theme.FONT_MICRO,
                               colour=theme.TEXT if count else theme.DIM,
@@ -196,6 +214,29 @@ class Pip(BoxLayout):
                               text_size=(None, None), height=dp(16),
                               width=self.DIGIT * len(text),
                               pos_hint={"center_y": 0.5}))
+
+
+class ManaCost(BoxLayout):
+    """A card's cost as symbols and counts: the White face, then the number."""
+
+    def __init__(self, costs=None, **kwargs):
+        kwargs.setdefault("orientation", "horizontal")
+        kwargs.setdefault("size_hint", (None, None))
+        kwargs.setdefault("height", dp(18))
+        kwargs.setdefault("spacing", dp(4))
+        kwargs.setdefault("pos_hint", {"center_y": 0.5})
+        super().__init__(**kwargs)
+        self.bind(minimum_width=self.setter("width"))
+        self.set_costs(costs)
+
+    def set_costs(self, costs) -> None:
+        """Draw one pip per colour the card costs, in the fixed colour order."""
+        self.clear_widgets()
+        costs = costs or {}
+        for name in MANA_ORDER:
+            amount = int(costs.get(name, 0) or 0)
+            if amount:
+                self.add_widget(Pip(name, amount))
 
 
 class ManaRow(BoxLayout):
@@ -274,6 +315,9 @@ class CardRow(Tappable):
                          spacing=dp(6))
         meta.add_widget(Label(text=self._meta_text(), size=theme.FONT_MICRO, markup=True,
                               colour=theme.DIM, shorten=True))
+        # The cost wears the game's own mana symbols, not letters.
+        if self.card.get("cost"):
+            meta.add_widget(ManaCost(self.card.get("cost")))
         if self._action_word:
             meta.add_widget(Label(text=self._action_word, size=theme.FONT_MICRO,
                                   colour=theme.GOLD, size_hint_x=None, width=dp(58),
@@ -284,18 +328,25 @@ class CardRow(Tappable):
         """One line: the name, then what it costs or the word that says it is ready."""
         line = BoxLayout(orientation="horizontal", spacing=dp(6))
         line.add_widget(self._name_label(theme.FONT_SMALL))
-        right = self._action_word or self._short_cost()
-        line.add_widget(Label(text=right, size=theme.FONT_MICRO,
-                              colour=theme.GOLD if self._usable else theme.DIM,
-                              size_hint_x=None, width=dp(56), halign="right",
-                              shorten=True))
+        right = BoxLayout(orientation="horizontal", size_hint_x=None, spacing=dp(4),
+                          pos_hint={"center_y": 0.5})
+        right.bind(minimum_width=right.setter("width"))
+        if self._action_word:
+            right.add_widget(Label(text=self._action_word, size=theme.FONT_MICRO,
+                                   colour=theme.GOLD, size_hint_x=None, width=dp(56),
+                                   halign="right", shorten=True))
+        elif self.card.get("cost"):
+            right.add_widget(ManaCost(self.card.get("cost")))
+        else:
+            right.add_widget(Label(text=self._free_word(), size=theme.FONT_MICRO,
+                                   colour=theme.GOLD if self._usable else theme.DIM,
+                                   size_hint_x=None, width=dp(56), halign="right",
+                                   shorten=True))
+        line.add_widget(right)
         self.add_widget(line)
 
-    def _short_cost(self) -> str:
-        """The cost in two or three letters: 2U, 1G, free."""
-        costs = self.card.get("cost") or {}
-        if costs:
-            return " ".join(f"{n}{MANA_LETTER.get(k, k)}" for k, n in costs.items())
+    def _free_word(self) -> str:
+        """A card with no cost says what it is instead: free, or its type."""
         kind_name = str(self.card.get("type", ""))
         return "free" if kind_name == "ITEM" else kind_name.title()
 
@@ -305,8 +356,6 @@ class CardRow(Tappable):
         tint = _hex(TYPE_COLOUR.get(kind_name, theme.MUTED))
         bits = [f"[color={tint}]{kind_name.title()}[/color]"]
         costs = card.get("cost") or {}
-        if costs:
-            bits.append(" ".join(f"{n} {MANA_LETTER.get(k, k)}" for k, n in costs.items()))
         if card.get("girl_cost"):
             bits.append(f"{card['girl_cost']} girl")
         if card.get("frozen"):
@@ -368,9 +417,16 @@ class CardSheet(Widget):
         head.add_widget(close)
         self._panel.add_widget(head)
 
+        # The cost reads as symbols; the line keeps room for the girl count and
+        # the card number.
+        cost_line = BoxLayout(orientation="horizontal", size_hint_y=None,
+                              height=dp(18), spacing=dp(8))
+        self._cost_mana = ManaCost()
+        cost_line.add_widget(self._cost_mana)
         self._cost = Label(text="", size=theme.FONT_MICRO, colour=theme.MUTED,
-                           size_hint_y=None, height=dp(16), shorten=True)
-        self._panel.add_widget(self._cost)
+                           shorten=True)
+        cost_line.add_widget(self._cost)
+        self._panel.add_widget(cost_line)
 
         body = ScrollView(do_scroll_x=False, bar_width=dp(2),
                           bar_color=(*theme.GOLD_DIM[:3], 0.5))
@@ -421,7 +477,8 @@ class CardSheet(Widget):
         self._kind.text = str(card.get("type", "CARD")).upper()
         self._name.text = card.get("name", "Card")
         costs = card.get("cost") or {}
-        bits = [f"{n} {k.title()}" for k, n in costs.items()]
+        self._cost_mana.set_costs(costs)
+        bits = []
         if card.get("girl_cost"):
             bits.append(f"{card['girl_cost']} girl")
         number = card.get("number") or 0
@@ -1013,10 +1070,20 @@ class MatchScreen(Screen):
         self._feed.bind(width=self._sync_feed_width)
         self._feed_scroll.add_widget(self._feed)
         self._timeline_panel.add_widget(self._feed_scroll)
-        # A play takes the box for a moment: the feed hides, the play shows big.
+        # A play takes the box for a moment: the feed hides and the card face
+        # shows, named by a short caption above it.
+        self._play_box = BoxLayout(orientation="vertical", size_hint_y=None,
+                                   height=0, opacity=0, spacing=dp(4))
+        self._play_caption = Label(text="", size=theme.FONT_SMALL, colour=theme.GOLD,
+                                   size_hint_y=None, height=dp(20), halign="center")
+        self._play_box.add_widget(self._play_caption)
+        self._play_art = Image(fit_mode="contain")
+        self._play_box.add_widget(self._play_art)
+        # A card the asset build wrote no face for still gets its name, big.
         self._play_line = Label(text="", size=theme.FONT_TITLE, colour=theme.GOLD,
                                 wrap=True, halign="center", valign="middle",
                                 size_hint_y=None, height=0, opacity=0)
+        self._timeline_panel.add_widget(self._play_box)
         self._timeline_panel.add_widget(self._play_line)
         root.add_widget(self._timeline_panel)
 
@@ -1239,7 +1306,7 @@ class MatchScreen(Screen):
         ready = bool(actions.get("can_power"))
         self._power_chip._bg_colour.rgba = theme.GOLD_DIM if ready else theme.PANEL_3
         self._power_chip.color = theme.BG if ready else theme.MUTED
-        self._end_button.children[0].colour = (theme.TEXT if actions["can_end"] else theme.DIM)
+        self._end_button.children[0].color = (theme.TEXT if actions["can_end"] else theme.DIM)
 
         self._fill_feed()
         self._fill_hand(actions)
@@ -1275,21 +1342,55 @@ class MatchScreen(Screen):
         if found:
             self._flash_play(*found)
 
+    def _number_for(self, name: str) -> int:
+        """The card number behind a play, found on the seat that holds it now."""
+        match = self.match
+        if match is None:
+            return 0
+        state = match.state()
+        for seat in ("me", "opponent"):
+            zones = state.get(seat) or {}
+            for zone in ("field", "used", "hand"):
+                for card in zones.get(zone) or []:
+                    if card.get("name") == name and card.get("number"):
+                        try:
+                            return int(card["number"])
+                        except (TypeError, ValueError):
+                            return 0
+        return 0
+
     def _flash_play(self, actor: str, name: str) -> None:
-        """Dim the timeline and say the play in large type, then give it back."""
+        """Give the timeline to the card just played, then give it back."""
         # A rule sheet is the player's to read: leave the box alone under it.
         if any(child is not None and child.parent is self
                for child in (self._sheet, self._prompt, self._result)):
             return
         mine = actor == "USER"
-        self._play_line.text = (f"You played {name}." if mine
-                                else f"Opponent played {name}.")
-        self._play_line.colour = theme.GOLD if mine else theme.BLUE
-        self._play_line.opacity = 1
-        self._play_line.size_hint_y = 1
+        art = _art_path(self._number_for(name))
         self._feed_scroll.size_hint_y = 0
         self._feed.opacity = 0
         self._timeline_panel.set_colour(theme.BG_SOFT)
+        if art:
+            # The face says which card it is: a short caption is enough.
+            self._play_art.source = art
+            self._play_caption.text = "YOU PLAYED" if mine else "OPPONENT PLAYED"
+            self._play_caption.color = theme.GOLD if mine else theme.BLUE
+            self._play_box.opacity = 1
+            self._play_box.size_hint_y = 1
+            self._play_line.text = ""
+            self._play_line.opacity = 0
+            self._play_line.size_hint_y = None
+            self._play_line.height = 0
+        else:
+            # No face for this card: say the play in large type instead.
+            self._play_box.opacity = 0
+            self._play_box.size_hint_y = None
+            self._play_box.height = 0
+            self._play_line.text = (f"You played {name}." if mine
+                                    else f"Opponent played {name}.")
+            self._play_line.color = theme.GOLD if mine else theme.BLUE
+            self._play_line.opacity = 1
+            self._play_line.size_hint_y = 1
         if self._flash_event is not None:
             self._flash_event.cancel()
         self._flash_event = Clock.schedule_once(lambda *_: self._hide_flash(),
@@ -1297,6 +1398,10 @@ class MatchScreen(Screen):
 
     def _hide_flash(self) -> None:
         self._flash_event = None
+        self._play_caption.text = ""
+        self._play_box.opacity = 0
+        self._play_box.size_hint_y = None
+        self._play_box.height = 0
         self._play_line.text = ""
         self._play_line.opacity = 0
         self._play_line.size_hint_y = None
