@@ -122,6 +122,11 @@ jobs:
       # its APK, so stop the job here instead.
       - name: Check the APK signer
         run: |
+          echo "--- keystores the build may have used ---"
+          ls -l "$HOME/.android" || true
+          find "$HOME" -name 'debug.keystore' 2>/dev/null | head -20
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android 2>&1 \
+            | grep -i "sha256" || true
           SDK="$HOME/.buildozer/android/platform/android-sdk"
           APK=$(ls bin/*.apk | head -1)
           DIGEST=$("$SDK/build-tools/36.0.0/apksigner" verify --print-certs "$APK" \
