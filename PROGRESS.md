@@ -181,6 +181,12 @@ tap on a row opens the full card (`facade._cards_in` now carries `text` and
   `assets/cards`, so no face is missing. Shot checks: the girl pip beside the
   colour pips, the Peak question with Rosaria's face, three gold heroine pills
   in the rival panel, the surrender sheet, and a folded question.
+- **Phase 9o (mana symbols in the deck builder)**: a `StepperRow` shows the
+  card's cost as the game's mana symbols, from the same `ManaCost` row a match
+  uses (`app.match.view`), beside the type and the owned count. The letters
+  (`2 W 1 B`) are gone; a card with no cost says `no cost`. A girl cost does not
+  show here: `data.cards()` carries only mana. Shot check: a filter list of
+  Heroine, Item, Event and Charm rows, each with its pips.
 - **Phase 8c (face first, tinted rows)**: the card sheet now gives the face four
   fifths of the screen and keeps a thin strip under it for the name, the cost,
   the text and the action. Cards rows are tinted by mana colour, like the card

@@ -63,8 +63,17 @@ class StepperRow(Panel):
 
         left = BoxLayout(orientation="vertical", spacing=dp(1))
         left.add_widget(Label(text=card["name"], size=theme.FONT_BODY, shorten=True))
-        left.add_widget(Label(text=_subtitle(card), size=theme.FONT_MICRO,
+        # The cost wears the game's own mana symbols, as it does in a match.
+        meta = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(18),
+                         spacing=dp(6))
+        meta.add_widget(Label(text=_subtitle(card), size=theme.FONT_MICRO,
                               colour=theme.MUTED, shorten=True))
+        costs = card.get("costs") or {}
+        if costs:
+            from app.match.view import ManaCost
+
+            meta.add_widget(ManaCost(costs))
+        left.add_widget(meta)
         self.add_widget(left)
 
         self._count = Label(text="", size=theme.FONT_BODY, colour=theme.GOLD,
@@ -85,13 +94,12 @@ class StepperRow(Panel):
 
 
 def _subtitle(card: dict) -> str:
+    """The type and the owned count. The cost is a row of symbols, not letters."""
     kind = str(card.get("type") or "CARD").title()
-    letters = {"WHITE": "W", "BLACK": "B", "BLUE": "U", "GREEN": "G", "PINK": "P",
-               "YELLOW": "Y"}
-    costs = card.get("costs") or {}
-    cost = " ".join(f"{amount} {letters.get(name, name[:1])}"
-                    for name, amount in costs.items()) or "no cost"
-    return f"{kind}  ·  {cost}  ·  own {card.get('owned', 0)}"
+    text = f"{kind}  ·  own {card.get('owned', 0)}"
+    if not (card.get("costs") or {}):
+        text += "  ·  no cost"
+    return text
 
 
 class PowerSheet(Widget):
