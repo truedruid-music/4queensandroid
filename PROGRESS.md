@@ -98,6 +98,18 @@ Last updated: 2026-12-13.
   The drag in `kit.Tappable._scroll_by` subtracts the finger's step, because
   `scroll_y` 1 shows the top of a list: it added the step and ran every list the
   wrong way.
+- **Phase 9i (rival paced, whole hand in view, sealed Journey)**: the rival's
+  turn now plays out one step at a time. `facade.Match.ai_step_hook` is called
+  after each AI step (`play_card`, `activate_charm`, `use_deck_power`, or
+  `phase`) once `_pull_events` has run; the match screen sets the hook to
+  `MatchScreen._ai_pace`, which repaints the timeline on the UI thread and then
+  sleeps on the job thread: 1.5 s after a play, 0.4 s after a phase change.
+  `MatchScreen.pace_ai = False` turns the pauses off for a screenshot. The hand
+  no longer hides cards below the fold: `_hand_metrics` shrinks the rows (two
+  lines down to one), then lets the hand panel grow to half the screen, so a
+  hand of eight or more cards is fully on screen. A Journey that has not
+  unlocked shows no objectives and no prize: `JourneySheet.show` draws a short
+  "sealed" card with the turn it opens on. Shot modes `journey` added.
 - **Phase 8c (face first, tinted rows)**: the card sheet now gives the face four
   fifths of the screen and keeps a thin strip under it for the name, the cost,
   the text and the action. Cards rows are tinted by mana colour, like the card
@@ -132,6 +144,9 @@ Last updated: 2026-12-13.
 - `pick_x_cards_from_card_list_modal` takes `(num_cards, card_list)`. Getting
   that order wrong crashed every card-pick effect.
 - The rules need `ctx.notification_manager`; `HeadlessNotices` stands in.
+- The rules finish a whole AI turn inside one call, so a UI cannot show the
+  rival's plays as they happen without a hook: `facade.Match.ai_step_hook`
+  fires per step, and the view sleeps on the job thread, never the UI thread.
 - Buildozer reads `p4a.branch` from the **`[app]`** section, not `[buildozer]`.
   In the wrong section it is ignored and the newest packer is cloned.
 - lxml does not compile against Python 3.14, which python-for-android now

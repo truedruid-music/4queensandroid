@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 import traceback
 
 from kivy.clock import Clock
@@ -52,6 +53,12 @@ TYPE_COLOUR = {
     "ITEM": theme.MUTED,
     "CHARM": theme.MANA["VIOLET"],
 }
+
+# The rival's turn is paced: a wait before the next step, and a shorter one
+# between phase changes so the turn does not drag.
+AI_PLAY_PAUSE = 1.5
+AI_STEP_PAUSE = 0.4
+AI_PLAY_KINDS = ("play_card", "activate_charm", "use_deck_power")
 
 PHASE_LABEL = {
     "PRE_GAME": "Dealing",
@@ -147,37 +154,70 @@ class ManaRow(BoxLayout):
 
 
 class CardRow(Tappable):
-    """One card as a text row. Gold edge when it can be used now."""
+    """One card as a text row. Gold edge when it can be used now.
 
-    def __init__(self, card, action_word="", on_tap=None, **kwargs):
+    Two shapes: the roomy row (name, then type and cost) and the compact row
+    (one line, cost on the right). A big hand uses the compact row so every
+    card stays on the screen without a scroll.
+    """
+
+    def __init__(self, card, action_word="", on_tap=None, compact=False,
+                 height=None, **kwargs):
         self.card = card
         self.on_tap = on_tap
         self._action_word = action_word
+        self._compact = bool(compact)
         kwargs.setdefault("size_hint_y", None)
-        kwargs.setdefault("height", dp(50))
-        kwargs.setdefault("padding", [dp(10), dp(4)])
+        kwargs.setdefault("height", height or (dp(32) if compact else dp(50)))
+        kwargs.setdefault("padding", [dp(10), dp(2)] if compact else [dp(10), dp(4)])
         kwargs.setdefault("spacing", dp(0))
-        usable = bool(card.get("playable") or card.get("activatable"))
-        kwargs.setdefault("colour", theme.PANEL_2 if usable else theme.BG_SOFT)
-        kwargs.setdefault("border", theme.GOLD_DIM if usable else theme.LINE)
+        self._usable = bool(card.get("playable") or card.get("activatable"))
+        kwargs.setdefault("colour", theme.PANEL_2 if self._usable else theme.BG_SOFT)
+        kwargs.setdefault("border", theme.GOLD_DIM if self._usable else theme.LINE)
         # A hand card wears the same colours as its row on the Cards screen.
         kwargs.setdefault("tint", theme.card_colours(card.get("cost"), card.get("type")))
         super().__init__(**kwargs)
+        if compact:
+            self._add_compact()
+        else:
+            self._add_roomy()
 
-        title = Label(text=card.get("name", "Card"), size=theme.FONT_BODY,
-                      colour=theme.TEXT if usable else theme.MUTED,
-                      shorten=True, size_hint_y=None, height=dp(22))
-        self.add_widget(title)
+    def _name_label(self, size, height=None):
+        kwargs = {"size_hint_y": None, "height": height} if height else {}
+        return Label(text=self.card.get("name", "Card"), size=size,
+                     colour=theme.TEXT if self._usable else theme.MUTED,
+                     shorten=True, **kwargs)
 
+    def _add_roomy(self) -> None:
+        self.add_widget(self._name_label(theme.FONT_BODY, dp(22)))
         meta = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(18),
                          spacing=dp(6))
         meta.add_widget(Label(text=self._meta_text(), size=theme.FONT_MICRO, markup=True,
                               colour=theme.DIM, shorten=True))
-        if action_word:
-            meta.add_widget(Label(text=action_word, size=theme.FONT_MICRO,
+        if self._action_word:
+            meta.add_widget(Label(text=self._action_word, size=theme.FONT_MICRO,
                                   colour=theme.GOLD, size_hint_x=None, width=dp(58),
                                   halign="right"))
         self.add_widget(meta)
+
+    def _add_compact(self) -> None:
+        """One line: the name, then what it costs or the word that says it is ready."""
+        line = BoxLayout(orientation="horizontal", spacing=dp(6))
+        line.add_widget(self._name_label(theme.FONT_SMALL))
+        right = self._action_word or self._short_cost()
+        line.add_widget(Label(text=right, size=theme.FONT_MICRO,
+                              colour=theme.GOLD if self._usable else theme.DIM,
+                              size_hint_x=None, width=dp(56), halign="right",
+                              shorten=True))
+        self.add_widget(line)
+
+    def _short_cost(self) -> str:
+        """The cost in two or three letters: 2U, 1G, free."""
+        costs = self.card.get("cost") or {}
+        if costs:
+            return " ".join(f"{n}{MANA_LETTER.get(k, k)}" for k, n in costs.items())
+        kind_name = str(self.card.get("type", ""))
+        return "free" if kind_name == "ITEM" else kind_name.title()
 
     def _meta_text(self) -> str:
         card = self.card
@@ -662,6 +702,8 @@ class JourneySheet(Widget):
     def __init__(self, on_close, **kwargs):
         super().__init__(**kwargs)
         self._on_close = on_close
+        # A sealed Journey is two lines long; it does not need a tall sheet.
+        self._compact = False
         with self.canvas.before:
             self._dim = Color(0, 0, 0, 0.86)
             self._scrim = Rectangle(pos=self.pos, size=self.size)
@@ -700,11 +742,30 @@ class JourneySheet(Widget):
     def _sync(self, *_):
         self._scrim.pos = self.pos
         self._scrim.size = self.size
-        height = min(self.height * 0.72, dp(600))
+        height = min(self.height * 0.72, dp(230) if self._compact else dp(600))
         self._panel.pos = (self.x, self.y)
         self._panel.size = (self.width, height)
 
     def show(self, journey: dict) -> "JourneySheet":
+        self._list.clear_widgets()
+        locked = not journey.get("active") and not (journey.get("completed_by") or "")
+        self._compact = locked
+        if locked:
+            # A Journey keeps its secret until it opens: no goals, no prize.
+            self._name.text = "A sealed Journey"
+            self._text.text = "Its goals and its prize stay hidden until it opens."
+            unlock = int(journey.get("unlock_turn") or 0)
+            till = journey.get("turns_until")
+            if till == 0:
+                self._status.text = "It opens now. Answer your turn to see it."
+            elif till == 1:
+                self._status.text = "It opens next turn."
+            elif unlock:
+                self._status.text = f"It opens on turn {unlock}."
+            else:
+                self._status.text = "It is not open yet."
+            self._sync()
+            return self
         self._name.text = journey.get("name") or "The Journey"
         self._text.text = journey.get("text") or ""
         done_by = journey.get("completed_by") or ""
@@ -718,7 +779,6 @@ class JourneySheet(Widget):
             status = (f"Not live yet. It opens on turn {journey.get('unlock_turn')}.")
         self._status.text = status
 
-        self._list.clear_widgets()
         objectives = journey.get("objectives") or []
         progress = journey.get("progress") or {}
         for title, key in (("YOU", "USER"), ("RIVAL", "OP")):
@@ -786,6 +846,8 @@ class MatchScreen(Screen):
         self.deck_id = ""
         self.opponent = {}
         self._busy = False
+        # The screenshot runner turns the rival's pauses off.
+        self.pace_ai = True
 
         with self.canvas.before:
             self._bg = Color(*theme.BG)
@@ -865,6 +927,7 @@ class MatchScreen(Screen):
         self._hand_scroll.add_widget(self._hand_box)
         hand_panel.add_widget(self._hand_scroll)
         root.add_widget(hand_panel)
+        self._hand_panel = hand_panel
 
         # Footer
         footer = Panel(size_hint_y=None, height=dp(72), padding=[dp(12), dp(8)],
@@ -929,8 +992,28 @@ class MatchScreen(Screen):
             self.match = None
             return
         self.match = match
+        # The rival's plays are paced, one at a time, on the timeline.
+        match.ai_step_hook = self._ai_pace
         # The deal can raise a rule question too, so it runs off the UI thread.
         self._run(match.begin)
+
+    def _ai_pace(self, kind: str) -> None:
+        """Hold the rival's next step back, and paint what just happened.
+
+        Called on the job thread. The feed is repainted on the UI thread, then
+        this thread waits, so the player sees one play at a time.
+        """
+        Clock.schedule_once(lambda *_: self._paint_rival_turn(), 0)
+        if not self.pace_ai:
+            return
+        time.sleep(AI_PLAY_PAUSE if kind in AI_PLAY_KINDS else AI_STEP_PAUSE)
+
+    def _paint_rival_turn(self) -> None:
+        """The rival is playing: show the newest rule lines and say so."""
+        if self.match is None:
+            return
+        self._hint.text = "The opponent is playing\u2026"
+        self._fill_feed()
 
     # ── the job thread ─────────────────────────────────────────────────────
     def _run(self, work) -> None:
@@ -1080,28 +1163,60 @@ class MatchScreen(Screen):
     def _scroll_feed(self, *_):
         self._feed_scroll.scroll_y = 0
 
+    def _hand_metrics(self, count: int):
+        """The row, header and panel heights that fit the whole hand at once.
+
+        A short hand keeps the roomy row. A long one shrinks the rows, then takes
+        more of the screen, so nothing is left below the fold.
+        """
+        spacing = dp(4)
+        chrome = dp(16) + dp(22)   # panel padding, then the mana head line
+        # Before the first layout the screen has no height yet: take a phone.
+        cap = self.height * 0.5 if self.height > 1 else dp(360)
+        room = dp(300) - chrome - spacing * max(count - 1, 0)
+        row_h = min(dp(50), room / max(count, 1))
+        if row_h < dp(26):
+            # Too many cards for a fixed panel: the hand takes more of the screen.
+            room = cap - chrome - spacing * max(count - 1, 0)
+            row_h = min(dp(50), max(dp(24), room / max(count, 1)))
+        header_h = min(row_h, dp(15))
+        panel_h = chrome + row_h * count + spacing * max(count - 1, 0)
+        return row_h, header_h, min(panel_h, cap)
+
     def _fill_hand(self, actions) -> None:
-        self._hand_box.clear_widgets()
         field = actions.get("field", [])
-        if field:
-            self._hand_box.add_widget(Label(text="ON YOUR FIELD", size=theme.FONT_MICRO,
+        hand = actions.get("hand", [])
+        # Every line the panel must show, headers included.
+        count = len(field) + len(hand) + (1 if field else 0) + 1
+        if not hand:
+            count += 1
+        row_h, header_h, panel_h = self._hand_metrics(count)
+        self._hand_panel.height = panel_h
+        self._hand_box.spacing = dp(4)
+        compact = row_h < dp(44)
+
+        def header(text):
+            self._hand_box.add_widget(Label(text=text, size=theme.FONT_MICRO,
                                             colour=theme.GOLD, size_hint_y=None,
-                                            height=dp(16)))
+                                            height=header_h))
+
+        self._hand_box.clear_widgets()
+        if field:
+            header("ON YOUR FIELD")
             for card in field:
                 word = "ACTIVATE" if card.get("activatable") else ""
                 self._hand_box.add_widget(CardRow(card, action_word=word,
+                                                  compact=compact, height=row_h,
                                                   on_tap=self._open_card))
-        hand = actions.get("hand", [])
-        self._hand_box.add_widget(Label(text="IN YOUR HAND", size=theme.FONT_MICRO,
-                                        colour=theme.GOLD, size_hint_y=None,
-                                        height=dp(16)))
+        header("IN YOUR HAND")
         if not hand:
             self._hand_box.add_widget(Label(text="Empty hand.", size=theme.FONT_SMALL,
                                             colour=theme.DIM, size_hint_y=None,
-                                            height=dp(24)))
+                                            height=row_h))
         for card in hand:
             word = "PLAY" if card.get("playable") else ""
             self._hand_box.add_widget(CardRow(card, action_word=word,
+                                              compact=compact, height=row_h,
                                               on_tap=self._open_card))
         Clock.schedule_once(lambda *_: setattr(self._hand_scroll, "scroll_y", 1), 0.02)
 

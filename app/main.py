@@ -73,7 +73,8 @@ class QueensApp(App):
             self.manager.add_widget(factory(name=name, nav=self.go))
 
         if self.shot:
-            match_shots = ("match", "sheet", "result", "after", "prompt", "answered")
+            match_shots = ("match", "sheet", "result", "after", "prompt", "answered",
+                           "journey")
             if self.shot in match_shots:
                 self.manager.current = "match"
             else:
@@ -101,9 +102,14 @@ class QueensApp(App):
                     0.6)
             if self.shot in match_shots:
                 self._shot_match()
-                if self.shot in ("sheet", "result", "after", "prompt", "answered"):
+                if self.shot in ("sheet", "result", "after", "prompt", "answered",
+                                 "journey"):
                     Clock.schedule_once(self._shot_variant, 3.2)
-            delay = 7.0 if self.shot == "answered" else (4.8 if self.shot in match_shots else 2.4)
+                if self.shot == "journey":
+                    # The Journey exists only after the deal, so this waits.
+                    Clock.schedule_once(self._shot_journey, 5.0)
+            delay = (7.2 if self.shot in ("answered", "journey")
+                     else (4.8 if self.shot in match_shots else 2.4))
             Clock.schedule_once(self._save_shot, delay)
         return self.manager
 
@@ -114,7 +120,22 @@ class QueensApp(App):
         if not decks or not opponents:
             return
         screen = self.manager.get_screen("match")
+        # A shot does not wait for the rival's turn to play out.
+        screen.pace_ai = False
         screen.prepare(decks[0]["id"], opponents[0])
+
+    def _shot_journey(self, _dt):
+        """Open the Journey sheet on a dealt match: sealed until it unlocks."""
+        from app.match.view import JourneySheet
+
+        screen = self.manager.get_screen("match")
+        if screen.match is None:
+            return
+        sheet = JourneySheet(on_close=lambda: None)
+        sheet.show(screen.match.journey())
+        sheet.pos = screen.pos
+        sheet.size = screen.size
+        screen.add_widget(sheet)
 
     def _shot_gift(self, _dt):
         """Heroines, with one heroine's gift list open."""
@@ -144,6 +165,10 @@ class QueensApp(App):
                 screen._use_card(card)
                 print(f"[app] played {card['name']}")
         elif self.shot == "answered":
+            if screen._prompt.parent is not None:
+                screen._prompt.answer_first()
+        elif self.shot == "journey":
+            # The deal asks about the hand first. Answer it, then shoot.
             if screen._prompt.parent is not None:
                 screen._prompt.answer_first()
         elif self.shot == "prompt":

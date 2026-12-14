@@ -87,6 +87,9 @@ class Match:
         self.deck_b = deck_b
         self.log: list[str] = []
         self.events: list[dict[str, Any]] = []
+        # Called after each AI step with the step kind, so a phone UI can show
+        # the rival's plays one at a time instead of all at once.
+        self.ai_step_hook = None
         self.ai = None
         self.player_ai = None
         self._db: dict | None = None
@@ -390,6 +393,8 @@ class Match:
                 ctx.goto_next_game_phase(caller="ai_action")
                 if (ctx.CurrentTurn, ctx.CurrentGameState.name) == before:
                     break
+                self._pull_events()
+                self._ai_step("phase")
                 continue
             kind = action.get("type")
             try:
@@ -405,8 +410,20 @@ class Match:
             except Exception as exc:
                 print(f"[facade] AI {kind} failed: {exc}")
                 break
+            self._pull_events()
+            self._ai_step(kind)
         self._pull_events()
         return self
+
+    def _ai_step(self, kind: str) -> None:
+        """Tell the UI that one AI step is done. Never let it break the rules."""
+        hook = self.ai_step_hook
+        if hook is None:
+            return
+        try:
+            hook(kind)
+        except Exception as exc:
+            print(f"[facade] AI step hook failed: {exc}")
 
     # ── two-seat simulation ───────────────────────────────────────────────
     def _player_can_act(self) -> bool:
