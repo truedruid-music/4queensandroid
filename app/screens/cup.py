@@ -1,17 +1,24 @@
-"""Court Cup: pay the fee, then beat four rivals in a row.
+"""Court Cup: an eight-slot bracket. You play one match; the AI plays the rest.
 
-One screen with three faces: the entry (pick a deck, pay), the run (this round's
-rival and the four rivals so far), and the result (the prize, then a new Cup).
+Three faces: the entry (pick a deck, pay the fee), the run (the bracket, your
+next match), and the result (the prize, then a new Cup). The matches you are not
+in are played when this screen opens, so the wait lands here, not mid-match.
 """
 
 from __future__ import annotations
 
+from kivy.clock import Clock
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
 from app import cup, data, theme
 from app.kit import Label, ListRow, Panel, PrimaryButton
 from app.screens.base import BaseScreen
+
+
+def _title(match: dict) -> str:
+    """Two short names on one line: "You vs Dawn", "Kael vs Theora"."""
+    return f"{cup.short_name(match['a'])} vs {cup.short_name(match['b'])}"
 
 
 class CupScreen(BaseScreen):
@@ -21,6 +28,8 @@ class CupScreen(BaseScreen):
         self._deck = None
         self._state = None
         self._rows = []
+        self._resolving = False
+        self._resolve_job = None
 
         footer = Panel(size_hint_y=None, height=dp(112), padding=[dp(10), dp(8)],
                        spacing=dp(6))
@@ -46,10 +55,18 @@ class CupScreen(BaseScreen):
         # A match just played may have moved the run on.
         super().on_enter(*args)
         self.refresh()
+        self._resolve_soon()
+
+    def on_leave(self, *args):
+        if self._resolve_job is not None:
+            Clock.unschedule(self._resolve_job)
+            self._resolve_job = None
+        super().on_leave(*args)
 
     # ── the three faces ────────────────────────────────────────────────────
     def refresh(self) -> None:
         self._state = cup.load()
+        self._rows = []
         self.body.clear_widgets()
         state = self._state or {}
         if state.get("finished"):
@@ -62,13 +79,13 @@ class CupScreen(BaseScreen):
     def _show_entry(self) -> None:
         self.section(f"ENTRY  {cup.ENTRY_FEE} GOLD")
         brief = Panel(size_hint_y=None, height=dp(96))
-        brief.add_widget(Label(text=f"Beat {cup.ROUNDS} rivals in a row.",
+        brief.add_widget(Label(text="Eight rivals, three rounds, one Cup.",
                                size=theme.FONT_BODY, size_hint_y=None,
                                height=dp(22)))
-        brief.add_widget(Label(text=f"Win it all for {cup.WIN_PRIZE} gold and a card pack.",
+        brief.add_widget(Label(text=cup.entry_prize(None),
                                size=theme.FONT_SMALL, colour=theme.GOLD,
                                size_hint_y=None, height=dp(18)))
-        brief.add_widget(Label(text="Lose one match and the run ends with a smaller prize.",
+        brief.add_widget(Label(text="The other matches are played by the AI.",
                                size=theme.FONT_SMALL, colour=theme.MUTED,
                                size_hint_y=None, height=dp(18)))
         self.body.add_widget(brief)
@@ -97,43 +114,50 @@ class CupScreen(BaseScreen):
         self._leave.disabled = True
 
     def _show_run(self, state: dict) -> None:
+        live = cup.pending(state)
         round_no = int(state.get("round", 1))
-        self.section(f"ROUND {round_no} OF {cup.ROUNDS}")
+        title = cup.ROUND_NAMES[min(round_no, len(cup.ROUND_NAMES)) - 1]
+        self.section(f"{title.upper()}  ·  ROUND {round_no} OF {len(cup.ROUND_NAMES)}")
+
         rival = cup.current_rival(state) or {}
         panel = Panel(size_hint_y=None, height=dp(96))
-        panel.add_widget(Label(text=rival.get("name", "A rival"),
+        panel.add_widget(Label(text=(f"You face {rival.get('name', 'a rival')}"
+                                     if rival else "The bracket is resolving."),
                                size=theme.FONT_HEADING, size_hint_y=None,
-                               height=dp(24)))
-        panel.add_widget(Label(text=f"Deck {rival.get('deck', '?')}"
-                                    f"  ·  {str(rival.get('difficulty') or 'AI').title()}",
+                               height=dp(24), shorten=True))
+        panel.add_widget(Label(text=(f"Deck {rival.get('deck', '?')}"
+                                     f"  ·  {str(rival.get('difficulty') or 'AI').title()}"
+                                     if rival else "Give it a moment."),
                                size=theme.FONT_SMALL, colour=theme.MUTED,
                                size_hint_y=None, height=dp(18)))
-        panel.add_widget(Label(text="Win to stay in the Cup.",
+        panel.add_widget(Label(text=("Win to stay in the Cup." if rival
+                                     else f"{live} matches left to play out."),
                                size=theme.FONT_MICRO, colour=theme.GOLD,
                                size_hint_y=None, height=dp(16)))
         self.body.add_widget(panel)
 
-        self.section("THE RUN")
-        for index, entry in enumerate(state.get("rivals") or []):
-            result = (state.get("results") or [])
-            done = index < len(result)
-            chips = []
-            if done:
-                chips.append("Won" if result[index] == "win" else "Lost")
-            elif index == round_no - 1:
-                chips.append("You face")
-            row = ListRow(
-                title=entry.get("name", "Rival"),
-                subtitle=f"Round {index + 1}  ·  Deck {entry.get('deck', '?')}",
-                chips=chips,
-                colour=theme.PANEL_2 if index == round_no - 1 else theme.BG_SOFT,
-                border=theme.GOLD_DIM if index == round_no - 1 else theme.LINE,
-            )
-            self.body.add_widget(row)
+        for round_row in cup.bracket(state):
+            self.section(round_row["name"].upper())
+            for match in round_row["matches"]:
+                if match["winner"]:
+                    state_text = f"{cup.short_name(match['winner'])} won"
+                elif match["live"]:
+                    state_text = "Next"
+                else:
+                    state_text = "To play"
+                row = ListRow(
+                    title=_title(match),
+                    subtitle="Your match" if match["mine"] else "AI match",
+                    chips=[state_text],
+                    colour=theme.PANEL_2 if match["live"] else theme.BG_SOFT,
+                    border=theme.GOLD_DIM if match["live"] else theme.LINE,
+                )
+                self.body.add_widget(row)
 
-        self._note.text = f"Round {round_no}  ·  {rival.get('name', 'a rival')}"
-        self._button.children[0].text = "PLAY THIS ROUND"
-        self._button.set_accent(True)
+        self._note.text = (f"Resolving {live} matches…" if live
+                           else f"Round {round_no}  ·  {rival.get('name', 'a rival')}")
+        self._button.children[0].text = ("RESOLVING…" if live else "PLAY THIS ROUND")
+        self._button.set_accent(not live)
         self._leave.opacity = 1
         self._leave.disabled = False
 
@@ -149,28 +173,48 @@ class CupScreen(BaseScreen):
                                size=theme.FONT_SMALL,
                                size_hint_y=None, height=dp(18)))
         played = len(state.get("results") or [])
-        panel.add_widget(Label(text=f"You played {played} of {cup.ROUNDS} rounds.",
+        panel.add_widget(Label(text=f"You played {played} of {len(cup.ROUND_NAMES)} rounds"
+                                    + (" and won them all." if won else "."),
                                size=theme.FONT_MICRO, colour=theme.MUTED,
                                size_hint_y=None, height=dp(16)))
         self.body.add_widget(panel)
 
-        self.section("THAT RUN")
-        for index, entry in enumerate(state.get("rivals") or []):
-            result = (state.get("results") or [])
-            chips = []
-            if index < len(result):
-                chips.append("Won" if result[index] == "win" else "Lost")
-            self.body.add_widget(ListRow(
-                title=entry.get("name", "Rival"),
-                subtitle=f"Round {index + 1}",
-                chips=chips,
-            ))
+        for round_row in cup.bracket(state):
+            self.section(round_row["name"].upper())
+            for match in round_row["matches"]:
+                self.body.add_widget(ListRow(
+                    title=_title(match),
+                    subtitle="Your match" if match["mine"] else "AI match",
+                    chips=([f"{cup.short_name(match['winner'])} won"]
+                           if match["winner"] else ["No result"]),
+                ))
 
         self._note.text = "A new Cup is a new entry fee."
         self._button.children[0].text = "NEW CUP"
         self._button.set_accent(True)
         self._leave.opacity = 0
         self._leave.disabled = True
+
+    # ── the AI matches ─────────────────────────────────────────────────────
+    def _resolve_soon(self) -> None:
+        state = self._state or {}
+        if not state.get("active") or not cup.pending(state):
+            return
+        if self._resolve_job is not None:
+            return
+        # Let the screen paint the "resolving" line before the wait starts.
+        self._resolve_job = Clock.schedule_once(self._resolve, 0.2)
+
+    def _resolve(self, _dt=None):
+        self._resolve_job = None
+        self._resolving = True
+        result = cup.resolve_round(self._state)
+        if result.get("resolved"):
+            print(f"[cup] played out {result['resolved']} matches in "
+                  f"{result['seconds']} s")
+        self._resolving = False
+        self.refresh()
+        return False
 
     # ── the one button ─────────────────────────────────────────────────────
     def _pick_deck(self, deck: dict) -> None:
@@ -181,18 +225,26 @@ class CupScreen(BaseScreen):
 
     def _act(self) -> None:
         state = self._state or {}
+        if self._resolving:
+            return
         if state.get("finished"):
             cup.clear()
             self._state = None
             self.refresh()
             return
         if state.get("active"):
+            if cup.pending(state):
+                self._resolve_soon()
+                return
             rival = cup.current_rival(state)
             if not rival:
                 self.refresh()
                 return
             self.nav("match", deck_id=state.get("deck_id", ""),
-                     opponent=rival, cup=True)
+                     opponent={"id": rival.get("deck", ""), "name": rival.get("name", ""),
+                               "deck": rival.get("deck", ""),
+                               "difficulty": rival.get("difficulty", "")},
+                     cup=True)
             return
         if not self._deck:
             self._note.text = "Pick a deck first."
@@ -202,6 +254,7 @@ class CupScreen(BaseScreen):
             self._note.text = str(result["error"])
             return
         self.refresh()
+        self._resolve_soon()
 
     def _leave_run(self) -> None:
         cup.leave()

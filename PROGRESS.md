@@ -72,6 +72,14 @@ Last updated: 2026-12-13.
   one gives her; a give takes one from the bag and adds the affection through
   `gifts_data.calculate_affection` and `card_economy.add_heroine_affection`. A
   reached milestone is claimed from the same sheet.
+- **Phase 9f (the Court Cup is a real bracket)**: eight slots, three rounds.
+  The player holds slot 0 and plays one match each round; every other match is
+  played by the rules with the AI on both seats (`facade.Match.simulate`, which
+  uses `choose_action(ctx, 1)` for the player's seat and `2` for the AI's). A
+  round's other matches resolve when the Cup screen opens, so the wait lands
+  there under a `RESOLVING…` button, never in the middle of a match. Prizes:
+  200 gold for a lost quarterfinal, 600 for a lost semifinal, 1200 for a lost
+  final, and 3000 gold plus a pack for the Cup.
 - **Phase 8c (face first, tinted rows)**: the card sheet now gives the face four
   fifths of the screen and keeps a thin strip under it for the name, the cost,
   the text and the action. Cards rows are tinted by mana colour, like the card

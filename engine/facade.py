@@ -88,6 +88,7 @@ class Match:
         self.log: list[str] = []
         self.events: list[dict[str, Any]] = []
         self.ai = None
+        self.player_ai = None
         self._db: dict | None = None
         # Heroines the player put on the field: the match reward pays per one.
         self.heroines_played = 0
@@ -405,6 +406,100 @@ class Match:
                 print(f"[facade] AI {kind} failed: {exc}")
                 break
         self._pull_events()
+        return self
+
+    # ── two-seat simulation ───────────────────────────────────────────────
+    def _player_can_act(self) -> bool:
+        """True while the player's seat has an action to take."""
+        if self.finished:
+            return False
+        name = getattr(getattr(self.context, "WhosTurnIsIt", None), "name", "")
+        return name == "PLAYER_TURN"
+
+    def _ensure_player_ai(self):
+        if self.player_ai is None:
+            import game_assets
+            from ai_opponent import AIOpponent
+
+            self.player_ai = AIOpponent(
+                card_db_path=game_assets.card_db_path(),
+                difficulty=getattr(self._ensure_ai(), "difficulty", "intermediate"),
+            )
+        return self.player_ai
+
+    def run_player_ai(self, max_actions: int = 160) -> "Match":
+        """Let the built-in AI play the player's seat, then stop at the AI's turn."""
+        ai = self._ensure_player_ai()
+        ctx = self.context
+        for _ in range(max_actions):
+            if self.finished or not self._player_can_act():
+                break
+            # The AI can name a card the engine will not take right now (no
+            # mana for it, a full field). The hand view knows; use it.
+            playable = {c["id"]: c for c in self.actions()["hand"] if c["playable"]}
+            try:
+                action = ai.choose_action(ctx, 1)
+            except Exception as exc:
+                print(f"[facade] player AI choose_action failed: {exc}")
+                action = None
+            action = action or {}
+            kind = action.get("type")
+            card = action.get("card")
+            card_id = getattr(card, "card_ingame_identifier", None)
+            try:
+                if kind == "play_card" and card_id in playable:
+                    ctx.play_card(card)
+                    self._pull_events()
+                    continue
+                if kind == "use_deck_power" and not playable:
+                    if ctx.use_deck_power():
+                        self._pull_events()
+                        continue
+                if playable:
+                    first = self._card(next(iter(playable)))
+                    if first is not None:
+                        ctx.play_card(first)
+                        self._pull_events()
+                        continue
+                before = (ctx.CurrentTurn, ctx.CurrentGameState.name)
+                ctx.goto_next_game_phase(caller="sim_player")
+                if (ctx.CurrentTurn, ctx.CurrentGameState.name) == before:
+                    break
+            except Exception as exc:
+                print(f"[facade] player AI {kind} failed: {exc}")
+                break
+        self._pull_events()
+        return self
+
+    def simulate(self, max_steps: int = 600) -> "Match":
+        """Play the match out with the AI on both seats.
+
+        Used by the bracket: the player's match is played for real, the other
+        slots are decided this way. Rule questions go to the first option, the
+        same policy the headless tests use.
+        """
+        if self.finished:
+            return self
+        self.answer_with(lambda kind, payload: (payload.get("options") or [None])[0])
+        ctx = self.context
+        steps = 0
+        stall = 0
+        last = None
+        while not self.finished and steps < max_steps:
+            steps += 1
+            if self._ai_can_act():
+                self.run_ai()
+            elif self._player_can_act():
+                self.run_player_ai()
+            else:
+                self._step()
+            stamp = (getattr(ctx, "CurrentTurn", 0),
+                     getattr(getattr(ctx, "CurrentGameState", None), "name", ""))
+            stall = stall + 1 if stamp == last else 0
+            last = stamp
+            if stall > 60:
+                print(f"[facade] sim stalled at turn {stamp[0]}; stopping")
+                break
         return self
 
     def _card(self, card_id: str):

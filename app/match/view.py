@@ -358,7 +358,8 @@ class ResultSheet(Widget):
         panel.add_widget(self._reward)
         panel.add_widget(Label(text="", size=theme.FONT_MICRO, size_hint_y=None,
                                height=dp(6)))
-        panel.add_widget(PrimaryButton(text="REMATCH", on_tap=lambda _b: on_rematch()))
+        self._rematch = PrimaryButton(text="REMATCH", on_tap=lambda _b: on_rematch())
+        panel.add_widget(self._rematch)
         panel.add_widget(PrimaryButton(text="HOME", accent=False,
                                        on_tap=lambda _b: on_home()))
         self.add_widget(panel)
@@ -369,6 +370,10 @@ class ResultSheet(Widget):
         height = min(self.height * 0.42, dp(270))
         self._panel.pos = (self.x, self.y)
         self._panel.size = (self.width, height)
+
+    def set_first_button(self, text: str) -> None:
+        """Relabel the loud button: a Cup match goes back to the bracket."""
+        self._rematch.children[0].text = text
 
     def show(self, winner: str, turns: int, reward: dict | None = None) -> None:
         won = winner == "USER"
@@ -979,6 +984,11 @@ class MatchScreen(Screen):
         self._prompt.hide()
 
     def _rematch(self) -> None:
+        if self._cup:
+            # A Cup match has no rematch: the bracket is waiting.
+            self._cup = False
+            self.nav("cup")
+            return
         self.prepare(self.deck_id, self.opponent)
 
     # ── painting ───────────────────────────────────────────────────────────
@@ -1211,6 +1221,7 @@ class MatchScreen(Screen):
                 except Exception as exc:
                     print(f"[match] cup round failed: {exc}")
         self._result.show(self.match.winner or "DRAW", self.match.state()["turn"], reward)
+        self._result.set_first_button("THE CUP" if self._cup else "REMATCH")
         self._result.pos = self.pos
         self._result.size = self.size
         self.add_widget(self._result)
