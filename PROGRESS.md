@@ -154,6 +154,33 @@ tap on a row opens the full card (`facade._cards_in` now carries `text` and
   Shot checks: the face over both boxes with the top bar still readable, the
   used sheet listing a rival card, the blind rows, and three playable rows with
   their cost pips.
+- **Phase 9n (girl costs, the surrender ask, faces in the question, no stalls)**:
+  a girl cost is now a symbol: `ManaCost(costs, girl=n)` adds a `Pip` of the
+  game's `Heroine.png` after the colour pips, so a row and the card sheet no
+  longer spell "2 girl". `theme.MANA["HEROINE"]` is its colour when the picture
+  is missing. The rival's heroines are a `HEROINES` line of gold `Chip`s in its
+  panel (the panel grew to 128 dp); a tap opens that card read-only, and the
+  line under it lists only its other field cards. Back in a live match opens
+  `ConfirmSheet` (STAY / LEAVE MATCH) instead of going home; a finished match
+  goes straight home. A question that names cards now shows them as
+  `CardFace`s (a swipeable strip, tap to read), not as named rows: Peak is the
+  case that asked for it, and `headless_modals.prompt_modal_choice_with_card`
+  now puts the card in the payload. `PromptSheet` has HIDE and a `SHOW RULES`
+  chip, so the hand under a question can be read without answering it.
+  Two stalls are fixed: `prepare` releases the answer a left-over question was
+  waiting for and clears `_busy`, so the next match cannot sit at "Dealing",
+  and `_ask` gives up after `ASK_TIMEOUT` (600 s) instead of holding the job
+  forever. A refused action says why in the hint (`_job_done` shows the result
+  message), which is what the deck power needed: it refuses with "Needs 4 Blue
+  Mana." and the board said nothing. Why some plays showed as text: the log
+  line is often `OP played Ripple in Time. Spent 1 BLUE.`, `PLAY_LINE` matched
+  to the last full stop and kept the extra sentence as the name, the lookup
+  failed and there was no face. `PLAY_LINE` now stops at the first full stop,
+  and `facade.number_for_name` finds the number in the card pool when the board
+  has already moved the card. All 140 cards of `card_db.xml` have a face in
+  `assets/cards`, so no face is missing. Shot checks: the girl pip beside the
+  colour pips, the Peak question with Rosaria's face, three gold heroine pills
+  in the rival panel, the surrender sheet, and a folded question.
 - **Phase 8c (face first, tinted rows)**: the card sheet now gives the face four
   fifths of the screen and keeps a thin strip under it for the name, the cost,
   the text and the action. Cards rows are tinted by mana colour, like the card

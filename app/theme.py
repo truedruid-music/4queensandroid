@@ -46,6 +46,10 @@ MANA = {
     "GIRL": (0xB9 / 255, 0xA5 / 255, 0x8A / 255, 1),
 }
 
+# A heroine cost is drawn with the game's own Heroine symbol, so it needs a
+# colour too when that picture is missing.
+MANA["HEROINE"] = MANA["GIRL"]
+
 # ── shape ───────────────────────────────────────────────────────────────────
 RADIUS = 8
 RADIUS_SMALL = 6

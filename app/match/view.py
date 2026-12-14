@@ -71,10 +71,15 @@ AI_PLAY_KINDS = ("play_card", "activate_charm", "use_deck_power")
 
 # A play takes the board for a moment, then gives it back.
 PLAY_FLASH_SECONDS = 2.4
+# A rule question nobody answers must not hold the rules (or the next match)
+# forever. Ten minutes is longer than any read of a card.
+ASK_TIMEOUT = 600
 # New cards slip into the hand one after another, not all at once.
 SLIDE_STAGGER = 0.07
 SLIDE_SECONDS = 0.26
-PLAY_LINE = re.compile(r"^(USER|OP) played (.+?)\.$")
+# The play line, up to the card name. A log line often adds a sentence after
+# it ("... played Ripple in Time. Spent 1 BLUE."), and that tail is not a name.
+PLAY_LINE = re.compile(r"^(USER|OP) played ([^.]+)\.")
 
 # The rule words a question can use, said in plain English under the question.
 MECHANIC = {
@@ -227,9 +232,15 @@ class Pip(BoxLayout):
 
 
 class ManaCost(BoxLayout):
-    """A card's cost as symbols and counts: the White face, then the number."""
+    """A card's cost as symbols and counts: the White face, then the number.
 
-    def __init__(self, costs=None, **kwargs):
+    A heroine cost wears the game's own Heroine symbol, so "this card wants a
+    girl" reads as a picture, not as the word "girl".
+    """
+
+    GIRL = "HEROINE"
+
+    def __init__(self, costs=None, girl=0, **kwargs):
         kwargs.setdefault("orientation", "horizontal")
         kwargs.setdefault("size_hint", (None, None))
         kwargs.setdefault("height", dp(18))
@@ -237,16 +248,19 @@ class ManaCost(BoxLayout):
         kwargs.setdefault("pos_hint", {"center_y": 0.5})
         super().__init__(**kwargs)
         self.bind(minimum_width=self.setter("width"))
-        self.set_costs(costs)
+        self.set_costs(costs, girl)
 
-    def set_costs(self, costs) -> None:
-        """Draw one pip per colour the card costs, in the fixed colour order."""
+    def set_costs(self, costs, girl=0) -> None:
+        """Draw one pip per colour the card costs, then its girl cost."""
         self.clear_widgets()
         costs = costs or {}
         for name in MANA_ORDER:
             amount = int(costs.get(name, 0) or 0)
             if amount:
                 self.add_widget(Pip(name, amount))
+        girl = int(girl or 0)
+        if girl:
+            self.add_widget(Pip(self.GIRL, girl))
 
 
 class ManaRow(BoxLayout):
@@ -389,8 +403,9 @@ class CardRow(Tappable):
         meta.add_widget(Label(text=self._meta_text(), size=theme.FONT_MICRO, markup=True,
                               colour=theme.DIM, shorten=True))
         # The cost wears the game's own mana symbols, not letters.
-        if self.card.get("cost"):
-            meta.add_widget(ManaCost(self.card.get("cost")))
+        if self._has_cost():
+            meta.add_widget(ManaCost(self.card.get("cost"),
+                                     girl=self.card.get("girl_cost")))
         if self._action_word:
             meta.add_widget(Label(text=self._action_word, size=theme.FONT_MICRO,
                                   colour=theme.GOLD, size_hint_x=None, width=dp(58),
@@ -406,8 +421,9 @@ class CardRow(Tappable):
         right.bind(minimum_width=right.setter("width"))
         # The cost always shows, even when the card can be played now: the gold
         # edge already says it is ready. A card with no cost says what it is.
-        if self.card.get("cost"):
-            right.add_widget(ManaCost(self.card.get("cost")))
+        if self._has_cost():
+            right.add_widget(ManaCost(self.card.get("cost"),
+                                      girl=self.card.get("girl_cost")))
         elif self._action_word:
             right.add_widget(Label(text=self._action_word, size=theme.FONT_MICRO,
                                    colour=theme.GOLD, size_hint_x=None, width=dp(56),
@@ -420,6 +436,10 @@ class CardRow(Tappable):
         line.add_widget(right)
         self.add_widget(line)
 
+    def _has_cost(self) -> bool:
+        """True when the card asks for mana or for a girl, so it shows a symbol."""
+        return bool(self.card.get("cost")) or bool(self.card.get("girl_cost"))
+
     def _free_word(self) -> str:
         """A card with no cost says what it is instead: free, or its type."""
         kind_name = str(self.card.get("type", ""))
@@ -431,8 +451,6 @@ class CardRow(Tappable):
         tint = _hex(TYPE_COLOUR.get(kind_name, theme.MUTED))
         bits = [f"[color={tint}]{kind_name.title()}[/color]"]
         costs = card.get("cost") or {}
-        if card.get("girl_cost"):
-            bits.append(f"{card['girl_cost']} girl")
         if card.get("frozen"):
             bits.append("frozen")
         if card.get("silenced"):
@@ -581,10 +599,9 @@ class CardSheet(Widget):
         self._kind.text = str(card.get("type", "CARD")).upper()
         self._name.text = card.get("name", "Card")
         costs = card.get("cost") or {}
-        self._cost_mana.set_costs(costs)
+        # The girl cost is a symbol too, so the line under it stays short.
+        self._cost_mana.set_costs(costs, card.get("girl_cost"))
         bits = []
-        if card.get("girl_cost"):
-            bits.append(f"{card['girl_cost']} girl")
         number = card.get("number") or 0
         if number:
             bits.append(f"Card {number}")
@@ -692,6 +709,42 @@ class ResultSheet(Widget):
         self.disabled = False
 
 
+class CardFace(Tappable):
+    """One card face in a strip: a picture, and a tap to read the card.
+
+    When the rules name a card in a question, the face says which card it is
+    faster than a line of text does.
+    """
+
+    RATIO = 360 / 640
+
+    def __init__(self, card, on_tap=None, width=None, **kwargs):
+        self.card = card
+        self.on_tap = on_tap
+        width = width or dp(96)
+        kwargs.setdefault("size_hint", (None, None))
+        kwargs.setdefault("size", (width, width / self.RATIO))
+        kwargs.setdefault("padding", [dp(2), dp(2)])
+        kwargs.setdefault("colour", theme.PANEL_2)
+        kwargs.setdefault("border", theme.GOLD_DIM)
+        super().__init__(**kwargs)
+        art = _art_path(card.get("number"))
+        if art:
+            self.add_widget(Image(source=art, fit_mode="contain"))
+        else:
+            # No face ships for this card: its name is all there is.
+            self.add_widget(Label(text=card.get("name", "Card"),
+                                  size=theme.FONT_MICRO, colour=theme.TEXT,
+                                  wrap=True, halign="center", valign="middle"))
+
+    def press_look(self):
+        self.set_colour(theme.PANEL_3)
+
+    def tap_action(self):
+        if self.on_tap:
+            self.on_tap(self.card)
+
+
 class PromptSheet(Widget):
     """A rule question the player must answer: a colour, some cards, an order.
 
@@ -707,6 +760,9 @@ class PromptSheet(Widget):
         self._rows: dict = {}
         self._options: list = []
         self._need = dp(200)
+        # A folded sheet leaves the hand open under it. The rules still wait.
+        self._minimised = False
+        self._restore = None
         # Set by the match screen: tap a card to read it while the rules wait.
         self.on_inspect = None
         with self.canvas.before:
@@ -720,6 +776,10 @@ class PromptSheet(Widget):
         head = BoxLayout(size_hint_y=None, height=dp(24), spacing=dp(8))
         head.add_widget(Chip(text="THE RULES ASK", colour=theme.GOLD))
         head.add_widget(Label(text="", size=theme.FONT_MICRO))
+        # Fold the question away and look at the hand under it.
+        self._hide_chip = Chip(text="HIDE", colour=theme.MUTED, min_height=dp(18))
+        self._hide_chip.bind(on_touch_down=self._tap_minimise)
+        head.add_widget(self._hide_chip)
         self._panel.add_widget(head)
 
         self._title = Title(text="", size=theme.FONT_HEADING, halign="left",
@@ -731,6 +791,19 @@ class PromptSheet(Widget):
                               wrap=True, halign="left", valign="middle",
                               size_hint_y=None, height=0, opacity=0)
         self._panel.add_widget(self._explain)
+
+        # The cards a question names, as faces. The strip swipes sideways, so
+        # ten cards still show at the same height.
+        self._faces = BoxLayout(orientation="horizontal", size_hint=(None, 1),
+                                spacing=dp(6))
+        self._faces.bind(minimum_width=self._faces.setter("width"))
+        self._face_scroll = ScrollView(do_scroll_x=True, do_scroll_y=False,
+                                       size_hint_y=None, height=0, opacity=0,
+                                       bar_width=dp(2),
+                                       bar_color=(*theme.GOLD_DIM[:3], 0.5))
+        self._face_scroll.add_widget(self._faces)
+        self._face_scroll.bind(width=self._centre_faces)
+        self._panel.add_widget(self._face_scroll)
 
         self._hint = Label(text="", size=theme.FONT_SMALL, colour=theme.MUTED,
                            size_hint_y=None, height=dp(20))
@@ -747,13 +820,67 @@ class PromptSheet(Widget):
         self._confirm = PrimaryButton(text="CONFIRM", on_tap=lambda _b: self._submit())
         self._panel.add_widget(self._confirm)
 
+        # While the sheet is folded, this chip is the way back to it.
+        self._restore = Chip(text="SHOW RULES", colour=theme.GOLD, filled=True)
+        self._restore.bind(on_touch_down=self._tap_restore)
+        self._restore.opacity = 0
+        self.add_widget(self._restore)
+        self.bind(pos=self._sync_restore, size=self._sync_restore)
+
     def _sync(self, *_):
         self._scrim.pos = self.pos
         self._scrim.size = self.size
         # As tall as the question needs, never more than most of the screen.
-        height = min(self.height * 0.8, max(dp(200), self._need))
+        height = 0 if self._minimised else min(self.height * 0.8, max(dp(200), self._need))
         self._panel.pos = (self.x, self.y)
         self._panel.size = (self.width, height)
+        self._sync_restore()
+
+    def _sync_restore(self, *_):
+        if self._restore is None:
+            return
+        # Under the top bar, not over it, so Back stays where the eye knows it.
+        self._restore.pos = (self.right - self._restore.width - dp(14),
+                             self.top - self._restore.height - dp(54))
+
+    # ── folded away ────────────────────────────────────────────────────────
+    def set_minimised(self, value: bool) -> None:
+        """Fold the question down so the hand below can be seen and used."""
+        self._minimised = bool(value)
+        self._panel.opacity = 0 if self._minimised else 1
+        self._dim.a = 0.16 if self._minimised else 0.78
+        self._restore.opacity = 1 if self._minimised else 0
+        self._hide_chip.text = "SHOW" if self._minimised else "HIDE"
+        self._sync()
+
+    def _tap_minimise(self, chip, touch):
+        if not chip.collide_point(*touch.pos) or touch.button != "left":
+            return False
+        self.set_minimised(True)
+        return True
+
+    def _tap_restore(self, chip, touch):
+        if not chip.collide_point(*touch.pos) or touch.button != "left":
+            return False
+        self.set_minimised(False)
+        return True
+
+    def _fill_faces(self, cards) -> None:
+        """Show the cards a question names as faces, or clear the strip."""
+        self._faces.clear_widgets()
+        for card in cards or []:
+            self._faces.add_widget(CardFace(card, on_tap=self._inspect))
+        height = dp(176) if cards else 0
+        self._face_scroll.height = height
+        self._face_scroll.opacity = 1 if cards else 0
+        self._centre_faces()
+
+    def _centre_faces(self, *_):
+        """One or two cards sit centred; a long strip starts at the edge."""
+        if not self._faces.children:
+            return
+        spare = (self._face_scroll.width - dp(24)) - self._faces.minimum_width
+        self._faces.padding = [max(spare / 2, 0), 0, 0, 0]
 
     def show_question(self, kind: str, payload: dict, on_answer) -> "PromptSheet":
         self._kind = kind
@@ -762,6 +889,7 @@ class PromptSheet(Widget):
         self._rows = {}
         self._options = []
         self._list.clear_widgets()
+        self._fill_faces([])
         cards = list(payload.get("cards") or [])
         options = list(payload.get("options") or [])
         self._options = options
@@ -788,18 +916,15 @@ class PromptSheet(Widget):
                 self._list.add_widget(PrimaryButton(
                     text=label, accent=False, tint=tint,
                     on_tap=lambda _b, value=option: self._answer(value)))
-            # Then the cards: coloured rows, and a tap opens the full card.
+            # Then the cards themselves, as their own faces. The rules name a
+            # card; the face is what the player reads. A tap opens it fully.
+            faces = []
             if cards:
-                self._list.add_widget(Label(text="THE CARDS", size=theme.FONT_MICRO,
-                                            colour=theme.GOLD, size_hint_y=None,
-                                            height=dp(16)))
-            for card in cards[:12]:
-                self._list.add_widget(CardRow(_card_dict(card), compact=True,
-                                              height=dp(30), on_tap=self._inspect))
-            listed = min(len(cards), 12)
-            heads = dp(24) if cards else 0
+                faces = [_card_dict(card) for card in cards]
+                self._fill_faces(faces)
+            strip = dp(182) if faces else 0
             self._need = (dp(246 + len(options) * 56 + max(0, len(options) - 1) * 6)
-                          + listed * 36 + heads + extra)
+                          + strip + extra)
             self._sync()
             return self
 
@@ -834,6 +959,8 @@ class PromptSheet(Widget):
         self._picked = []
         self._rows = {}
         self._list.clear_widgets()
+        self._fill_faces([])
+        self.set_minimised(False)
 
     # ── answers ────────────────────────────────────────────────────────────
     def _answer(self, value) -> None:
@@ -887,6 +1014,9 @@ class PromptSheet(Widget):
             self._answer(order)
 
     def on_touch_down(self, touch):
+        if self._minimised:
+            # The question is folded away: the board under it takes the touch.
+            return self._tap_restore(self._restore, touch)
         # Swallow the touch so the board below cannot take it.
         super().on_touch_down(touch)
         return True
@@ -1182,6 +1312,48 @@ class UsedSheet(Widget):
         return True
 
 
+class ConfirmSheet(Widget):
+    """One last question before the match is given up.
+
+    Back in a live match would throw the game away on one slip of the thumb, so
+    it asks first. Stay is the loud way out; leaving is the quiet one.
+    """
+
+    def __init__(self, on_stay, on_leave, **kwargs):
+        super().__init__(**kwargs)
+        with self.canvas.before:
+            self._dim = Color(0, 0, 0, 0.88)
+            self._scrim = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync, size=self._sync)
+
+        self._panel = Panel(padding=[dp(16), dp(14)], spacing=dp(8))
+        self.add_widget(self._panel)
+        self._panel.add_widget(Label(text="SURRENDER", size=theme.FONT_MICRO,
+                                     colour=theme.GOLD, size_hint_y=None,
+                                     height=dp(18)))
+        self._panel.add_widget(Title(text="Leave the match?", size=theme.FONT_HEADING,
+                                     size_hint_y=None, height=dp(28), shorten=True))
+        self._panel.add_widget(Label(text="The match is lost. You get no reward.",
+                                     size=theme.FONT_SMALL, colour=theme.MUTED,
+                                     wrap=True, halign="left", size_hint_y=None,
+                                     height=dp(34), valign="top"))
+        self._panel.add_widget(PrimaryButton(text="STAY", on_tap=lambda _b: on_stay()))
+        self._panel.add_widget(PrimaryButton(text="LEAVE MATCH", accent=False,
+                                             on_tap=lambda _b: on_leave()))
+
+    def _sync(self, *_):
+        self._scrim.pos = self.pos
+        self._scrim.size = self.size
+        height = min(self.height * 0.34, dp(250))
+        self._panel.pos = (self.x, self.y)
+        self._panel.size = (self.width, height)
+
+    def on_touch_down(self, touch):
+        # Swallow the touch so the board below cannot take it.
+        super().on_touch_down(touch)
+        return True
+
+
 class MatchScreen(Screen):
     """A live match. One board, one feed, one hand."""
 
@@ -1192,6 +1364,8 @@ class MatchScreen(Screen):
         self.deck_id = ""
         self.opponent = {}
         self._busy = False
+        # The answer that frees a rule question the player has walked away from.
+        self._pending_answer = None
         # The screenshot runner turns the rival's pauses off.
         self.pace_ai = True
 
@@ -1221,7 +1395,7 @@ class MatchScreen(Screen):
         root.add_widget(bar)
 
         # Opponent
-        self._opponent_panel = Panel(size_hint_y=None, height=dp(110),
+        self._opponent_panel = Panel(size_hint_y=None, height=dp(128),
                                      padding=[dp(12), dp(8)], spacing=dp(3))
         top = BoxLayout(size_hint_y=None, height=dp(24), spacing=dp(8))
         self._opp_name = Title(text="Opponent", size=theme.FONT_HEADING, shorten=True)
@@ -1240,6 +1414,17 @@ class MatchScreen(Screen):
             on_touch_down=lambda chip, touch: self._open_used("opponent", chip, touch))
         counts_line.add_widget(self._opp_used)
         self._opponent_panel.add_widget(counts_line)
+        # The rival's heroines: gold pills, one tap each to read the card. The
+        # line swipes sideways so a wide field still fits.
+        girls_line = BoxLayout(size_hint_y=None, height=dp(20))
+        girls_scroll = ScrollView(do_scroll_x=True, do_scroll_y=False,
+                                  bar_width=0, size_hint_y=None, height=dp(20))
+        self._opp_girls = BoxLayout(orientation="horizontal", size_hint=(None, 1),
+                                    spacing=dp(4))
+        self._opp_girls.bind(minimum_width=self._opp_girls.setter("width"))
+        girls_scroll.add_widget(self._opp_girls)
+        girls_line.add_widget(girls_scroll)
+        self._opponent_panel.add_widget(girls_line)
         # The rival's mana, colour by colour, on the same lines as your own.
         opp_mana_line = BoxLayout(size_hint_y=None, height=dp(18))
         self._opp_mana = ManaRow()
@@ -1327,6 +1512,7 @@ class MatchScreen(Screen):
         self._flash_event = None
         self._play_index = 0
         self._used_sheet = None
+        self._confirm = None
         # The cards and the mana the screen showed last, so it can tell what
         # is new and give it a little motion.
         self._hand_seen = set()
@@ -1348,6 +1534,10 @@ class MatchScreen(Screen):
         self.deck_id = deck_id
         self.opponent = opponent or {}
         self._cup = bool(cup)
+        # A rule question left over from the last match must not hold the new
+        # one at "Dealing": release it, and let the next job run.
+        self._release_prompt()
+        self._busy = False
         for child in (self._sheet, self._result, self._prompt, self._used_sheet,
                       self._journey_sheet, self._reward_sheet):
             if child is not None and child.parent is self:
@@ -1412,19 +1602,24 @@ class MatchScreen(Screen):
         self._hint.text = "Working…"
 
         def runner():
+            result = None
             try:
-                work()
+                result = work()
             except Exception:
                 traceback.print_exc()
             finally:
-                Clock.schedule_once(lambda *_: self._job_done(), 0)
+                Clock.schedule_once(lambda *_a, done=result: self._job_done(done), 0)
 
         threading.Thread(target=runner, daemon=True).start()
 
-    def _job_done(self) -> None:
+    def _job_done(self, result=None) -> None:
         self._busy = False
         self._hide_prompt()
         self.refresh()
+        # A refused action says why, instead of leaving the board silent.
+        message = str((result or {}).get("message") or "") if isinstance(result, dict) else ""
+        if message:
+            self._hint.text = message
 
     def _ask(self, kind: str, payload: dict):
         """Answer a rule question. Called on the job thread; blocks until a tap."""
@@ -1441,18 +1636,22 @@ class MatchScreen(Screen):
 
         if kind == "journey_reward":
             Clock.schedule_once(lambda *_: self._show_reward(payload, deliver), 0)
-            done.wait()
+            done.wait(ASK_TIMEOUT)
             print("[match] took a journey prize")
             Clock.schedule_once(lambda *_: self._hide_reward(), 0)
             return answer["value"]
 
         Clock.schedule_once(lambda *_: self._show_prompt(kind, payload, deliver), 0)
-        done.wait()
+        if not done.wait(ASK_TIMEOUT):
+            # A sheet nobody answered would hold the job, and the match, forever.
+            print(f"[match] the question timed out: {kind}")
+            Clock.schedule_once(lambda *_: self._hide_prompt(), 0)
         print(f"[match] answered: {kind}")
         Clock.schedule_once(lambda *_: self._hide_prompt(), 0)
         return answer["value"]
 
     def _show_prompt(self, kind: str, payload: dict, deliver) -> None:
+        self._pending_answer = deliver
         self._prompt.pos = self.pos
         self._prompt.size = self.size
         self._prompt.show_question(kind, payload, deliver)
@@ -1460,11 +1659,22 @@ class MatchScreen(Screen):
             self.add_widget(self._prompt)
 
     def _hide_prompt(self) -> None:
+        self._pending_answer = None
         if self._prompt.parent is self:
             self.remove_widget(self._prompt)
         # An inspected card above the prompt goes with it.
         self._close_sheet()
         self._prompt.hide()
+
+    def _release_prompt(self) -> None:
+        """Free a rule question nobody will answer, so the rules can finish."""
+        deliver, self._pending_answer = self._pending_answer, None
+        if deliver is not None:
+            try:
+                deliver(None)
+            except Exception as exc:
+                print(f"[match] the abandoned answer failed: {exc}")
+        self._hide_prompt()
 
     def _rematch(self) -> None:
         if self._cup:
@@ -1495,8 +1705,12 @@ class MatchScreen(Screen):
             f"   ·   GIRLS {op.get('heroines', 0)}"
         )
         self._paint_used(me, op)
-        field_names = [c.get("name", "") for c in actions.get("opponent_field", [])]
-        self._opp_field.text = "  ·  ".join(field_names) if field_names else "No cards on the field."
+        rival_field = actions.get("opponent_field", [])
+        self._paint_opp_girls(rival_field)
+        others = [c.get("name", "") for c in rival_field
+                  if str(c.get("type", "")).upper() != "HEROINE"]
+        self._opp_field.text = ("FIELD  " + "  ·  ".join(others) if others
+                                else "No other cards on the field.")
 
         # A mana step gets a small signed number that floats down from the pip.
         mine_steps = self._pool_change("me", me.get("pool", {}))
@@ -1562,7 +1776,14 @@ class MatchScreen(Screen):
                             return int(card["number"])
                         except (TypeError, ValueError):
                             return 0
-        return 0
+        # A play can leave every zone the board shows, for example when the
+        # card tucks itself into a deck. The card pool still knows its number.
+        try:
+            from engine import facade
+
+            return facade.number_for_name(name)
+        except Exception:
+            return 0
 
     def _flash_play(self, actor: str, name: str) -> None:
         """Throw the card just played over the rival's panel and the timeline."""
@@ -1734,6 +1955,33 @@ class MatchScreen(Screen):
         drift.bind(on_complete=lambda *_: (self.remove_widget(tag)
                                            if tag.parent is self else None))
         drift.start(tag)
+
+    # ── the rival's heroines ───────────────────────────────────────────────
+    def _paint_opp_girls(self, field) -> None:
+        """Gold pills, one per heroine the rival controls. Each answers a tap."""
+        girls = [c for c in (field or [])
+                 if str(c.get("type", "")).upper() == "HEROINE"]
+        self._opp_girls.clear_widgets()
+        if not girls:
+            self._opp_girls.add_widget(Label(text="No heroines on the field.",
+                                             size=theme.FONT_MICRO, colour=theme.DIM,
+                                             size_hint_x=None, width=dp(170)))
+            return
+        self._opp_girls.add_widget(Label(text="HEROINES", size=theme.FONT_MICRO,
+                                         colour=theme.GOLD, size_hint_x=None,
+                                         width=dp(70)))
+        for card in girls:
+            chip = Chip(text=card.get("name", "Heroine"), colour=theme.GOLD,
+                        filled=True, min_height=dp(18))
+            chip.bind(on_touch_down=lambda c, touch, data=card: self._tap_girl(data, c, touch))
+            self._opp_girls.add_widget(chip)
+
+    def _tap_girl(self, card, chip, touch):
+        """Read one of the rival's heroines. The card is read-only here."""
+        if not chip.collide_point(*touch.pos) or touch.button != "left":
+            return False
+        self._inspect(card)
+        return True
 
     # ── the used piles ─────────────────────────────────────────────────────
     def _paint_used(self, me: dict, op: dict) -> None:
@@ -1916,6 +2164,31 @@ class MatchScreen(Screen):
         self.add_widget(self._result)
 
     def _go_home(self, chip, touch):
+        """Back asks first: a live match would be lost to one stray tap."""
         if chip.collide_point(*touch.pos) and touch.button == "left":
-            self.nav("home")
+            self._ask_leave()
         return True
+
+    def _ask_leave(self) -> None:
+        """Ask before a live match is given up. A finished one just goes home."""
+        if self.match is None or self.match.finished:
+            self.nav("home")
+            return
+        if self._confirm is None:
+            self._confirm = ConfirmSheet(on_stay=self._close_confirm,
+                                         on_leave=self._leave_match)
+        self._confirm.pos = self.pos
+        self._confirm.size = self.size
+        if self._confirm.parent is not self:
+            self.add_widget(self._confirm)
+
+    def _close_confirm(self) -> None:
+        if self._confirm is not None and self._confirm.parent is self:
+            self.remove_widget(self._confirm)
+
+    def _leave_match(self) -> None:
+        """Give the match up and go home. No reward is paid for this."""
+        self._close_confirm()
+        self._close_used()
+        self._release_prompt()
+        self.nav("home")

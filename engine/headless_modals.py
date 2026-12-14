@@ -60,7 +60,8 @@ class HeadlessModals:
             print(f"[headless_modals] the answer hook failed: {exc}")
             return None
 
-    def _choose(self, message: Any, options: list[Any], kind: str = "choice") -> Any:
+    def _choose(self, message: Any, options: list[Any], kind: str = "choice",
+                cards: list[Any] | None = None) -> Any:
         if not options:
             self.unanswered += 1
             return None
@@ -69,7 +70,11 @@ class HeadlessModals:
             if picked in options:
                 return picked
         if self.answer_hook is not None:
-            picked = self._ask(kind, {"message": str(message), "options": list(options)})
+            payload: dict[str, Any] = {"message": str(message), "options": list(options)}
+            # The card rides along: the sheet shows its face, not just its name.
+            if cards:
+                payload["cards"] = list(cards)
+            picked = self._ask(kind, payload)
             if picked in options:
                 return picked
         return options[0]
@@ -132,7 +137,7 @@ class HeadlessModals:
     def prompt_modal_choice_with_card(self, message=None, options=None, card=None, callback=None,
                                       dismissal_callback=None, **kwargs):
         options = list(options or [])
-        picked = self._choose(message, options)
+        picked = self._choose(message, options, cards=[card] if card is not None else None)
         self._note("choice_with_card", message, options)
         if picked is None:
             self._call(dismissal_callback)

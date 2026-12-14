@@ -756,6 +756,29 @@ def _cards_in(deck, state_name: str) -> list[dict[str, Any]]:
     return rows
 
 
+_NAME_NUMBERS: dict[str, int] = {}
+
+
+def number_for_name(name: str) -> int:
+    """The card number behind a card name, from the card pool.
+
+    The board only knows the cards it can see. A play can move its card out of
+    every zone on the screen, so the UI asks the pool for the number instead.
+    Returns 0 when the pool has no such card, for example a token.
+    """
+    key = str(name or "")
+    if not key:
+        return 0
+    if not _NAME_NUMBERS:
+        try:
+            for number, card in card_database().items():
+                _NAME_NUMBERS.setdefault(getattr(card, "name", ""), int(number))
+        except Exception as exc:
+            print(f"[facade] card name index failed: {exc}")
+            return 0
+    return int(_NAME_NUMBERS.get(key, 0) or 0)
+
+
 def start_match(deck_a: str, deck_b: str, *, seed: int | None = None) -> Match:
     """Create a match with no widgets. Rules load only after the stubs are in."""
     modals = headless_modals.install()
