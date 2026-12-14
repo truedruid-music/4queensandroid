@@ -14,6 +14,7 @@ import threading
 import time
 import traceback
 
+from kivy.animation import Animation
 from kivy.clock import Clock
 from kivy.graphics import Color, Ellipse, Rectangle
 from kivy.metrics import dp
@@ -68,8 +69,11 @@ AI_PLAY_PAUSE = 1.5
 AI_STEP_PAUSE = 0.4
 AI_PLAY_KINDS = ("play_card", "activate_charm", "use_deck_power")
 
-# A play takes over the timeline for a moment, then gives it back.
-PLAY_FLASH_SECONDS = 2.2
+# A play takes the board for a moment, then gives it back.
+PLAY_FLASH_SECONDS = 2.4
+# New cards slip into the hand one after another, not all at once.
+SLIDE_STAGGER = 0.07
+SLIDE_SECONDS = 0.26
 PLAY_LINE = re.compile(r"^(USER|OP) played (.+?)\.$")
 
 # The rule words a question can use, said in plain English under the question.
@@ -123,6 +127,12 @@ def _safe(text: str) -> str:
 
 def _card_dict(card) -> dict:
     """A rule card object as the row widgets read it. The object rides along."""
+    if isinstance(card, dict):
+        # A card that is already plain data only needs a ref to answer with.
+        data = dict(card)
+        data.setdefault("id", data.get("number", ""))
+        data.setdefault("ref", card)
+        return data
     costs = {key: value for key, value in (getattr(card, "mana_cost", {}) or {}).items()
              if value}
     return {
@@ -254,6 +264,12 @@ class ManaRow(BoxLayout):
         super().__init__(**kwargs)
         self.bind(minimum_width=self.setter("width"))
         self._last = None
+        # The pip of each colour, so a change can float up from the right one.
+        self._slots = {}
+
+    def slot(self, name):
+        """The pip of one colour, or None when that colour is not shown."""
+        return self._slots.get(str(name).upper())
 
     def set_mana(self, pool, capacity=None) -> None:
         pool = {k: int(v or 0) for k, v in (pool or {}).items()}
@@ -263,14 +279,71 @@ class ManaRow(BoxLayout):
             return
         self._last = key
         self.clear_widgets()
+        self._slots = {}
         for name in MANA_ORDER:
             amount = pool.get(name, 0)
             total = max(capacity.get(name, 0), amount)
             if total or amount:
-                self.add_widget(Pip(name, amount, total or None))
+                pip = Pip(name, amount, total or None)
+                self._slots[name] = pip
+                self.add_widget(pip)
         if not self.children:
             self.add_widget(Label(text="no mana", size=theme.FONT_MICRO, colour=theme.DIM,
                                   size_hint=(None, None), width=dp(52), height=dp(18)))
+
+
+class PlayFlash(Widget):
+    """A played card takes the board over: the face, big, on a dimmed screen.
+
+    It covers the rival's panel and the timeline, so the face reads at a glance.
+    No text goes above it: the face already says which card it is.
+    """
+
+    FACE = 360 / 640
+
+    def __init__(self, **kwargs):
+        # A plain size: the screen would stretch a hinted child to fill it.
+        kwargs.setdefault("size_hint", (None, None))
+        super().__init__(**kwargs)
+        with self.canvas.before:
+            self._dim = Color(*theme.BG[:3], 0.94)
+            self._scrim = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync, size=self._sync)
+        self._art = Image(fit_mode="contain")
+        self.add_widget(self._art)
+        # A card the asset build wrote no face for still gets its name, big.
+        self._word = Label(text="", size=theme.FONT_TITLE, colour=theme.GOLD,
+                           wrap=True, halign="center", valign="middle")
+        self.add_widget(self._word)
+
+    def _sync(self, *_):
+        self._scrim.pos = self.pos
+        self._scrim.size = self.size
+        margin = dp(14)
+        room_w = max(self.width - margin * 2, 1)
+        room_h = max(self.height - margin * 2, 1)
+        face_h = room_h
+        face_w = face_h * self.FACE
+        if face_w > room_w:
+            face_w = room_w
+            face_h = face_w / self.FACE
+        self._art.size = (face_w, face_h)
+        self._art.pos = (self.x + (self.width - face_w) / 2,
+                         self.y + (self.height - face_h) / 2)
+        self._word.pos = (self.x + margin, self.y + margin)
+        self._word.size = (room_w, room_h)
+        self._word.text_size = (room_w, None)
+
+    def show(self, art: str, text: str, colour) -> "PlayFlash":
+        """Show the face, or the card's name when no face ships."""
+        if art:
+            self._art.source = art
+        self._art.opacity = 1 if art else 0
+        self._word.text = "" if art else text
+        self._word.color = colour
+        self._word.opacity = 0 if art else 1
+        self._sync()
+        return self
 
 
 class CardRow(Tappable):
@@ -331,12 +404,14 @@ class CardRow(Tappable):
         right = BoxLayout(orientation="horizontal", size_hint_x=None, spacing=dp(4),
                           pos_hint={"center_y": 0.5})
         right.bind(minimum_width=right.setter("width"))
-        if self._action_word:
+        # The cost always shows, even when the card can be played now: the gold
+        # edge already says it is ready. A card with no cost says what it is.
+        if self.card.get("cost"):
+            right.add_widget(ManaCost(self.card.get("cost")))
+        elif self._action_word:
             right.add_widget(Label(text=self._action_word, size=theme.FONT_MICRO,
                                    colour=theme.GOLD, size_hint_x=None, width=dp(56),
                                    halign="right", shorten=True))
-        elif self.card.get("cost"):
-            right.add_widget(ManaCost(self.card.get("cost")))
         else:
             right.add_widget(Label(text=self._free_word(), size=theme.FONT_MICRO,
                                    colour=theme.GOLD if self._usable else theme.DIM,
@@ -365,6 +440,35 @@ class CardRow(Tappable):
         if not costs and kind_name == "ITEM":
             bits.append("free")
         return "  ·  ".join(bits)
+
+    def press_look(self):
+        self.set_colour(theme.PANEL_3)
+
+    def tap_action(self):
+        if self.on_tap:
+            self.on_tap(self.card)
+
+
+class BlindRow(Tappable):
+    """A face-down card: its colours, and nothing else.
+
+    Pluck asks the player to choose without knowing what the card is, so this
+    row hides the name and the cost. Only the colour stripe speaks.
+    """
+
+    def __init__(self, card, on_tap=None, height=None, **kwargs):
+        self.card = card
+        self.on_tap = on_tap
+        kwargs.setdefault("size_hint_y", None)
+        kwargs.setdefault("height", height or dp(44))
+        kwargs.setdefault("padding", [dp(10), dp(6)])
+        kwargs.setdefault("colour", theme.PANEL_2)
+        kwargs.setdefault("border", theme.LINE)
+        colours = theme.card_colours(card.get("cost"), card.get("type"),
+                                     card.get("text"))
+        super().__init__(tint=colours, **kwargs)
+        # Stronger than a normal row: here the colours are the whole message.
+        self.set_tint(colours, 0.8)
 
     def press_look(self):
         self.set_colour(theme.PANEL_3)
@@ -701,11 +805,19 @@ class PromptSheet(Widget):
 
         self._want = int(payload.get("num_cards") or len(cards))
         self._title.text = message or f"Choose {self._want} card(s)."
-        self._hint.text = (f"Tap to choose. {self._want} needed."
-                           if kind == "pick_cards" else "Keep this order, or tap two cards to swap.")
+        # Pluck is a blind pick: the row shows the card's colours only, never
+        # its name or its cost. Reading it would defeat the rule.
+        blind = "PLUCK" in message.upper()
+        if kind != "pick_cards":
+            self._hint.text = "Keep this order, or tap two cards to swap."
+        elif blind:
+            self._hint.text = f"Choose {self._want} blind. Only the colours show."
+        else:
+            self._hint.text = f"Tap to choose. {self._want} needed."
         for card in cards:
             data = _card_dict(card)
-            row = CardRow(data, on_tap=self._toggle)
+            row = (BlindRow(data, on_tap=self._toggle) if blind
+                   else CardRow(data, on_tap=self._toggle))
             self._rows[data["id"]] = row
             self._list.add_widget(row)
         self._confirm.opacity = 1
@@ -996,6 +1108,80 @@ class JourneySheet(Widget):
         return True
 
 
+class UsedSheet(Widget):
+    """The used pile, card by card. One tap opens the full card."""
+
+    def __init__(self, on_close, on_pick, **kwargs):
+        super().__init__(**kwargs)
+        self._on_close = on_close
+        self._on_pick = on_pick
+        with self.canvas.before:
+            self._dim = Color(0, 0, 0, 0.86)
+            self._scrim = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync, size=self._sync)
+
+        self._panel = Panel(padding=[dp(14), dp(12)], spacing=dp(6))
+        self.add_widget(self._panel)
+
+        head = BoxLayout(size_hint_y=None, height=dp(26), spacing=dp(8))
+        head.add_widget(Chip(text="USED PILE", colour=theme.GOLD))
+        head.add_widget(Label(text="", size=theme.FONT_MICRO))
+        close = Chip(text="Close", colour=theme.MUTED)
+        close.bind(on_touch_down=self._tap_close)
+        head.add_widget(close)
+        self._panel.add_widget(head)
+
+        self._title = Title(text="", size=theme.FONT_HEADING, size_hint_y=None,
+                            height=dp(24), shorten=True)
+        self._panel.add_widget(self._title)
+        self._status = Label(text="", size=theme.FONT_MICRO, colour=theme.MUTED,
+                             size_hint_y=None, height=dp(16))
+        self._panel.add_widget(self._status)
+
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
+                            bar_color=(*theme.GOLD_DIM[:3], 0.5))
+        self._list = BoxLayout(orientation="vertical", size_hint_y=None,
+                               spacing=dp(4))
+        self._list.bind(minimum_height=self._list.setter("height"))
+        scroll.add_widget(self._list)
+        self._panel.add_widget(scroll)
+
+    def _sync(self, *_):
+        self._scrim.pos = self.pos
+        self._scrim.size = self.size
+        # Tall enough for several rows, never more than most of the screen.
+        height = min(self.height * 0.62, dp(520))
+        self._panel.pos = (self.x, self.y)
+        self._panel.size = (self.width, height)
+
+    def show(self, cards, mine: bool = True) -> "UsedSheet":
+        cards = list(cards or [])
+        self._list.clear_widgets()
+        self._title.text = "Your used pile" if mine else "The rival's used pile"
+        plural = "" if len(cards) == 1 else "s"
+        self._status.text = (f"{len(cards)} card{plural}. Tap one to read it."
+                             if cards else "This pile is empty.")
+        if not cards:
+            self._list.add_widget(Label(text="Nothing has gone to this pile yet.",
+                                        size=theme.FONT_SMALL, colour=theme.DIM,
+                                        size_hint_y=None, height=dp(28)))
+        for card in cards:
+            self._list.add_widget(CardRow(card, compact=True, height=dp(34),
+                                          on_tap=self._on_pick))
+        self._sync()
+        return self
+
+    def _tap_close(self, chip, touch):
+        if chip.collide_point(*touch.pos) and touch.button == "left":
+            self._on_close()
+        return True
+
+    def on_touch_down(self, touch):
+        # Swallow the touch so the board below cannot take it.
+        super().on_touch_down(touch)
+        return True
+
+
 class MatchScreen(Screen):
     """A live match. One board, one feed, one hand."""
 
@@ -1035,7 +1221,7 @@ class MatchScreen(Screen):
         root.add_widget(bar)
 
         # Opponent
-        self._opponent_panel = Panel(size_hint_y=None, height=dp(102),
+        self._opponent_panel = Panel(size_hint_y=None, height=dp(110),
                                      padding=[dp(12), dp(8)], spacing=dp(3))
         top = BoxLayout(size_hint_y=None, height=dp(24), spacing=dp(8))
         self._opp_name = Title(text="Opponent", size=theme.FONT_HEADING, shorten=True)
@@ -1043,9 +1229,17 @@ class MatchScreen(Screen):
         self._opp_diff = Chip(text="", colour=theme.BLUE)
         top.add_widget(self._opp_diff)
         self._opponent_panel.add_widget(top)
+        # The counts, then the rival's used pile as a pill that opens it.
+        counts_line = BoxLayout(size_hint_y=None, height=dp(20), spacing=dp(8))
         self._opp_counts = Label(text="", size=theme.FONT_MICRO, colour=theme.MUTED,
-                                 size_hint_y=None, height=dp(16))
-        self._opponent_panel.add_widget(self._opp_counts)
+                                 size_hint_y=None, height=dp(20))
+        counts_line.add_widget(self._opp_counts)
+        self._opp_used = Chip(text="USED 0", colour=theme.BLUE, min_height=dp(18))
+        self._opp_used.color = theme.DIM
+        self._opp_used.bind(
+            on_touch_down=lambda chip, touch: self._open_used("opponent", chip, touch))
+        counts_line.add_widget(self._opp_used)
+        self._opponent_panel.add_widget(counts_line)
         # The rival's mana, colour by colour, on the same lines as your own.
         opp_mana_line = BoxLayout(size_hint_y=None, height=dp(18))
         self._opp_mana = ManaRow()
@@ -1070,22 +1264,10 @@ class MatchScreen(Screen):
         self._feed.bind(width=self._sync_feed_width)
         self._feed_scroll.add_widget(self._feed)
         self._timeline_panel.add_widget(self._feed_scroll)
-        # A play takes the box for a moment: the feed hides and the card face
-        # shows, named by a short caption above it.
-        self._play_box = BoxLayout(orientation="vertical", size_hint_y=None,
-                                   height=0, opacity=0, spacing=dp(4))
-        self._play_caption = Label(text="", size=theme.FONT_SMALL, colour=theme.GOLD,
-                                   size_hint_y=None, height=dp(20), halign="center")
-        self._play_box.add_widget(self._play_caption)
-        self._play_art = Image(fit_mode="contain")
-        self._play_box.add_widget(self._play_art)
-        # A card the asset build wrote no face for still gets its name, big.
-        self._play_line = Label(text="", size=theme.FONT_TITLE, colour=theme.GOLD,
-                                wrap=True, halign="center", valign="middle",
-                                size_hint_y=None, height=0, opacity=0)
-        self._timeline_panel.add_widget(self._play_box)
-        self._timeline_panel.add_widget(self._play_line)
         root.add_widget(self._timeline_panel)
+        # A play throws the card face over the rival's panel and the timeline,
+        # on a dimmed board. It joins the screen only while it shows.
+        self._flash = PlayFlash()
 
         # Hand and field
         hand_panel = Panel(size_hint_y=None, height=dp(300),
@@ -1098,6 +1280,16 @@ class MatchScreen(Screen):
         self._power_chip.bind(on_touch_down=self._use_power)
         head.add_widget(self._power_chip)
         hand_panel.add_widget(head)
+        # The hand line carries the used pile pill: your spent cards are one tap
+        # away, next to the cards you still hold.
+        self._hand_head = BoxLayout(size_hint_y=None, height=dp(18), spacing=dp(6))
+        self._hand_head.add_widget(Label(text="IN YOUR HAND", size=theme.FONT_MICRO,
+                                         colour=theme.GOLD))
+        self._used_chip = Chip(text="USED 0", colour=theme.GOLD, min_height=dp(18))
+        self._used_chip.color = theme.DIM
+        self._used_chip.bind(
+            on_touch_down=lambda chip, touch: self._open_used("me", chip, touch))
+        self._hand_head.add_widget(self._used_chip)
         self._hand_scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
                                        bar_color=(*theme.GOLD_DIM[:3], 0.5))
         self._hand_box = BoxLayout(orientation="vertical", size_hint_y=None,
@@ -1134,6 +1326,11 @@ class MatchScreen(Screen):
         self._prompt.on_inspect = self._inspect
         self._flash_event = None
         self._play_index = 0
+        self._used_sheet = None
+        # The cards and the mana the screen showed last, so it can tell what
+        # is new and give it a little motion.
+        self._hand_seen = set()
+        self._pool_seen = {}
         self._journey_sheet = None
         self._reward_sheet = None
         self._journey_data = {}
@@ -1151,13 +1348,15 @@ class MatchScreen(Screen):
         self.deck_id = deck_id
         self.opponent = opponent or {}
         self._cup = bool(cup)
-        for child in (self._sheet, self._result, self._prompt,
+        for child in (self._sheet, self._result, self._prompt, self._used_sheet,
                       self._journey_sheet, self._reward_sheet):
             if child is not None and child.parent is self:
                 self.remove_widget(child)
         self._prompt.hide()
         self._hide_flash()
         self._play_index = 0
+        self._hand_seen = set()
+        self._pool_seen = {}
         self._pending_reward = None
         self._paid = False
         self._feed.text = "Dealing the decks…"
@@ -1295,11 +1494,17 @@ class MatchScreen(Screen):
             f"HAND {op.get('hand_count', 0)}   ·   FIELD {op.get('field_count', 0)}"
             f"   ·   GIRLS {op.get('heroines', 0)}"
         )
+        self._paint_used(me, op)
         field_names = [c.get("name", "") for c in actions.get("opponent_field", [])]
         self._opp_field.text = "  ·  ".join(field_names) if field_names else "No cards on the field."
 
+        # A mana step gets a small signed number that floats down from the pip.
+        mine_steps = self._pool_change("me", me.get("pool", {}))
+        rival_steps = self._pool_change("opponent", op.get("pool", {}))
         self._mana.set_mana(me.get("pool", {}), me.get("mana", {}))
         self._opp_mana.set_mana(op.get("pool", {}), op.get("mana", {}))
+        self._queue_floats(self._mana, mine_steps)
+        self._queue_floats(self._opp_mana, rival_steps)
         self._hint.text = self._hint_text(actions)
         power = me.get("power") or "No power"
         self._power.text = str(power).replace("_", " ").title()
@@ -1360,37 +1565,23 @@ class MatchScreen(Screen):
         return 0
 
     def _flash_play(self, actor: str, name: str) -> None:
-        """Give the timeline to the card just played, then give it back."""
-        # A rule sheet is the player's to read: leave the box alone under it.
+        """Throw the card just played over the rival's panel and the timeline."""
+        # A rule sheet is the player's to read: leave the board alone under it.
         if any(child is not None and child.parent is self
-               for child in (self._sheet, self._prompt, self._result)):
+               for child in (self._sheet, self._prompt, self._result,
+                             self._used_sheet, self._journey_sheet)):
             return
         mine = actor == "USER"
         art = _art_path(self._number_for(name))
-        self._feed_scroll.size_hint_y = 0
-        self._feed.opacity = 0
-        self._timeline_panel.set_colour(theme.BG_SOFT)
-        if art:
-            # The face says which card it is: a short caption is enough.
-            self._play_art.source = art
-            self._play_caption.text = "YOU PLAYED" if mine else "OPPONENT PLAYED"
-            self._play_caption.color = theme.GOLD if mine else theme.BLUE
-            self._play_box.opacity = 1
-            self._play_box.size_hint_y = 1
-            self._play_line.text = ""
-            self._play_line.opacity = 0
-            self._play_line.size_hint_y = None
-            self._play_line.height = 0
-        else:
-            # No face for this card: say the play in large type instead.
-            self._play_box.opacity = 0
-            self._play_box.size_hint_y = None
-            self._play_box.height = 0
-            self._play_line.text = (f"You played {name}." if mine
-                                    else f"Opponent played {name}.")
-            self._play_line.color = theme.GOLD if mine else theme.BLUE
-            self._play_line.opacity = 1
-            self._play_line.size_hint_y = 1
+        text = f"You played {name}." if mine else f"Opponent played {name}."
+        self._flash.show(art, text, theme.GOLD if mine else theme.BLUE)
+        # From the bottom of the rival's panel down to the foot of the timeline.
+        top = self._opponent_panel.top
+        foot = self._timeline_panel.y
+        self._flash.pos = (self.x, foot)
+        self._flash.size = (self.width, max(top - foot, dp(120)))
+        if self._flash.parent is not self:
+            self.add_widget(self._flash)
         if self._flash_event is not None:
             self._flash_event.cancel()
         self._flash_event = Clock.schedule_once(lambda *_: self._hide_flash(),
@@ -1398,17 +1589,8 @@ class MatchScreen(Screen):
 
     def _hide_flash(self) -> None:
         self._flash_event = None
-        self._play_caption.text = ""
-        self._play_box.opacity = 0
-        self._play_box.size_hint_y = None
-        self._play_box.height = 0
-        self._play_line.text = ""
-        self._play_line.opacity = 0
-        self._play_line.size_hint_y = None
-        self._play_line.height = 0
-        self._feed_scroll.size_hint_y = 1
-        self._feed.opacity = 1
-        self._timeline_panel.reset()
+        if self._flash.parent is self:
+            self.remove_widget(self._flash)
 
     def _fill_feed(self) -> None:
         self._watch_plays()
@@ -1451,7 +1633,8 @@ class MatchScreen(Screen):
             # Too many cards for a fixed panel: the hand takes more of the screen.
             room = cap - chrome - spacing * max(count - 1, 0)
             row_h = min(dp(50), max(dp(24), room / max(count, 1)))
-        header_h = min(row_h, dp(15))
+        # A header holds the used pile pill, so it needs a pill's height.
+        header_h = min(row_h, dp(18))
         panel_h = chrome + row_h * count + spacing * max(count - 1, 0)
         return row_h, header_h, min(panel_h, cap)
 
@@ -1480,17 +1663,114 @@ class MatchScreen(Screen):
                 self._hand_box.add_widget(CardRow(card, action_word=word,
                                                   compact=compact, height=row_h,
                                                   on_tap=self._open_card))
-        header("IN YOUR HAND")
+        # The hand line is built once, so its used pile pill keeps its place.
+        self._hand_head.height = header_h
+        self._hand_box.add_widget(self._hand_head)
         if not hand:
             self._hand_box.add_widget(Label(text="Empty hand.", size=theme.FONT_SMALL,
                                             colour=theme.DIM, size_hint_y=None,
                                             height=row_h))
+        arrivals = []
         for card in hand:
             word = "PLAY" if card.get("playable") else ""
-            self._hand_box.add_widget(CardRow(card, action_word=word,
-                                              compact=compact, height=row_h,
-                                              on_tap=self._open_card))
+            row = CardRow(card, action_word=word, compact=compact, height=row_h,
+                          on_tap=self._open_card)
+            self._hand_box.add_widget(row)
+            if card.get("id") not in self._hand_seen:
+                arrivals.append(row)
+        self._hand_seen = {card.get("id") for card in hand}
+        if arrivals:
+            Clock.schedule_once(lambda *_: self._slide_in(arrivals), 0)
         Clock.schedule_once(lambda *_: setattr(self._hand_scroll, "scroll_y", 1), 0.02)
+
+    # ── motion ─────────────────────────────────────────────────────────────
+    def _slide_in(self, rows) -> None:
+        """New cards slip into the hand from the right, one after another."""
+        for index, row in enumerate(rows):
+            if row.parent is None:
+                continue
+            end = row.x
+
+            def start(_dt, widget=row, target=end):
+                # The list may lay the row out again: restart the slip.
+                widget.x = target + dp(72)
+                widget.opacity = 0
+                Animation(x=target, opacity=1, d=SLIDE_SECONDS,
+                          t="out_quad").start(widget)
+
+            Clock.schedule_once(start, SLIDE_STAGGER * index)
+
+    def _pool_change(self, seat: str, pool: dict) -> dict:
+        """The mana steps since the last paint: one signed number per colour."""
+        after = {k: int(v or 0) for k, v in (pool or {}).items()}
+        before = self._pool_seen.get(seat)
+        self._pool_seen[seat] = after
+        if before is None:
+            return {}
+        return {name: after.get(name, 0) - before.get(name, 0)
+                for name in MANA_ORDER
+                if after.get(name, 0) != before.get(name, 0)}
+
+    def _queue_floats(self, row, steps: dict) -> None:
+        """Hold the numbers one frame, so the pips are laid out to hang from."""
+        for name, step in (steps or {}).items():
+            Clock.schedule_once(
+                lambda _dt, colour=name, amount=step: self._float_step(row, colour, amount),
+                0)
+
+    def _float_step(self, row, name: str, step: int) -> None:
+        """A +1 or -1 drifts down from the pip that moved, then goes."""
+        pip = row.slot(name)
+        if pip is None or not step:
+            return
+        x, y = self.to_widget(*pip.to_window(pip.center_x, pip.center_y))
+        tag = Label(text=f"{step:+d}", size=theme.FONT_SMALL,
+                    colour=theme.GOLD if step > 0 else theme.MUTED,
+                    size_hint=(None, None), halign="center")
+        tag.size = (dp(36), dp(18))
+        tag.pos = (x - tag.width / 2, y - dp(4))
+        self.add_widget(tag)
+        drift = Animation(y=tag.y - dp(26), opacity=0, d=0.9, t="out_quad")
+        drift.bind(on_complete=lambda *_: (self.remove_widget(tag)
+                                           if tag.parent is self else None))
+        drift.start(tag)
+
+    # ── the used piles ─────────────────────────────────────────────────────
+    def _paint_used(self, me: dict, op: dict) -> None:
+        """The pills carry the count of each used pile."""
+        mine = len(me.get("used") or [])
+        rival = len(op.get("used") or [])
+        self._used_chip.text = f"USED {mine}"
+        self._opp_used.text = f"USED {rival}"
+        self._used_chip.color = theme.GOLD if mine else theme.DIM
+        self._opp_used.color = theme.BLUE if rival else theme.DIM
+
+    def _open_used(self, seat: str, chip, touch):
+        """Tap a used pile pill: list that pile."""
+        if not chip.collide_point(*touch.pos) or touch.button != "left":
+            return False
+        self._show_used(seat)
+        return True
+
+    def _show_used(self, seat: str) -> None:
+        if self.match is None:
+            return
+        state = self.match.state()
+        side = (state.get("me") if seat == "me" else state.get("opponent")) or {}
+        if self._used_sheet is None:
+            self._used_sheet = UsedSheet(on_close=self._close_used, on_pick=self._inspect)
+        self._used_sheet.show(side.get("used") or [], mine=seat == "me")
+        self._used_sheet.pos = self.pos
+        self._used_sheet.size = self.size
+        if self._used_sheet.parent is not self:
+            self.add_widget(self._used_sheet)
+
+    def _close_used(self) -> None:
+        """Close the pile, and any card read from it."""
+        self._close_sheet()
+        sheet = self._used_sheet
+        if sheet is not None and sheet.parent is self:
+            self.remove_widget(sheet)
 
     # ── the journey ────────────────────────────────────────────────────────
     def _paint_journey(self) -> None:

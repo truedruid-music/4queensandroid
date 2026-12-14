@@ -749,6 +749,9 @@ def _cards_in(deck, state_name: str) -> list[dict[str, Any]]:
             "number": int(getattr(card, "card_number", 0) or 0),
             "cost": dict(getattr(card, "mana_cost", {}) or {}),
             "type": getattr(getattr(card, "card_type", None), "name", ""),
+            # A used pile lists its cards in a sheet, so it needs their text.
+            "text": getattr(card, "text", "") or "",
+            "girl_cost": int(getattr(card, "girl_cost", 0) or 0),
         })
     return rows
 

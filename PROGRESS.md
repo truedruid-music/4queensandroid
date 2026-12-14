@@ -139,6 +139,21 @@ Last updated: 2026-12-13.
   height. A card with no face file still gets the old big sentence. The face is
   found by name in the state (`_number_for`), so `_cards_in` in `facade` now
   carries `number`. `PLAY_FLASH_SECONDS` is 2.2 now that the box shows a card.
+- **Phase 9m (the play over the board, the used piles, motion, blind Pluck)**:
+  a play now throws the card face over the rival's panel and the timeline on a
+  dimmed board: `PlayFlash` is a widget of its own, sized to that area, with no
+  caption above the face. `PLAY_FLASH_SECONDS` is 2.4. Both used piles show as
+  pills with their count (`USED 3`): yours on the `IN YOUR HAND` line, the
+  rival's beside its counts. A tap opens `UsedSheet`, a list of that pile, and a
+tap on a row opens the full card (`facade._cards_in` now carries `text` and
+  `girl_cost` for that sheet). New hand cards slip in from the right, staggered
+  0.07 s apart (`_slide_in`), and a mana step floats a `+1` / `-1` down from its
+  pip (`_float_step`, both seats). The hand rows keep their cost when the card
+  can be played now: only a card with no cost shows the word `PLAY`. A Pluck
+  question draws `BlindRow`s: the colour stripe of each card, no name, no cost.
+  Shot checks: the face over both boxes with the top bar still readable, the
+  used sheet listing a rival card, the blind rows, and three playable rows with
+  their cost pips.
 - **Phase 8c (face first, tinted rows)**: the card sheet now gives the face four
   fifths of the screen and keeps a thin strip under it for the name, the cost,
   the text and the action. Cards rows are tinted by mana colour, like the card
@@ -173,6 +188,12 @@ Last updated: 2026-12-13.
   it, and its width pushed the row's other children off to the left. Give every
   such child a size and a height.
 - A Label draws nothing without `text_size`; the kit sets it in `on_size`.
+- A child added to a `Screen` is stretched to fill it, because `Screen` lays out
+  like a `RelativeLayout` and applies `size_hint`. An overlay that sets its own
+  `pos` and `size` needs `size_hint=(None, None)`, or the size it sets is lost on
+  the next layout pass.
+- `kit.Label(size=...)` is the **font** size, not the widget size: the base
+  `Label` has the same name, so passing both is a `SyntaxError`. Set `size`.
 - A `Screen` is a `RelativeLayout`: an overlay child with the default size hint
   (1, 1) is stretched over the whole screen, so set `size_hint=(None, None)`.
   A zero-height `ScrollView` still draws its child outside its box. The play

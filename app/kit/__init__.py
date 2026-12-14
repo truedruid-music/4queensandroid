@@ -199,9 +199,9 @@ class Panel(BoxLayout):
         self._tint_rect.pos = (self.x + 1, self.y + 1)
         self._tint_rect.size = (max(0, self.width - 2), max(0, self.height - 2))
 
-    def set_tint(self, colours) -> None:
+    def set_tint(self, colours, alpha: float = 0.16) -> None:
         """Tint the plate with a card's colours. An empty list leaves it plain."""
-        texture = horizontal_gradient(colours or [])
+        texture = horizontal_gradient(colours or [], start_alpha=alpha)
         self._tint_texture = texture
         self._tint_colour.rgba = (1, 1, 1, 1) if texture else (1, 1, 1, 0)
         if texture is None:
@@ -230,6 +230,8 @@ class Chip(KivyLabel):
     """
 
     def __init__(self, text="", colour=None, filled=False, **kwargs):
+        # A pill in a tight line may ask for less than its usual height.
+        self._min_height = kwargs.pop("min_height", dp(20))
         self._tint = colour or theme.GOLD
         self._filled = filled
         kwargs.setdefault("size_hint", (None, None))
@@ -247,7 +249,7 @@ class Chip(KivyLabel):
 
     def _resize(self, *_):
         width = max(dp(24), self.texture_size[0] + dp(18))
-        height = max(dp(20), self.texture_size[1] + dp(4))
+        height = max(self._min_height, self.texture_size[1] + dp(4))
         self.size = (width, height)
 
     def _sync(self, *_):
