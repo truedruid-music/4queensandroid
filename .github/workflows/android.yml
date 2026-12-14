@@ -36,6 +36,16 @@ jobs:
 
       - name: Install the build tools
         run: |
+          # The runner image points apt at packages.microsoft.com, which now
+          # answers 403 for the noble suite, so apt-get update exits 100 and the
+          # job never reaches the build. Drop that source first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+                     /etc/apt/sources.list.d/microsoft-prod.sources \
+                     /etc/apt/sources.list.d/azure-cli.list \
+                     /etc/apt/sources.list.d/azure-cli.sources
+          sudo grep -rl "packages.microsoft.com" /etc/apt/sources.list \
+                     /etc/apt/sources.list.d 2>/dev/null \
+            | sudo xargs -r sed -i '/packages.microsoft.com/d' || true
           sudo apt-get update
           sudo apt-get install -y \
             git zip unzip autoconf automake libtool libltdl-dev pkg-config \
