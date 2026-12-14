@@ -34,17 +34,23 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # Android signs a debug APK with $HOME/.android/debug.keystore. The
-      # runner starts empty, so it made a new key on every build, and a phone
-      # then refused the new APK ("App not installed as package conflicts with
-      # an existing package"), even after an uninstall. Use one fixed key.
+      # Android signs a debug APK with a debug keystore. The runner starts
+      # empty, so it made a new key on every build, and a phone then refused the
+      # new APK ("App not installed as package conflicts with an existing
+      # package"), even after an uninstall. Use one fixed key.
+      # Gradle reads the key from $XDG_CONFIG_HOME/.android (a modern default),
+      # which is ~/.config/.android here, and older tools read ~/.android. Put
+      # the key in both places.
       - name: Use the repository's debug key
         run: |
-          mkdir -p "$HOME/.android"
+          mkdir -p "$HOME/.android" "$HOME/.config/.android"
           cp tools/debug.keystore "$HOME/.android/debug.keystore"
+          cp tools/debug.keystore "$HOME/.config/.android/debug.keystore"
           # Fails here, not an hour later, if Java cannot read the key.
-          keytool -list -keystore "$HOME/.android/debug.keystore" \
-            -storepass android -alias androiddebugkey
+          for KS in "$HOME/.android/debug.keystore" \
+                    "$HOME/.config/.android/debug.keystore"; do
+            keytool -list -keystore "$KS" -storepass android -alias androiddebugkey
+          done
 
       - name: Install the build tools
         run: |
