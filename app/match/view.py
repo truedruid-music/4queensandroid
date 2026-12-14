@@ -160,6 +160,8 @@ class CardRow(Tappable):
         usable = bool(card.get("playable") or card.get("activatable"))
         kwargs.setdefault("colour", theme.PANEL_2 if usable else theme.BG_SOFT)
         kwargs.setdefault("border", theme.GOLD_DIM if usable else theme.LINE)
+        # A hand card wears the same colours as its row on the Cards screen.
+        kwargs.setdefault("tint", theme.card_colours(card.get("cost"), card.get("type")))
         super().__init__(**kwargs)
 
         title = Label(text=card.get("name", "Card"), size=theme.FONT_BODY,
@@ -212,6 +214,8 @@ class CardSheet(Widget):
     """
 
     FACE_SHARE = 0.8
+    # Two buttons need room under the face, so the face gives some up.
+    FACE_SHARE_ACTION = 0.58
 
     def __init__(self, on_close, on_action, **kwargs):
         super().__init__(**kwargs)
@@ -262,11 +266,17 @@ class CardSheet(Widget):
 
         self._action = PrimaryButton(text="PLAY", on_tap=lambda _b: self._act())
         self._panel.add_widget(self._action)
+        # Two ways out of a pulled-up hand card: use it, or leave it.
+        self._put_back = PrimaryButton(text="PUT BACK", accent=False,
+                                       on_tap=lambda _b: self._on_close())
+        self._panel.add_widget(self._put_back)
+        self._show_action = True
 
     def _sync(self, *_):
         self._scrim.pos = self.pos
         self._scrim.size = self.size
-        face_height = self.height * self.FACE_SHARE if self._has_art else 0
+        share = self.FACE_SHARE_ACTION if self._show_action else self.FACE_SHARE
+        face_height = self.height * share if self._has_art else 0
         self._face.pos = (self.x, self.y + self.height - face_height)
         self._face.size = (self.width, face_height)
         self._face.opacity = 1 if self._has_art else 0
@@ -281,9 +291,11 @@ class CardSheet(Widget):
                   show_action: bool = True) -> "CardSheet":
         # A read-only sheet (the Cards screen) hides the action button and the
         # hint that belongs to it, and gives the room to the text.
-        self._action.opacity = 1 if show_action else 0
-        self._action.disabled = not show_action
-        self._action.height = dp(theme.TAP_PREFERRED + 8) if show_action else 0
+        self._show_action = bool(show_action)
+        for button in (self._action, self._put_back):
+            button.opacity = 1 if show_action else 0
+            button.disabled = not show_action
+            button.height = dp(theme.TAP_PREFERRED + 8) if show_action else 0
         self._hint.opacity = 1 if show_action else 0
         self._card = card
         self._kind.text = str(card.get("type", "CARD")).upper()
@@ -480,8 +492,11 @@ class PromptSheet(Widget):
                                             size_hint_y=None, height=dp(20)))
             for option in options:
                 label = str(option).replace("_", " ").title()
+                # A colour answer wears its colour, so the four or six choices
+                # read at a glance instead of as a list of words.
+                tint = theme.MANA.get(str(option).upper())
                 self._list.add_widget(PrimaryButton(
-                    text=label, accent=False,
+                    text=label, accent=False, tint=tint,
                     on_tap=lambda _b, value=option: self._answer(value)))
             listed = min(len(cards), 6)
             self._need = dp(246 + len(options) * 56 + max(0, len(options) - 1) * 6
@@ -539,7 +554,7 @@ class PromptSheet(Widget):
 
     def answer_first(self) -> bool:
         """Take the first answer on offer. The screenshot runner uses this."""
-        if self._kind == "choice" and self._options:
+        if self._options:
             self._answer(self._options[0])
             return True
         return False

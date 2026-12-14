@@ -15,7 +15,7 @@ source.include_exts = py,png,jpg,jpeg,ttf,xml,json,ini
 source.exclude_dirs = tests,tools,__pycache__,engine/__pycache__,engine/net/__pycache__
 source.exclude_patterns = _shot*.png,*.md,*.spec.bak,.gitignore,*.pyc,*.backup*
 
-version = 0.1.1
+version = 0.1.2
 
 # Kivy 2.3 is the last line that still supports OpenGL ES 2.0 cleanly, which is
 # what a 2020 phone gives us. lxml is not built: its C code fails against the

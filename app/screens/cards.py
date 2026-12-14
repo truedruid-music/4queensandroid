@@ -13,30 +13,11 @@ from app.kit import Label, ListRow, Panel
 from app.screens.base import BaseScreen
 
 LETTER = {"WHITE": "W", "BLACK": "B", "BLUE": "U", "GREEN": "G", "PINK": "P", "YELLOW": "Y"}
-MANA_ORDER = ("WHITE", "BLACK", "BLUE", "GREEN", "PINK", "YELLOW")
-
-# A card with no mana cost is tinted by its type instead.
-TYPE_COLOUR = {
-    "HEROINE": theme.GOLD,
-    "ACTION": theme.BLUE,
-    "EVENT": theme.GREEN,
-    "ITEM": theme.MUTED,
-    "CHARM": theme.MANA["VIOLET"],
-}
-
 
 def _cost_text(costs: dict) -> str:
     if not costs:
         return "No cost"
     return "  ".join(f"{amount} {LETTER.get(name, name[:1])}" for name, amount in costs.items())
-
-
-def _tint(card: dict) -> list:
-    """The colours that stripe this row: its mana, or its type when it is free."""
-    colours = [theme.mana_colour(name) for name in MANA_ORDER if name in card["costs"]]
-    if colours:
-        return colours
-    return [TYPE_COLOUR.get(str(card["type"]).upper(), theme.DIM)]
 
 
 class CardsScreen(BaseScreen):
@@ -71,7 +52,7 @@ class CardsScreen(BaseScreen):
                 title=card["name"],
                 subtitle=_cost_text(card["costs"]),
                 chips=chips,
-                tint=_tint(card),
+                tint=theme.card_colours(card["costs"], card["type"]),
                 on_tap=lambda _row, card=card: self._open_card(card),
             )
             self.body.add_widget(row)

@@ -77,9 +77,35 @@ FONT_SERIF = "Neuton"
 FONT_SERIF_BOLD = "NeutonBold"
 
 
+MANA_ORDER = ("WHITE", "BLACK", "BLUE", "GREEN", "PINK", "YELLOW")
+
+# A card with no mana cost is tinted by its type instead.
+TYPE_COLOUR = {
+    "HEROINE": GOLD,
+    "ACTION": BLUE,
+    "EVENT": GREEN,
+    "ITEM": MUTED,
+    "CHARM": MANA["VIOLET"],
+}
+
+
 def mana_colour(name: str):
     """Colour for a mana name, with a safe fallback."""
     return MANA.get(str(name).upper(), MUTED)
+
+
+def card_colours(costs, kind: str = "") -> list:
+    """The stripe colours of a card row: its mana, or its type when it is free.
+
+    Every card row in the app uses this, so a card wears the same colours on
+    the Cards screen, in the deck builder and in a match.
+    """
+    costs = costs or {}
+    colours = [mana_colour(name) for name in MANA_ORDER if name in costs]
+    if colours:
+        return colours
+    return [TYPE_COLOUR.get(str(kind).upper(), DIM)]
+
 
 
 def rgba(colour, alpha: float):

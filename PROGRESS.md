@@ -89,6 +89,15 @@ Last updated: 2026-12-13.
   is signed by another key. Verified in run 49199756510: APK
   `queens4-0.1.1-arm64-v8a_armeabi-v7a-debug.apk`, signer
   `52:09:b0:0d:...:fe:75`.
+- **Phase 9h (one colour language)**: every card row wears the card's colours.
+  `theme.card_colours` is the one place that picks them (mana, or the type when
+  the card is free), and `kit.Panel` now draws the stripe, so a `ListRow`, a
+  `CardRow` and the deck builder's `StepperRow` all match. A rule question with
+  colour answers uses `PrimaryButton(tint=...)`: a dark plate of that colour with
+  a bright edge. A pulled-up hand card offers two buttons, PLAY and PUT BACK.
+  The drag in `kit.Tappable._scroll_by` subtracts the finger's step, because
+  `scroll_y` 1 shows the top of a list: it added the step and ran every list the
+  wrong way.
 - **Phase 8c (face first, tinted rows)**: the card sheet now gives the face four
   fifths of the screen and keeps a thin strip under it for the name, the cost,
   the text and the action. Cards rows are tinted by mana colour, like the card
@@ -140,6 +149,9 @@ Last updated: 2026-12-13.
 - A `ButtonBehavior` grabs the touch, and `ScrollView.on_touch_move` returns at
   once when `touch.grab_current` is not the scroll view. A list of such buttons
   therefore cannot scroll once a press lands. `app/kit` handles the drag itself.
+- `ScrollView.scroll_y` is 1 at the top of the content, so a finger that moves
+  up must lower it. A hand-written drag that adds `touch.dy` scrolls the list
+  backwards.
 - A debug APK is signed with a debug keystore: Gradle 8 reads
   `$XDG_CONFIG_HOME/.android/debug.keystore` (`~/.config/.android/`), while older
   tools read `~/.android/debug.keystore`. The GitHub runner starts empty, so

@@ -31,6 +31,16 @@ def _lift(colour, amount: float = 0.05):
     return tuple(min(1.0, c + amount) if i < 3 else c for i, c in enumerate(colour))
 
 
+def _deep(colour, amount: float = 0.68):
+    """The same hue, pulled most of the way to the screen's black.
+
+    A colour button is a dark plate of its own colour with a bright edge, so
+    the light name on it stays readable.
+    """
+    return tuple(colour[i] + (theme.BG[i] - colour[i]) * amount
+                 for i in range(3)) + (1.0,)
+
+
 def vertical_gradient(bottom, top=None, steps: int = 24) -> Texture:
     """A 1 x ``steps`` texture from ``bottom`` to ``top``. Cached per pair."""
     top = top or _lift(bottom)
@@ -139,7 +149,7 @@ class Rule(Widget):
 class Panel(BoxLayout):
     """A dark plate with a thin border and a lit top edge. Every screen's base."""
 
-    def __init__(self, colour=None, border=None, radius=None, **kwargs):
+    def __init__(self, colour=None, border=None, radius=None, tint=None, **kwargs):
         kwargs.setdefault("orientation", "vertical")
         kwargs.setdefault("padding", dp(theme.PAD))
         kwargs.setdefault("spacing", dp(theme.GAP))
@@ -158,8 +168,17 @@ class Panel(BoxLayout):
             self._rect = RoundedRectangle(
                 pos=self.pos, size=self.size, radius=[self._radius],
             )
+            # A card's colours ride on the plate, under the text: a soft stripe
+            # on the left that dies away to the right. With no texture the
+            # stripe stays empty, so it cannot hide the plate.
+            self._tint_texture = None
+            self._tint_colour = Color(1, 1, 1, 0)
+            self._tint_rect = RoundedRectangle(pos=self.pos, size=(0, 0),
+                                               radius=[self._radius])
         self.bind(pos=self._sync, size=self._sync)
         self._paint(self._base_colour)
+        if tint:
+            self.set_tint(tint)
 
     def _paint(self, colour) -> None:
         # A soft top light: the plate reads as a surface, not a flat rectangle.
@@ -171,6 +190,25 @@ class Panel(BoxLayout):
         self._border_rect.size = size
         self._rect.pos = (pos[0] + 1, pos[1] + 1)
         self._rect.size = (max(0, size[0] - 2), max(0, size[1] - 2))
+        self._sync_tint()
+
+    def _sync_tint(self, *_):
+        if self._tint_texture is None:
+            self._tint_rect.size = (0, 0)
+            return
+        self._tint_rect.pos = (self.x + 1, self.y + 1)
+        self._tint_rect.size = (max(0, self.width - 2), max(0, self.height - 2))
+
+    def set_tint(self, colours) -> None:
+        """Tint the plate with a card's colours. An empty list leaves it plain."""
+        texture = horizontal_gradient(colours or [])
+        self._tint_texture = texture
+        self._tint_colour.rgba = (1, 1, 1, 1) if texture else (1, 1, 1, 0)
+        if texture is None:
+            self._tint_rect.size = (0, 0)
+            return
+        self._tint_rect.texture = texture
+        self._sync_tint()
 
     def set_border(self, colour) -> None:
         self._border_colour.rgba = colour
@@ -294,7 +332,10 @@ class Tappable(ButtonBehavior, Panel):
         span = viewport.height - parent.height
         if span <= 1:
             return
-        parent.scroll_y = max(0.0, min(1.0, parent.scroll_y + touch.dy / span))
+        # scroll_y 1 shows the top of the list, so a finger that moves up (a
+        # positive step) has to read lower. Adding the step ran the list the
+        # wrong way.
+        parent.scroll_y = max(0.0, min(1.0, parent.scroll_y - touch.dy / span))
 
 
 class ListRow(Tappable):
@@ -311,7 +352,7 @@ class ListRow(Tappable):
         kwargs.setdefault("height", dp(theme.TAP_PREFERRED + 24))
         kwargs.setdefault("padding", [dp(theme.PAD), dp(6)])
         kwargs.setdefault("colour", theme.BG_SOFT)
-        super().__init__(**kwargs)
+        super().__init__(tint=tint, **kwargs)
 
         # One line only: a wrapping title pushes the chips off the row.
         line = BoxLayout(orientation="horizontal", size_hint_y=None,
@@ -337,35 +378,6 @@ class ListRow(Tappable):
                 right.add_widget(Chip(text=text))
             meta.add_widget(right)
         self.add_widget(meta)
-
-        # The colour stripe rides on the plate, under the text. With no texture
-        # it stays empty: a plain rectangle would paint over the whole row.
-        self._tint_texture = None
-        with self.canvas.before:
-            self._tint_colour = Color(1, 1, 1, 0)
-            self._tint_rect = RoundedRectangle(pos=self.pos, size=(0, 0),
-                                               radius=[self._radius])
-        self.bind(pos=self._sync_tint, size=self._sync_tint)
-        if tint:
-            self.set_tint(tint)
-
-    def _sync_tint(self, *_):
-        if self._tint_texture is None:
-            self._tint_rect.size = (0, 0)
-            return
-        self._tint_rect.pos = (self.x + 1, self.y + 1)
-        self._tint_rect.size = (max(0, self.width - 2), max(0, self.height - 2))
-
-    def set_tint(self, colours) -> None:
-        """Tint the row with a card's colours. An empty list leaves it plain."""
-        texture = horizontal_gradient(colours or [])
-        self._tint_texture = texture
-        self._tint_colour.rgba = (1, 1, 1, 1) if texture else (1, 1, 1, 0)
-        if texture is None:
-            self._tint_rect.size = (0, 0)
-            return
-        self._tint_rect.texture = texture
-        self._sync_tint()
 
     def set_title(self, text: str) -> None:
         self._title.text = text
@@ -453,16 +465,27 @@ class MeterBar(Widget):
 
 
 class PrimaryButton(Tappable):
-    """The one main action at the bottom of a screen."""
+    """The one main action at the bottom of a screen.
 
-    def __init__(self, text="", accent=True, on_tap=None, **kwargs):
+    ``tint`` makes a colour answer: a dark plate of that colour with a bright
+    edge. The label goes black on a pale colour.
+    """
+
+    def __init__(self, text="", accent=True, on_tap=None, tint=None, **kwargs):
         self.on_tap = on_tap
+        self._tint = tint
         kwargs.setdefault("size_hint_y", None)
         kwargs.setdefault("height", dp(theme.TAP_PREFERRED + 8))
-        kwargs.setdefault("colour", theme.BLUE_SOFT if accent else theme.PANEL_2)
-        kwargs.setdefault("border", theme.BLUE if accent else theme.LINE)
+        if tint is not None:
+            kwargs.setdefault("colour", _deep(tint, 0.6))
+            # A black mana answer would get a black edge: give it a grey one.
+            kwargs.setdefault("border", tint if sum(tint[:3]) > 0.3 else theme.MUTED)
+        else:
+            kwargs.setdefault("colour", theme.BLUE_SOFT if accent else theme.PANEL_2)
+            kwargs.setdefault("border", theme.BLUE if accent else theme.LINE)
         super().__init__(**kwargs)
-        self._accent = accent
+        self._accent = accent and tint is None
+        # The plate keeps only 40% of its colour, so the light label always reads.
         self.add_widget(Label(text=text, size=theme.FONT_BODY, colour=theme.TEXT,
                               halign="center"))
 
@@ -474,6 +497,9 @@ class PrimaryButton(Tappable):
         self.reset()
 
     def press_look(self):
+        if self._tint is not None:
+            self.set_colour(_deep(self._tint, 0.42))
+            return
         self.set_colour(theme.BLUE if self._accent else theme.PANEL_3)
 
     def tap_action(self):
