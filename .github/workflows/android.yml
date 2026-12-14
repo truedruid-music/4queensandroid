@@ -34,6 +34,18 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Android signs a debug APK with $HOME/.android/debug.keystore. The
+      # runner starts empty, so it made a new key on every build, and a phone
+      # then refused the new APK ("App not installed as package conflicts with
+      # an existing package"), even after an uninstall. Use one fixed key.
+      - name: Use the repository's debug key
+        run: |
+          mkdir -p "$HOME/.android"
+          cp tools/debug.keystore "$HOME/.android/debug.keystore"
+          # Fails here, not an hour later, if Java cannot read the key.
+          keytool -list -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -alias androiddebugkey
+
       - name: Install the build tools
         run: |
           # The runner image points apt at packages.microsoft.com, which now
@@ -105,6 +117,18 @@ jobs:
 
       - name: Build the APK
         run: buildozer -v android debug
+
+      # If a future build stops using the repository key, the phone will refuse
+      # its APK, so stop the job here instead.
+      - name: Check the APK signer
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          APK=$(ls bin/*.apk | head -1)
+          DIGEST=$("$SDK/build-tools/36.0.0/apksigner" verify --print-certs "$APK" \
+            | sed -n 's/.*SHA-256 digest: *//p' | head -1 \
+            | tr -d ': ' | tr 'A-F' 'a-f')
+          echo "APK signer sha256: $DIGEST"
+          test "$DIGEST" = "5209b00db3d86fa0d990e4be8426c7bb78c608de4e97c237f7a12332f993fe75"
 
       - name: Upload the APK
         uses: actions/upload-artifact@v4

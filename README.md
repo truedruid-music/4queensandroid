@@ -61,6 +61,13 @@ git push -u origin main
 5. Copy the `.apk` to the phone and install it (allow installs from your
    browser or file manager when Android asks).
 
+The build signs every APK with the same key, `tools/debug.keystore` (the CI job
+copies it to `$HOME/.android/debug.keystore`) and the job fails if the APK comes
+out signed by another key. So a new APK installs over the old one. An APK built
+before that key existed has a different key: Android then says "App not installed
+as package conflicts with an existing package". Remove the old app completely
+(also from a dual-app or work-profile space), reboot the phone, then install.
+
 The first run downloads the Android SDK and NDK, so it takes 40-60 minutes.
 Later runs reuse the cache and take a few minutes. The workflow file is
 `.github/workflows/android.yml`.

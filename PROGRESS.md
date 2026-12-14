@@ -80,6 +80,12 @@ Last updated: 2026-12-13.
   there under a `RESOLVING…` button, never in the middle of a match. Prizes:
   200 gold for a lost quarterfinal, 600 for a lost semifinal, 1200 for a lost
   final, and 3000 gold plus a pack for the Cup.
+- **Phase 9g (one signing key)**: every build now signs with the same key,
+  `tools/debug.keystore`, which the CI job copies to
+  `$HOME/.android/debug.keystore` before it builds. The runner used to make a
+  new key on each build, so the phone refused the next APK with "App not
+  installed as package conflicts with an existing package", even after an
+  uninstall. The job fails if the built APK is signed by another key.
 - **Phase 8c (face first, tinted rows)**: the card sheet now gives the face four
   fifths of the screen and keeps a thin strip under it for the name, the cost,
   the text and the action. Cards rows are tinted by mana colour, like the card
@@ -131,6 +137,12 @@ Last updated: 2026-12-13.
 - A `ButtonBehavior` grabs the touch, and `ScrollView.on_touch_move` returns at
   once when `touch.grab_current` is not the scroll view. A list of such buttons
   therefore cannot scroll once a press lands. `app/kit` handles the drag itself.
+- A debug APK is signed with `$HOME/.android/debug.keystore`. The GitHub runner
+  starts empty, so each build made a new key (cert SHA-256
+  `52:09:b0:0d:...:fe:75` is the one the repo pins). A phone refuses a package
+  whose key changed, and a plain uninstall is not always enough: a clone in a
+  dual-app or work-profile space keeps the package. Such a build needs the old
+  copy removed from every space, then a reboot, then the install.
 
 ## Next
 
