@@ -471,6 +471,93 @@ def heroines() -> list[dict]:
     return rows
 
 
+def gifts() -> list[dict]:
+    """The gifts the player holds: name, vibe, affection and how many."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        from gifts_data import get_gift_or_fallback
+
+        inventory = card_economy.load_inventory()
+    except Exception as exc:
+        print(f"[data] gift load failed: {exc}")
+        return []
+    rows = []
+    for item_id, quantity in inventory.items():
+        if not str(item_id).startswith("gift") or _int(quantity) <= 0:
+            continue
+        gift = get_gift_or_fallback(item_id) or {}
+        rows.append({
+            "id": str(item_id),
+            "name": gift.get("name") or str(item_id),
+            "vibe": str(gift.get("vibe") or ""),
+            "affection": _int(gift.get("affection_pct")),
+            "tier": _int(gift.get("tier")),
+            "quantity": _int(quantity),
+        })
+    rows.sort(key=lambda row: (-row["affection"], row["name"].lower()))
+    return rows
+
+
+def give_gift(heroine_number: int, gift_id: str) -> dict:
+    """Give one gift to one heroine. Returns the gain, or an error string."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        from gifts_data import calculate_affection, is_vibe_match
+
+        inventory = card_economy.load_inventory()
+        if _int(inventory.get(gift_id)) <= 0:
+            return {"error": "You do not hold that gift."}
+        gain = int(calculate_affection(gift_id, int(heroine_number)))
+        if gain <= 0:
+            return {"error": "That gift does nothing for her."}
+        _left, given = card_economy.remove_inventory_item(gift_id, 1)
+        if not given:
+            return {"error": "You do not hold that gift."}
+        progress = int(card_economy.add_heroine_affection(int(heroine_number), gain))
+        matched = bool(is_vibe_match(gift_id, int(heroine_number)))
+    except Exception as exc:
+        print(f"[data] gift failed: {exc}")
+        return {"error": f"The gift could not be given: {exc}"}
+    return {"ok": True, "gain": gain, "progress": progress, "matched": matched}
+
+
+def claim_affection(heroine_number: int, threshold: int) -> dict:
+    """Mark one affection milestone as claimed. The rules do the bookkeeping."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        claimed = card_economy.claim_affection_reward(int(heroine_number), int(threshold))
+    except Exception as exc:
+        print(f"[data] affection claim failed: {exc}")
+        return {"error": str(exc)}
+    if not claimed:
+        return {"error": "That milestone is not ready."}
+    return {"ok": True}
+
+
+def affection_milestones(heroine: dict) -> list[dict]:
+    """The three affection milestones: reached, claimed, and what each pays."""
+    try:
+        from gifts_data import AFFECTION_THRESHOLDS
+    except Exception:
+        return []
+    progress = int(heroine.get("progress") or 0)
+    claimed = int(heroine.get("claimed") or 0)
+    rows = []
+    for index, threshold in enumerate(AFFECTION_THRESHOLDS):
+        pct = int(threshold["pct"])
+        # rewards_claimed is a set on disk; the row only carries its size, so a
+        # milestone counts as claimed once that many have been taken.
+        taken = index < claimed
+        rows.append({
+            "pct": pct,
+            "label": threshold.get("label", f"{pct}%"),
+            "reward_id": threshold.get("reward_id", ""),
+            "reached": progress >= pct,
+            "claimed": taken,
+        })
+    return rows
+
+
 def gift_count() -> int:
     """How many gifts the player holds, ready to give."""
     card_economy, _game_assets, _loader = _engine()

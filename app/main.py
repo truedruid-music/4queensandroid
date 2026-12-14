@@ -85,6 +85,9 @@ class QueensApp(App):
                     lambda *_: self.manager.current_screen.demo_open(), 1.6)
             if self.shot == "cup":
                 self.manager.current = "cup"
+            if self.shot == "gift":
+                self.manager.current = "heroines"
+                Clock.schedule_once(self._shot_gift, 1.6)
             if self.shot in ("deckbuilder", "deckedit"):
                 self.manager.current = "deckbuilder"
                 deck = data.decks()[0] if self.shot == "deckedit" else None
@@ -112,6 +115,14 @@ class QueensApp(App):
             return
         screen = self.manager.get_screen("match")
         screen.prepare(decks[0]["id"], opponents[0])
+
+    def _shot_gift(self, _dt):
+        """Heroines, with one heroine's gift list open."""
+        screen = self.manager.get_screen("heroines")
+        screen.demo_open()
+        rows = data.heroines()
+        if rows:
+            screen._open_gifts(rows[0])
 
     def _shot_variant(self, _dt):
         """Put the sheet or the result panel on screen for the shot."""

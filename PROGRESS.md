@@ -66,6 +66,12 @@ Last updated: 2026-12-13.
   matches in a row for a 1000 gold fee: win all four for 2000 gold and a pack,
   lose one and the run ends with the prize for that round. The run is saved in
   `court_cup.json`, and a Cup match records its own result on the match screen.
+- **Phase 9e (gifts)**: a heroine's sheet shows her face, her affection meter,
+  `GIVE A GIFT` and her three milestones. The gift sheet lists what you hold,
+  marks the gifts that match her colour (they count twice) and says what each
+  one gives her; a give takes one from the bag and adds the affection through
+  `gifts_data.calculate_affection` and `card_economy.add_heroine_affection`. A
+  reached milestone is claimed from the same sheet.
 - **Phase 8c (face first, tinted rows)**: the card sheet now gives the face four
   fifths of the screen and keeps a thin strip under it for the name, the cost,
   the text and the action. Cards rows are tinted by mana colour, like the card
@@ -121,7 +127,7 @@ Last updated: 2026-12-13.
 ## Next
 
 1. Build the APK on GitHub Actions, then test on a 2020 phone.
-2. Giving a gift from the Heroines screen: now that wins drop gifts, the
-   inventory can hold some. Also claim affection rewards.
+2. The 8-slot Court Cup with real AI-vs-AI sims, once the two-seat AI driver
+   exists. The player waits for it; no thread is needed.
 3. A confirm step for large purchases; today the store arms a row instead.
 4. Cosmetics picker: bought cardbacks, emoji and logos have no screen yet.
