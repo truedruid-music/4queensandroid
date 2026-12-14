@@ -173,7 +173,9 @@ class HeadlessModals:
         picked = cards[:want]
         if self.answer_hook is not None:
             answer = self._ask("pick_cards", {
-                "message": str(kwargs.get("message") or f"Choose {want} card(s)."),
+                # The rules word the question in ``title=``; the app shows it.
+                "message": str(kwargs.get("title") or kwargs.get("message")
+                               or f"Choose {want} card(s)."),
                 "num_cards": want,
                 "cards": cards,
             })
@@ -193,7 +195,8 @@ class HeadlessModals:
         cards = list(card_list or [])
         if self.answer_hook is not None and cards:
             answer = self._ask("order_cards", {
-                "message": str(kwargs.get("message") or "Put these cards in order."),
+                "message": str(kwargs.get("title") or kwargs.get("message")
+                               or "Put these cards in order."),
                 "num_cards": len(cards),
                 "cards": cards,
             })

@@ -9,6 +9,7 @@ the rules just did, newest at the bottom.
 from __future__ import annotations
 
 import os
+import re
 import threading
 import time
 import traceback
@@ -30,6 +31,16 @@ ART_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
     "assets", "cards",
 )
+MANA_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "assets", "mana",
+)
+
+
+def _mana_icon(name) -> str:
+    """The mana symbol, if the asset build wrote one for this colour."""
+    path = os.path.join(MANA_DIR, f"{str(name).title()}.png")
+    return path if os.path.exists(path) else ""
 
 
 def _art_path(number) -> str:
@@ -59,6 +70,36 @@ TYPE_COLOUR = {
 AI_PLAY_PAUSE = 1.5
 AI_STEP_PAUSE = 0.4
 AI_PLAY_KINDS = ("play_card", "activate_charm", "use_deck_power")
+
+# A play takes over the timeline for a moment, then gives it back.
+PLAY_FLASH_SECONDS = 1.6
+PLAY_LINE = re.compile(r"^(USER|OP) played (.+?)\.$")
+
+# The rule words a question can use, said in plain English under the question.
+MECHANIC = {
+    "MULLIGAN": "Yes keeps this hand. No draws a fresh one.",
+    "TUCK": "Tuck: put the card on the bottom of your deck.",
+    "FLIP": "Flip: put the card on the top of your deck.",
+    "PEAK": "Peak: look at the top card of a deck.",
+    "DREAM": "Dream: look at the top cards and take one.",
+    "RECALL": "Recall: play a card again from your used pile.",
+    "SILENCE": "Silence: the card's text stops working.",
+    "GATHER": "Gather: add mana for this turn.",
+    "WEAVE": "Weave: put a card on the field for free.",
+    "PLUCK": "Pluck: take a card from a deck into your hand.",
+    "DISCARD": "Discard: put the card in your used pile.",
+    "SPARK": "Spark: how many cards you played this turn.",
+    "SURGE": "Surge: a count of cards in play.",
+}
+
+
+def _explain(text: str) -> str:
+    """One plain line for the rule word the question uses, if it uses one."""
+    upper = str(text).upper()
+    for word, line in MECHANIC.items():
+        if word in upper:
+            return line
+    return ""
 
 PHASE_LABEL = {
     "PRE_GAME": "Dealing",
@@ -103,27 +144,51 @@ def _card_dict(card) -> dict:
     }
 
 
-class Pip(Widget):
-    """One mana colour: a small dot and its count."""
+class ManaDot(Widget):
+    """A plain dot in a mana colour: the stand-in when no picture ships."""
 
-    def __init__(self, colour, count, **kwargs):
-        super().__init__(size_hint=(None, None), size=(dp(28), dp(18)), **kwargs)
+    def __init__(self, colour, **kwargs):
+        super().__init__(size_hint=(None, None), size=(dp(16), dp(16)), **kwargs)
         with self.canvas:
             self._tint = Color(*colour)
             self._dot = Ellipse()
-        self._count = Label(text=str(count), size=theme.FONT_MICRO, colour=theme.MUTED,
-                            halign="left")
-        self.add_widget(self._count)
         self.bind(pos=self._sync, size=self._sync)
         self._sync()
 
     def _sync(self, *_):
         radius = dp(4)
-        self._dot.pos = (self.x, self.center_y - radius)
+        self._dot.pos = (self.center_x - radius, self.center_y - radius)
         self._dot.size = (radius * 2, radius * 2)
-        self._count.text_size = (dp(18), None)
-        self._count.pos = (self.x + dp(11), self.y)
-        self._count.size = (dp(18), self.height)
+
+
+class Pip(BoxLayout):
+    """One mana colour: its symbol, then its count.
+
+    The symbol is the game's own mana picture. A missing picture falls back to
+    a plain dot in the right colour.
+    """
+
+    SYMBOL = dp(16)
+
+    def __init__(self, name, count, **kwargs):
+        kwargs.setdefault("orientation", "horizontal")
+        kwargs.setdefault("size_hint", (None, None))
+        kwargs.setdefault("size", (dp(32), dp(18)))
+        kwargs.setdefault("spacing", dp(2))
+        super().__init__(**kwargs)
+        path = _mana_icon(name)
+        if path:
+            self.add_widget(Image(source=path, fit_mode="contain",
+                                  size_hint=(None, None),
+                                  size=(self.SYMBOL, self.SYMBOL),
+                                  pos_hint={"center_y": 0.5}))
+        else:
+            self.add_widget(ManaDot(theme.mana_colour(name),
+                                    pos_hint={"center_y": 0.5}))
+        self.add_widget(Label(text=str(count), size=theme.FONT_MICRO, colour=theme.MUTED,
+                              halign="left", size_hint=(None, None),
+                              width=dp(14), height=dp(16),
+                              pos_hint={"center_y": 0.5}))
 
 
 class ManaRow(BoxLayout):
@@ -147,7 +212,7 @@ class ManaRow(BoxLayout):
         for name in MANA_ORDER:
             amount = pool.get(name, 0)
             if amount:
-                self.add_widget(Pip(theme.mana_colour(name), amount))
+                self.add_widget(Pip(name, amount))
         if not self.children:
             self.add_widget(Label(text="no mana", size=theme.FONT_MICRO, colour=theme.DIM,
                                   size_hint=(None, None), width=dp(52), height=dp(18)))
@@ -175,7 +240,8 @@ class CardRow(Tappable):
         kwargs.setdefault("colour", theme.PANEL_2 if self._usable else theme.BG_SOFT)
         kwargs.setdefault("border", theme.GOLD_DIM if self._usable else theme.LINE)
         # A hand card wears the same colours as its row on the Cards screen.
-        kwargs.setdefault("tint", theme.card_colours(card.get("cost"), card.get("type")))
+        kwargs.setdefault("tint", theme.card_colours(card.get("cost"), card.get("type"),
+                                                   card.get("text")))
         super().__init__(**kwargs)
         if compact:
             self._add_compact()
@@ -466,6 +532,8 @@ class PromptSheet(Widget):
         self._rows: dict = {}
         self._options: list = []
         self._need = dp(200)
+        # Set by the match screen: tap a card to read it while the rules wait.
+        self.on_inspect = None
         with self.canvas.before:
             self._dim = Color(0, 0, 0, 0.78)
             self._scrim = Rectangle(pos=self.pos, size=self.size)
@@ -482,6 +550,12 @@ class PromptSheet(Widget):
         self._title = Title(text="", size=theme.FONT_HEADING, halign="left",
                             size_hint_y=None, height=dp(48), valign="top")
         self._panel.add_widget(self._title)
+
+        # One plain line under the question: what the rule word means.
+        self._explain = Label(text="", size=theme.FONT_SMALL, colour=theme.GOLD_DIM,
+                              wrap=True, halign="left", valign="middle",
+                              size_hint_y=None, height=0, opacity=0)
+        self._panel.add_widget(self._explain)
 
         self._hint = Label(text="", size=theme.FONT_SMALL, colour=theme.MUTED,
                            size_hint_y=None, height=dp(20))
@@ -517,19 +591,20 @@ class PromptSheet(Widget):
         options = list(payload.get("options") or [])
         self._options = options
         message = str(payload.get("message") or "").strip()
+        explain = _explain(message)
+        self._explain.text = explain
+        self._explain.height = dp(34) if explain else 0
+        self._explain.opacity = 1 if explain else 0
+        extra = dp(34) if explain else 0
 
         if options:
             self._want = 0
             self._title.text = message or "Choose one."
-            self._hint.text = "Tap an answer."
+            self._hint.text = ("Tap a card to read it, then answer." if cards
+                               else "Tap an answer.")
             self._confirm.opacity = 0
             self._confirm.disabled = True
-            # A card-list question shows the cards, then the answers.
-            for card in cards[:6]:
-                name = str(getattr(card, "name", card))
-                self._list.add_widget(Label(text=f"\u2022 {name}", size=theme.FONT_SMALL,
-                                            colour=theme.MUTED, shorten=True,
-                                            size_hint_y=None, height=dp(20)))
+            # The answers come first, so they never sit below the cards.
             for option in options:
                 label = str(option).replace("_", " ").title()
                 # A colour answer wears its colour, so the four or six choices
@@ -538,9 +613,18 @@ class PromptSheet(Widget):
                 self._list.add_widget(PrimaryButton(
                     text=label, accent=False, tint=tint,
                     on_tap=lambda _b, value=option: self._answer(value)))
-            listed = min(len(cards), 6)
-            self._need = dp(246 + len(options) * 56 + max(0, len(options) - 1) * 6
-                            + listed * 20)
+            # Then the cards: coloured rows, and a tap opens the full card.
+            if cards:
+                self._list.add_widget(Label(text="THE CARDS", size=theme.FONT_MICRO,
+                                            colour=theme.GOLD, size_hint_y=None,
+                                            height=dp(16)))
+            for card in cards[:12]:
+                self._list.add_widget(CardRow(_card_dict(card), compact=True,
+                                              height=dp(30), on_tap=self._inspect))
+            listed = min(len(cards), 12)
+            heads = dp(24) if cards else 0
+            self._need = (dp(246 + len(options) * 56 + max(0, len(options) - 1) * 6)
+                          + listed * 36 + heads + extra)
             self._sync()
             return self
 
@@ -557,7 +641,7 @@ class PromptSheet(Widget):
         self._confirm.disabled = False
         self._confirm.children[0].text = (f"TAKE {self._want}" if kind == "pick_cards"
                                          else "KEEP THIS ORDER")
-        self._need = dp(246 + len(cards) * 50 + max(0, len(cards) - 1) * 6)
+        self._need = dp(246 + len(cards) * 50 + max(0, len(cards) - 1) * 6) + extra
         self._sync()
         self._update_hint()
         return self
@@ -573,6 +657,11 @@ class PromptSheet(Widget):
         callback, self._on_answer = self._on_answer, None
         if callback:
             callback(value)
+
+    def _inspect(self, data: dict) -> None:
+        """Read one card while the question waits: opens the card, answers nothing."""
+        if self.on_inspect:
+            self.on_inspect(data)
 
     def _toggle(self, data: dict) -> None:
         ref = data.get("ref")
@@ -705,7 +794,7 @@ class JourneySheet(Widget):
         # A sealed Journey is two lines long; it does not need a tall sheet.
         self._compact = False
         with self.canvas.before:
-            self._dim = Color(0, 0, 0, 0.86)
+            self._dim = Color(0, 0, 0, 0.95)
             self._scrim = Rectangle(pos=self.pos, size=self.size)
         self.bind(pos=self._sync, size=self._sync)
 
@@ -905,6 +994,11 @@ class MatchScreen(Screen):
         self._feed.bind(width=self._sync_feed_width)
         self._feed_scroll.add_widget(self._feed)
         self._timeline_panel.add_widget(self._feed_scroll)
+        # A play takes the box for a moment: the feed hides, the play shows big.
+        self._play_line = Label(text="", size=theme.FONT_TITLE, colour=theme.GOLD,
+                                wrap=True, halign="center", valign="middle",
+                                size_hint_y=None, height=0, opacity=0)
+        self._timeline_panel.add_widget(self._play_line)
         root.add_widget(self._timeline_panel)
 
         # Hand and field
@@ -952,6 +1046,9 @@ class MatchScreen(Screen):
         self._result = ResultSheet(on_home=lambda: self.nav("home"),
                                    on_rematch=self._rematch)
         self._prompt = PromptSheet()
+        self._prompt.on_inspect = self._inspect
+        self._flash_event = None
+        self._play_index = 0
         self._journey_sheet = None
         self._reward_sheet = None
         self._journey_data = {}
@@ -974,6 +1071,8 @@ class MatchScreen(Screen):
             if child is not None and child.parent is self:
                 self.remove_widget(child)
         self._prompt.hide()
+        self._hide_flash()
+        self._play_index = 0
         self._pending_reward = None
         self._paid = False
         self._feed.text = "Dealing the decks…"
@@ -1079,6 +1178,8 @@ class MatchScreen(Screen):
     def _hide_prompt(self) -> None:
         if self._prompt.parent is self:
             self.remove_widget(self._prompt)
+        # An inspected card above the prompt goes with it.
+        self._close_sheet()
         self._prompt.hide()
 
     def _rematch(self) -> None:
@@ -1139,7 +1240,54 @@ class MatchScreen(Screen):
             return f"{playable} card{'s' if playable != 1 else ''} ready. Tap one, or end the phase."
         return "No playable cards. End the phase."
 
+    def _watch_plays(self) -> None:
+        """Look for plays the feed has not announced yet, and announce the last."""
+        match = self.match
+        if match is None:
+            return
+        events = match.events
+        index = self._play_index if 0 <= self._play_index <= len(events) else 0
+        found = None
+        for event in events[index:]:
+            hit = PLAY_LINE.match(str(event.get("message") or "").strip())
+            if hit:
+                found = (hit.group(1), hit.group(2))
+        self._play_index = len(events)
+        if found:
+            self._flash_play(*found)
+
+    def _flash_play(self, actor: str, name: str) -> None:
+        """Dim the timeline and say the play in large type, then give it back."""
+        # A rule sheet is the player's to read: leave the box alone under it.
+        if any(child is not None and child.parent is self
+               for child in (self._sheet, self._prompt, self._result)):
+            return
+        mine = actor == "USER"
+        self._play_line.text = (f"You played {name}." if mine
+                                else f"Opponent played {name}.")
+        self._play_line.colour = theme.GOLD if mine else theme.BLUE
+        self._play_line.opacity = 1
+        self._play_line.size_hint_y = 1
+        self._feed_scroll.size_hint_y = 0
+        self._feed.opacity = 0
+        self._timeline_panel.set_colour(theme.BG_SOFT)
+        if self._flash_event is not None:
+            self._flash_event.cancel()
+        self._flash_event = Clock.schedule_once(lambda *_: self._hide_flash(),
+                                                PLAY_FLASH_SECONDS)
+
+    def _hide_flash(self) -> None:
+        self._flash_event = None
+        self._play_line.text = ""
+        self._play_line.opacity = 0
+        self._play_line.size_hint_y = None
+        self._play_line.height = 0
+        self._feed_scroll.size_hint_y = 1
+        self._feed.opacity = 1
+        self._timeline_panel.reset()
+
     def _fill_feed(self) -> None:
+        self._watch_plays()
         events = self.match.events[-70:] if self.match else []
         gold, muted, blue = _hex(theme.GOLD_DIM), _hex(theme.MUTED), _hex(theme.BLUE)
         lines = []
@@ -1288,6 +1436,13 @@ class MatchScreen(Screen):
         self._pending_reward = None
 
     # ── actions ────────────────────────────────────────────────────────────
+    def _inspect(self, card: dict) -> None:
+        """Read a card without using it: the question sheet keeps its place."""
+        self._sheet.open_card(card, False, False, show_action=False)
+        self._sheet.pos = self.pos
+        self._sheet.size = self.size
+        self.add_widget(self._sheet)
+
     def _open_card(self, card: dict) -> None:
         if self.match is None or self.match.finished:
             return

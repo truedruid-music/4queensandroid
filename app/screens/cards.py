@@ -52,7 +52,7 @@ class CardsScreen(BaseScreen):
                 title=card["name"],
                 subtitle=_cost_text(card["costs"]),
                 chips=chips,
-                tint=theme.card_colours(card["costs"], card["type"]),
+                tint=theme.card_colours(card["costs"], card["type"], card["text"]),
                 on_tap=lambda _row, card=card: self._open_card(card),
             )
             self.body.add_widget(row)

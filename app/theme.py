@@ -94,16 +94,34 @@ def mana_colour(name: str):
     return MANA.get(str(name).upper(), MUTED)
 
 
-def card_colours(costs, kind: str = "") -> list:
+COLOUR_WORDS = ("WHITE", "BLACK", "BLUE", "GREEN", "PINK", "YELLOW", "VIOLET")
+
+
+def colours_in_text(text) -> list:
+    """The mana colours a card's text names, in a stable order.
+
+    An Item card costs no mana, but its text says what it gives: "Add 1 White
+    Mana". Those words are what colour its row.
+    """
+    upper = str(text or "").upper()
+    return [MANA[name] for name in COLOUR_WORDS if name in upper]
+
+
+def card_colours(costs, kind: str = "", text: str = "") -> list:
     """The stripe colours of a card row: its mana, or its type when it is free.
 
     Every card row in the app uses this, so a card wears the same colours on
-    the Cards screen, in the deck builder and in a match.
+    the Cards screen, in the deck builder and in a match. A free Item or Charm
+    names its colours in its own text, so that text is read next.
     """
     costs = costs or {}
     colours = [mana_colour(name) for name in MANA_ORDER if name in costs]
     if colours:
         return colours
+    if str(kind).upper() in ("ITEM", "CHARM"):
+        colours = colours_in_text(text)
+        if colours:
+            return colours
     return [TYPE_COLOUR.get(str(kind).upper(), DIM)]
 
 

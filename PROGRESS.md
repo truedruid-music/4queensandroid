@@ -110,6 +110,19 @@ Last updated: 2026-12-13.
   hand of eight or more cards is fully on screen. A Journey that has not
   unlocked shows no objectives and no prize: `JourneySheet.show` draws a short
   "sealed" card with the turn it opens on. Shot modes `journey` added.
+- **Phase 9j (readable questions, a loud play, mana pictures)**: a question
+  that lists cards (the mulligan is one) draws them as coloured `CardRow`s and
+  a tap opens the full card, read-only, over the sheet; the answers sit above
+  the cards so they never fall below the fold. `headless_modals` now passes the
+  rules' own `title=` through as the question text ("Tuck 1 Cards from Hand."),
+  and `PromptSheet` puts a plain line under it for the rule word it finds
+  (`MECHANIC`: Tuck, Flip, Peak, Dream, Recall, Weave, Pluck and so on). Each
+  play, from either seat, takes the timeline for 1.6 s: the feed hides, the box
+  darkens, and the play shows in title type ("You played X." / "Opponent played
+  X.") from a parsed rule-log line. `assets/mana/` now holds the game's own
+  White, Black, Blue, Green, Pink, Yellow, Violet and Heroine symbols; the mana
+  row draws them beside the count. A free Item or Charm is now tinted by the
+  colours its text names (`theme.colours_in_text`), not by its type.
 - **Phase 8c (face first, tinted rows)**: the card sheet now gives the face four
   fifths of the screen and keeps a thin strip under it for the name, the cost,
   the text and the action. Cards rows are tinted by mana colour, like the card
@@ -137,6 +150,10 @@ Last updated: 2026-12-13.
 
 - Kivy's `sp()` returns **-26.25** on this machine. Use `dp()` for fonts.
 - A Label draws nothing without `text_size`; the kit sets it in `on_size`.
+- A `Screen` is a `RelativeLayout`: an overlay child with the default size hint
+  (1, 1) is stretched over the whole screen, so set `size_hint=(None, None)`.
+  A zero-height `ScrollView` still draws its child outside its box. The play
+  flash therefore lives inside the timeline panel, and hides the feed itself.
 - `Window.size`/Config sizes are in dp and come back as physical px (1.75 here).
   The app asks for 412 x 916 dp, which renders at 721 x 1603 px.
 - Kivy's `style.kv` has a rule for a class named `ActionButton`. Never use that

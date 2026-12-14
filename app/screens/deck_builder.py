@@ -57,7 +57,8 @@ class StepperRow(Panel):
         kwargs.setdefault("spacing", dp(8))
         kwargs.setdefault("colour", theme.BG_SOFT)
         # The same stripe the Cards screen gives the card.
-        kwargs.setdefault("tint", theme.card_colours(card.get("costs"), card.get("type")))
+        kwargs.setdefault("tint", theme.card_colours(card.get("costs"), card.get("type"),
+                                                   card.get("text")))
         super().__init__(**kwargs)
 
         left = BoxLayout(orientation="vertical", spacing=dp(1))
