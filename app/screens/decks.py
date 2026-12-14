@@ -39,13 +39,15 @@ class DecksScreen(BaseScreen):
         for deck in built_in:
             self.body.add_widget(self._row(deck))
 
-        # 96 = the line plus the button plus padding; a shorter panel lets its
-        # children spill over the deck row above it.
-        footer = Panel(size_hint_y=None, height=dp(96))
-        footer.add_widget(Label(text="A deck from this list plays against any rival.",
+        # 188 = the line plus two buttons plus spacing and padding; a shorter
+        # panel lets its children spill over the deck row above it.
+        footer = Panel(size_hint_y=None, height=dp(188))
+        footer.add_widget(Label(text="Tap a deck to see its cards, edit it, or play it.",
                                 size=theme.FONT_SMALL, colour=theme.MUTED,
                                 size_hint_y=None, height=dp(20)))
-        footer.add_widget(PrimaryButton(text="PLAY A MATCH",
+        footer.add_widget(PrimaryButton(text="NEW DECK",
+                                        on_tap=lambda _button: self.nav("deckbuilder")))
+        footer.add_widget(PrimaryButton(text="PLAY A MATCH", accent=False,
                                         on_tap=lambda _button: self.nav("play")))
         self.body.add_widget(footer)
 
@@ -73,12 +75,22 @@ class DecksScreen(BaseScreen):
 
     def _ensure_sheet(self) -> "DeckSheet":
         if getattr(self, "_sheet", None) is None:
-            self._sheet = DeckSheet(on_close=self._close, on_play=self._play)
+            self._sheet = DeckSheet(on_close=self._close, on_play=self._play,
+                                    on_edit=self._edit)
         return self._sheet
 
     def _play(self, deck: dict) -> None:
         self._close()
         self.nav("play", deck=deck)
+
+    def _edit(self, deck: dict) -> None:
+        self._close()
+        self.nav("deckbuilder", deck=deck)
+
+    def on_enter(self, *args):
+        # A deck may have been saved while this screen was out of sight.
+        super().on_enter(*args)
+        self.reload()
 
     def demo_open(self) -> None:
         """Open the first deck. The screenshot runner uses this."""
@@ -90,10 +102,11 @@ class DecksScreen(BaseScreen):
 class DeckSheet(Widget):
     """The pulled-up deck: its card list and one way on."""
 
-    def __init__(self, on_close, on_play, **kwargs):
+    def __init__(self, on_close, on_play, on_edit=None, **kwargs):
         super().__init__(**kwargs)
         self._on_close = on_close
         self._on_play = on_play
+        self._on_edit = on_edit
         self._deck = None
         with self.canvas.before:
             self._dim = Color(0, 0, 0, 0.74)
@@ -127,6 +140,9 @@ class DeckSheet(Widget):
         self._scroll.add_widget(self._list)
         self._panel.add_widget(self._scroll)
 
+        self._edit = PrimaryButton(text="EDIT CARDS", accent=False,
+                                   on_tap=lambda _b: self._act_edit())
+        self._panel.add_widget(self._edit)
         self._play = PrimaryButton(text="PLAY THIS DECK",
                                    on_tap=lambda _b: self._act())
         self._panel.add_widget(self._play)
@@ -159,12 +175,21 @@ class DeckSheet(Widget):
                 size=theme.FONT_SMALL, colour=theme.TEXT if card["quantity"] > 1 else theme.MUTED,
                 shorten=True, size_hint_y=None, height=dp(24),
             ))
+        # A built-in deck is the rules' own file; only player decks are edited.
+        editable = (not deck.get("readonly")) and self._on_edit is not None
+        self._edit.opacity = 1 if editable else 0
+        self._edit.disabled = not editable
+        self._edit.height = dp(theme.TAP_PREFERRED + 8) if editable else 0
         self._scroll.scroll_y = 1
         return self
 
     def _act(self):
         if self._deck:
             self._on_play(self._deck)
+
+    def _act_edit(self):
+        if self._deck and self._on_edit:
+            self._on_edit(self._deck)
 
     def _tap_close(self, chip, touch):
         if chip.collide_point(*touch.pos) and touch.button == "left":

@@ -47,6 +47,25 @@ Last updated: 2026-12-13.
   list behind it is cleared. Look pass: gradient plates, gold hairline section
   rules, serif headings, a chevron on every row, and gold glyph plates on the
   home tiles.
+- **Phase 9a (Journeys)**: the match has a `JOURNEY` chip in the top bar. It
+  counts down, turns gold when the objective set is live, and a tap opens the
+  journey sheet: what it asks, your progress and the rival's, and the prize
+  preview. A claimed prize opens a reward sheet with one tile per prize; the
+  answer goes back to the rules through a new `journey_reward` ask kind.
+  `facade.Match.journey()` is the read side.
+- **Phase 9b (match rewards)**: a finished match pays gold through
+  `calculate_match_reward` and a win rolls a drop through `roll_match_item` into
+  the inventory; a win also records the rival in `defeated_opponents`. The
+  result sheet says what was paid. Heroines played are counted in `facade`.
+- **Phase 9c (deck builder, deck powers)**: `app/screens/deck_builder.py` names a
+  deck, picks a deck power (player powers only; `data.deck_powers()`), adds and
+  removes cards with a stepper per row, filters by type, and saves through
+  `data.save_deck()` to `player_decks.xml`. The rules want 40 cards and 4 copies
+  at most. Decks have `NEW DECK`; a player deck's sheet has `EDIT CARDS`.
+- **Phase 9d (Court Cup)**: `app/cup.py` and `app/screens/cup.py` run four
+  matches in a row for a 1000 gold fee: win all four for 2000 gold and a pack,
+  lose one and the run ends with the prize for that round. The run is saved in
+  `court_cup.json`, and a Cup match records its own result on the match screen.
 - **Phase 8c (face first, tinted rows)**: the card sheet now gives the face four
   fifths of the screen and keeps a thin strip under it for the name, the cost,
   the text and the action. Cards rows are tinted by mana colour, like the card
@@ -102,5 +121,7 @@ Last updated: 2026-12-13.
 ## Next
 
 1. Build the APK on GitHub Actions, then test on a 2020 phone.
-2. Giving a gift from the Heroines screen, once gifts show up in the inventory.
+2. Giving a gift from the Heroines screen: now that wins drop gifts, the
+   inventory can hold some. Also claim affection rewards.
 3. A confirm step for large purchases; today the store arms a row instead.
+4. Cosmetics picker: bought cardbacks, emoji and logos have no screen yet.

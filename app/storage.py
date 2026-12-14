@@ -41,6 +41,42 @@ def ensure_profile() -> bool:
         return False
 
 
+def read_json(name: str) -> dict | None:
+    """Read one small state file the app keeps beside the profile."""
+    import json
+
+    try:
+        with open(_state_path(name), "r", encoding="utf-8") as handle:
+            return json.load(handle)
+    except Exception:
+        return None
+
+
+def write_json(name: str, payload) -> bool:
+    """Write one small state file. Returns False when the folder is read-only."""
+    import json
+
+    try:
+        with open(_state_path(name), "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, indent=1)
+        return True
+    except Exception as exc:
+        print(f"[storage] could not write {name}: {exc}")
+        return False
+
+
+def _state_path(name: str) -> str:
+    """Where a state file lives: the app's private folder, or engine/ in dev."""
+    base = os.environ.get("ANDROID_PRIVATE") or os.environ.get("ANDROID_APP_PATH")
+    if base:
+        try:
+            os.makedirs(base, exist_ok=True)
+        except OSError:
+            pass
+        return os.path.join(base, name)
+    return os.path.join(ENGINE_DIR, name)
+
+
 def read_settings() -> dict[str, str]:
     game_assets = _game_assets()
     config = configparser.ConfigParser()

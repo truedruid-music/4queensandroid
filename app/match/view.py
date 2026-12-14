@@ -22,8 +22,8 @@ from kivy.uix.screenmanager import Screen
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 
-from app import theme
-from app.kit import Chip, Label, Panel, PrimaryButton, Tappable, Title
+from app import cup, data, theme
+from app.kit import Chip, Label, MeterBar, Panel, PrimaryButton, Tappable, Title
 
 ART_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
@@ -353,6 +353,9 @@ class ResultSheet(Widget):
         self._line = Label(text="", size=theme.FONT_SMALL, colour=theme.MUTED,
                            size_hint_y=None, height=dp(20))
         panel.add_widget(self._line)
+        self._reward = Label(text="", size=theme.FONT_SMALL, colour=theme.GOLD,
+                             size_hint_y=None, height=dp(20), shorten=True)
+        panel.add_widget(self._reward)
         panel.add_widget(Label(text="", size=theme.FONT_MICRO, size_hint_y=None,
                                height=dp(6)))
         panel.add_widget(PrimaryButton(text="REMATCH", on_tap=lambda _b: on_rematch()))
@@ -367,10 +370,26 @@ class ResultSheet(Widget):
         self._panel.pos = (self.x, self.y)
         self._panel.size = (self.width, height)
 
-    def show(self, winner: str, turns: int) -> None:
+    def show(self, winner: str, turns: int, reward: dict | None = None) -> None:
         won = winner == "USER"
         self._title.text = "You win." if won else ("You lose." if winner != "DRAW" else "A draw.")
         self._line.text = f"The match ended on turn {turns}."
+        reward = reward or {}
+        note = reward.get("note") or ""
+        if note:
+            self._reward.text = note
+            self.opacity = 1
+            self.disabled = False
+            return
+        bits = []
+        gold = int(reward.get("gold") or 0)
+        if gold:
+            bits.append(f"+{gold} gold")
+        item = reward.get("item") or {}
+        if item:
+            name = item.get("item_name") or item.get("item_id") or "a prize"
+            bits.append(f"{name} to your inventory")
+        self._reward.text = "  \u00b7  ".join(bits) or "No reward this time."
         self.opacity = 1
         self.disabled = False
 
@@ -541,6 +560,202 @@ class PromptSheet(Widget):
         return True
 
 
+class _RewardRow(Tappable):
+    """One Journey prize: its text, one tap to take it."""
+
+    def __init__(self, text, on_tap, **kwargs):
+        self.on_tap = on_tap
+        kwargs.setdefault("size_hint_y", None)
+        kwargs.setdefault("height", dp(64))
+        kwargs.setdefault("padding", [dp(12), dp(8)])
+        kwargs.setdefault("colour", theme.PANEL_2)
+        kwargs.setdefault("border", theme.GOLD_DIM)
+        super().__init__(**kwargs)
+        self.add_widget(Label(text=text, size=theme.FONT_SMALL, colour=theme.TEXT,
+                              wrap=True, halign="left", valign="middle",
+                              size_hint_y=None, height=dp(46)))
+
+    def press_look(self):
+        self.set_colour(theme.PANEL_3)
+
+    def tap_action(self):
+        if self.on_tap:
+            self.on_tap()
+
+
+class RewardSheet(Widget):
+    """A claimed Journey's prize menu. One tap takes one prize."""
+
+    def __init__(self, on_pick, **kwargs):
+        super().__init__(**kwargs)
+        self._on_pick = on_pick
+        with self.canvas.before:
+            self._dim = Color(0, 0, 0, 0.88)
+            self._scrim = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync, size=self._sync)
+
+        self._panel = Panel(padding=[dp(14), dp(12)], spacing=dp(8))
+        self.add_widget(self._panel)
+
+        head = BoxLayout(size_hint_y=None, height=dp(26), spacing=dp(8))
+        head.add_widget(Chip(text="JOURNEY CLAIMED", colour=theme.GOLD, filled=True))
+        self._panel.add_widget(head)
+        self._title = Title(text="Choose your prize.", size=theme.FONT_HEADING,
+                            size_hint_y=None, height=dp(28), shorten=True)
+        self._panel.add_widget(self._title)
+        self._hint = Label(text="Tap one. The rules resolve it at once.",
+                           size=theme.FONT_MICRO, colour=theme.MUTED,
+                           size_hint_y=None, height=dp(16))
+        self._panel.add_widget(self._hint)
+
+        self._list = BoxLayout(orientation="vertical", size_hint_y=None,
+                               spacing=dp(6))
+        self._list.bind(minimum_height=self._list.setter("height"))
+        self._panel.add_widget(self._list)
+
+    def _sync(self, *_):
+        self._scrim.pos = self.pos
+        self._scrim.size = self.size
+        height = min(self.height * 0.5, dp(420))
+        self._panel.pos = (self.x, self.y)
+        self._panel.size = (self.width, height)
+
+    def show(self, options) -> "RewardSheet":
+        self._list.clear_widgets()
+        for option in options or []:
+            self._list.add_widget(_RewardRow(
+                text=str(option),
+                on_tap=lambda value=option: self._on_pick(value),
+            ))
+        self._panel.height = min(self.height * 0.5, dp(420))
+        return self
+
+    def on_touch_down(self, touch):
+        # No way past this one: the rules are waiting for the pick.
+        super().on_touch_down(touch)
+        return True
+
+
+class JourneySheet(Widget):
+    """The shared Journey: what it asks, both seats' progress, and the prize."""
+
+    def __init__(self, on_close, **kwargs):
+        super().__init__(**kwargs)
+        self._on_close = on_close
+        with self.canvas.before:
+            self._dim = Color(0, 0, 0, 0.86)
+            self._scrim = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync, size=self._sync)
+
+        self._panel = Panel(padding=[dp(14), dp(12)], spacing=dp(6))
+        self.add_widget(self._panel)
+
+        head = BoxLayout(size_hint_y=None, height=dp(26), spacing=dp(8))
+        head.add_widget(Chip(text="JOURNEY", colour=theme.GOLD))
+        head.add_widget(Label(text="", size=theme.FONT_MICRO))
+        close = Chip(text="Close", colour=theme.MUTED)
+        close.bind(on_touch_down=self._tap_close)
+        head.add_widget(close)
+        self._panel.add_widget(head)
+
+        self._name = Title(text="", size=theme.FONT_HEADING, size_hint_y=None,
+                           height=dp(28), shorten=True)
+        self._panel.add_widget(self._name)
+        self._text = Label(text="", size=theme.FONT_SMALL, colour=theme.MUTED,
+                           wrap=True, halign="left", size_hint_y=None,
+                           height=dp(36), valign="top")
+        self._panel.add_widget(self._text)
+        self._status = Label(text="", size=theme.FONT_MICRO, colour=theme.GOLD,
+                             size_hint_y=None, height=dp(18), shorten=True)
+        self._panel.add_widget(self._status)
+
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
+                            bar_color=(*theme.GOLD_DIM[:3], 0.5))
+        self._list = BoxLayout(orientation="vertical", size_hint_y=None,
+                               spacing=dp(4))
+        self._list.bind(minimum_height=self._list.setter("height"))
+        scroll.add_widget(self._list)
+        self._panel.add_widget(scroll)
+
+    def _sync(self, *_):
+        self._scrim.pos = self.pos
+        self._scrim.size = self.size
+        height = min(self.height * 0.72, dp(600))
+        self._panel.pos = (self.x, self.y)
+        self._panel.size = (self.width, height)
+
+    def show(self, journey: dict) -> "JourneySheet":
+        self._name.text = journey.get("name") or "The Journey"
+        self._text.text = journey.get("text") or ""
+        done_by = journey.get("completed_by") or ""
+        if done_by == "USER":
+            status = "Yours. The prize arrives at the start of your next turn."
+        elif done_by:
+            status = "The rival claimed this one."
+        elif journey.get("active"):
+            status = "Live now. Finish it before your rival does."
+        else:
+            status = (f"Not live yet. It opens on turn {journey.get('unlock_turn')}.")
+        self._status.text = status
+
+        self._list.clear_widgets()
+        objectives = journey.get("objectives") or []
+        progress = journey.get("progress") or {}
+        for title, key in (("YOU", "USER"), ("RIVAL", "OP")):
+            self._list.add_widget(Label(text=title, size=theme.FONT_MICRO,
+                                        colour=theme.GOLD, size_hint_y=None,
+                                        height=dp(18)))
+            counts = progress.get(key) or []
+            for index, objective in enumerate(objectives):
+                current = counts[index] if index < len(counts) else 0
+                target = max(1, int(objective.get("count") or 1))
+                self._list.add_widget(self._objective(objective["text"],
+                                                      int(current), target))
+
+        rewards = journey.get("rewards") or []
+        self._list.add_widget(Label(text="THE PRIZE", size=theme.FONT_MICRO,
+                                    colour=theme.GOLD, size_hint_y=None,
+                                    height=dp(18)))
+        for reward in rewards:
+            self._list.add_widget(Label(text=f"\u2022 {reward['text']}",
+                                        size=theme.FONT_SMALL, colour=theme.TEXT,
+                                        wrap=True, halign="left", size_hint_y=None,
+                                        height=dp(34), valign="middle"))
+        if not rewards:
+            self._list.add_widget(Label(text="The menu arrives when the Journey is claimed.",
+                                        size=theme.FONT_SMALL, colour=theme.DIM,
+                                        size_hint_y=None, height=dp(20)))
+        return self
+
+    def _objective(self, text: str, current: int, target: int):
+        """One objective: the line, the count, and a thin bar for the progress."""
+        box = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(30),
+                        spacing=dp(3))
+        line = BoxLayout(size_hint_y=None, height=dp(18), spacing=dp(6))
+        # No shorten here: Kivy centres shortened text, and this line reads left.
+        line.add_widget(Label(text=text, size=theme.FONT_SMALL, colour=theme.TEXT,
+                              halign="left"))
+        done = current >= target
+        line.add_widget(Label(text=f"{min(current, target)}/{target}",
+                              size=theme.FONT_MICRO,
+                              colour=theme.GOLD if done else theme.MUTED,
+                              size_hint_x=None, width=dp(38), halign="right"))
+        box.add_widget(line)
+        box.add_widget(MeterBar(value=current / target,
+                                colour=theme.GOLD if done else theme.GOLD_DIM))
+        return box
+
+    def _tap_close(self, chip, touch):
+        if chip.collide_point(*touch.pos) and touch.button == "left":
+            self._on_close()
+        return True
+
+    def on_touch_down(self, touch):
+        # Swallow the touch so the board below cannot take it.
+        super().on_touch_down(touch)
+        return True
+
+
 class MatchScreen(Screen):
     """A live match. One board, one feed, one hand."""
 
@@ -567,7 +782,12 @@ class MatchScreen(Screen):
         back = Chip(text="Back", colour=theme.GOLD)
         back.bind(on_touch_down=self._go_home)
         bar.add_widget(back)
-        bar.add_widget(Label(text="MATCH", size=theme.FONT_LABEL, colour=theme.MUTED))
+        # The Journey lives in the top bar: one chip, one tap, the full sheet.
+        self._journey_chip = Chip(text="JOURNEY", colour=theme.GOLD)
+        self._journey_chip.bind(on_touch_down=self._open_journey)
+        self._journey_chip.opacity = 0
+        bar.add_widget(self._journey_chip)
+        bar.add_widget(Label(text="", size=theme.FONT_MICRO))
         self._turn_chip = Chip(text="T1", colour=theme.GOLD, filled=True)
         bar.add_widget(self._turn_chip)
         root.add_widget(bar)
@@ -649,20 +869,30 @@ class MatchScreen(Screen):
         self._result = ResultSheet(on_home=lambda: self.nav("home"),
                                    on_rematch=self._rematch)
         self._prompt = PromptSheet()
+        self._journey_sheet = None
+        self._reward_sheet = None
+        self._journey_data = {}
+        self._pending_reward = None
+        self._paid = False
+        self._cup = False
 
     # ── lifecycle ──────────────────────────────────────────────────────────
     def _sync_bg(self, *_):
         self._bg_rect.pos = self.pos
         self._bg_rect.size = self.size
 
-    def prepare(self, deck_id: str, opponent: dict) -> None:
+    def prepare(self, deck_id: str, opponent: dict, cup: bool = False) -> None:
         """Set the two seats going, then paint them."""
         self.deck_id = deck_id
         self.opponent = opponent or {}
-        for child in (self._sheet, self._result, self._prompt):
-            if child.parent is self:
+        self._cup = bool(cup)
+        for child in (self._sheet, self._result, self._prompt,
+                      self._journey_sheet, self._reward_sheet):
+            if child is not None and child.parent is self:
                 self.remove_widget(child)
         self._prompt.hide()
+        self._pending_reward = None
+        self._paid = False
         self._feed.text = "Dealing the decks…"
         self._hand_box.clear_widgets()
         Clock.schedule_once(lambda *_: self._deal(), 0.05)
@@ -712,7 +942,8 @@ class MatchScreen(Screen):
 
     def _ask(self, kind: str, payload: dict):
         """Answer a rule question. Called on the job thread; blocks until a tap."""
-        if kind not in ("choice", "pick_cards", "order_cards", "card_list_question"):
+        if kind not in ("choice", "pick_cards", "order_cards", "card_list_question",
+                        "journey_reward"):
             return None
         print(f"[match] the rules ask: {kind}")
         done = threading.Event()
@@ -721,6 +952,13 @@ class MatchScreen(Screen):
         def deliver(value) -> None:
             answer["value"] = value
             done.set()
+
+        if kind == "journey_reward":
+            Clock.schedule_once(lambda *_: self._show_reward(payload, deliver), 0)
+            done.wait()
+            print("[match] took a journey prize")
+            Clock.schedule_once(lambda *_: self._hide_reward(), 0)
+            return answer["value"]
 
         Clock.schedule_once(lambda *_: self._show_prompt(kind, payload, deliver), 0)
         done.wait()
@@ -752,6 +990,8 @@ class MatchScreen(Screen):
         actions = match.actions()
         me = state.get("me", {})
         op = state.get("opponent", {})
+        self._journey_data = match.journey()
+        self._paint_journey()
 
         self._turn_chip.text = f"T{state.get('turn', 0)} {PHASE_LABEL.get(actions['phase'], actions['phase'])}"
         self._opp_name.text = self.opponent.get("name", "Opponent")
@@ -840,6 +1080,73 @@ class MatchScreen(Screen):
                                               on_tap=self._open_card))
         Clock.schedule_once(lambda *_: setattr(self._hand_scroll, "scroll_y", 1), 0.02)
 
+    # ── the journey ────────────────────────────────────────────────────────
+    def _paint_journey(self) -> None:
+        """The chip says where the Journey stands: counting, live, or settled."""
+        journey = self._journey_data or {}
+        chip = self._journey_chip
+        if not journey:
+            chip.opacity = 0
+            return
+        chip.opacity = 1
+        done_by = journey.get("completed_by") or ""
+        if done_by == "USER":
+            chip.text = "JOURNEY \u00b7 YOURS"
+            live = True
+        elif done_by:
+            chip.text = "JOURNEY \u00b7 LOST"
+            live = False
+        elif journey.get("active"):
+            chip.text = "JOURNEY"
+            live = True
+        else:
+            till = journey.get("turns_until")
+            chip.text = "JOURNEY IN 1" if till == 1 else f"JOURNEY IN {till or 0}"
+            live = False
+        chip._bg_colour.rgba = theme.GOLD if live else theme.PANEL_3
+        chip.color = theme.BG if live else theme.MUTED
+
+    def _open_journey(self, chip, touch):
+        if not chip.collide_point(*touch.pos) or touch.button != "left":
+            return False
+        if not self._journey_data:
+            return True
+        if self._journey_sheet is None:
+            self._journey_sheet = JourneySheet(on_close=self._close_journey)
+        self._journey_sheet.show(self._journey_data)
+        self._journey_sheet.pos = self.pos
+        self._journey_sheet.size = self.size
+        if self._journey_sheet.parent is not self:
+            self.add_widget(self._journey_sheet)
+        return True
+
+    def _close_journey(self) -> None:
+        sheet = self._journey_sheet
+        if sheet is not None and sheet.parent is self:
+            self.remove_widget(sheet)
+
+    def _show_reward(self, payload: dict, deliver) -> None:
+        """The rules want a prize pick. Only the tiles can answer it."""
+        self._pending_reward = deliver
+        if self._reward_sheet is None:
+            self._reward_sheet = RewardSheet(on_pick=self._take_reward)
+        self._reward_sheet.pos = self.pos
+        self._reward_sheet.size = self.size
+        self._reward_sheet.show(payload.get("options") or [])
+        if self._reward_sheet.parent is not self:
+            self.add_widget(self._reward_sheet)
+
+    def _take_reward(self, text) -> None:
+        deliver, self._pending_reward = self._pending_reward, None
+        if deliver:
+            deliver(text)
+
+    def _hide_reward(self) -> None:
+        sheet = self._reward_sheet
+        if sheet is not None and sheet.parent is self:
+            self.remove_widget(sheet)
+        self._pending_reward = None
+
     # ── actions ────────────────────────────────────────────────────────────
     def _open_card(self, card: dict) -> None:
         if self.match is None or self.match.finished:
@@ -884,7 +1191,26 @@ class MatchScreen(Screen):
             return
         if self._result.parent is self:
             return
-        self._result.show(self.match.winner or "DRAW", self.match.state()["turn"])
+        # The rules pay once. A second visit to this sheet pays nothing.
+        reward = {"gold": 0, "item": None}
+        if not self._paid:
+            self._paid = True
+            try:
+                reward = data.match_reward(self.deck_id, self.opponent,
+                                           self.match.winner == "USER",
+                                           getattr(self.match, "heroines_played", 0))
+                self.set_currency(reward.get("balance") or data.currency())
+            except Exception as exc:
+                print(f"[match] reward failed: {exc}")
+            if self._cup:
+                try:
+                    outcome = cup.record(self.match.winner == "USER")
+                    if outcome.get("message"):
+                        reward = dict(reward or {}, note=outcome["message"])
+                        self.set_currency(data.currency())
+                except Exception as exc:
+                    print(f"[match] cup round failed: {exc}")
+        self._result.show(self.match.winner or "DRAW", self.match.state()["turn"], reward)
         self._result.pos = self.pos
         self._result.size = self.size
         self.add_widget(self._result)

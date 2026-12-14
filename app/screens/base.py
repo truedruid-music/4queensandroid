@@ -65,6 +65,10 @@ class BaseScreen(Screen):
         self._bg_rect.pos = self.pos
         self._bg_rect.size = self.size
 
+    def on_enter(self, *args):
+        # A match can pay gold, so the chip is re-read every time a screen opens.
+        self.set_currency(data.currency())
+
     # ── hooks ──
     def build(self) -> None:
         """Fill self.body. Called once, after the shell exists."""
@@ -91,6 +95,11 @@ class BaseScreen(Screen):
     # ── helpers ──
     def section(self, text: str) -> None:
         self.body.add_widget(Section(text=text))
+
+    def reload(self) -> None:
+        """Rebuild the body from fresh data (a deck or a purchase changed)."""
+        self.body.clear_widgets()
+        self.build()
 
     def set_currency(self, value: int) -> None:
         if self._currency_chip:

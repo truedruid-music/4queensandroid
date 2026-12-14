@@ -89,6 +89,8 @@ class Match:
         self.events: list[dict[str, Any]] = []
         self.ai = None
         self._db: dict | None = None
+        # Heroines the player put on the field: the match reward pays per one.
+        self.heroines_played = 0
 
     # ── setup ──────────────────────────────────────────────────────────────
     def begin(self) -> "Match":
@@ -170,7 +172,39 @@ class Match:
             "winner": self.winner,
             "prompts": len(self.modals.prompts),
             "my_turn": self._my_turn(),
+            "heroines_played": self.heroines_played,
             "last_message": self.last_message(),
+        }
+
+    def journey(self) -> dict[str, Any]:
+        """The shared Journey: what it asks, how far each seat is, what it pays.
+
+        Empty until the rules arm the first one (the opening turn).
+        """
+        tracker = getattr(self.context, "journey", None)
+        definition = getattr(tracker, "journey", None)
+        if tracker is None or not definition:
+            return {}
+        import journey_loader  # noqa: F401  (path setup lives in start_match)
+
+        turn = getattr(self.context, "CurrentTurn", 0)
+        progress = {key: list(counts) for key, counts in (tracker.progress or {}).items()}
+        rewards = []
+        for reward_id in tracker.preview_offers("USER"):
+            reward = journey_loader.reward_by_id(reward_id) or {}
+            rewards.append({"id": reward_id,
+                            "text": reward.get("text") or reward_id})
+        return {
+            "name": definition.get("name", ""),
+            "text": definition.get("text", ""),
+            "active": bool(tracker.active),
+            "unlock_turn": tracker.unlock_turn,
+            "turns_until": tracker.turns_until_unlock(turn),
+            "completed_by": tracker.completed_by or "",
+            "objectives": [_objective_row(obj) for obj in definition.get("objectives") or []],
+            "progress": {"USER": progress.get("USER", []),
+                         "OP": progress.get("OP", [])},
+            "rewards": rewards,
         }
 
     def last_message(self) -> str:
@@ -264,6 +298,8 @@ class Match:
             print(f"[facade] play failed: {exc}")
             traceback.print_exc()
             return {"ok": False, "message": "The play was refused."}
+        if accepted and getattr(getattr(card, "card_type", None), "name", "") == "HEROINE":
+            self.heroines_played += 1
         self._pull_events()
         if self._ai_can_act():
             self.run_ai()
@@ -409,6 +445,29 @@ class Match:
             next_turn()
             return
         raise RuntimeError("No phase driver found on GameContext; update facade._step")
+
+
+def _objective_row(objective: dict) -> dict[str, Any]:
+    """One Journey objective as a line of English."""
+    kind = str(objective.get("kind", ""))
+    count = int(objective.get("count", 0) or 0)
+    card_type = str(objective.get("card_type", "")).title()
+    plural = "" if count == 1 else "s"
+    if kind == "PLAY_TYPE":
+        text = f"Play {count} {card_type} card{plural}"
+    elif kind == "PLAY_TOTAL":
+        text = f"Play {count} card{plural}"
+    elif kind == "TURN_PLAYS":
+        text = f"Play {count} cards in one turn"
+    elif kind == "USED_TYPE":
+        text = f"Send {count} {card_type} card{plural} to the Used pile"
+    elif kind == "USED_TOTAL":
+        text = f"Send {count} card{plural} to the Used pile"
+    elif kind == "DRAW_TOTAL":
+        text = f"Draw {count} card{plural}"
+    else:
+        text = kind.replace("_", " ").title()
+    return {"text": text, "count": count}
 
 
 def _player_view(player) -> dict[str, Any]:

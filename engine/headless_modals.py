@@ -60,7 +60,7 @@ class HeadlessModals:
             print(f"[headless_modals] the answer hook failed: {exc}")
             return None
 
-    def _choose(self, message: Any, options: list[Any]) -> Any:
+    def _choose(self, message: Any, options: list[Any], kind: str = "choice") -> Any:
         if not options:
             self.unanswered += 1
             return None
@@ -69,7 +69,7 @@ class HeadlessModals:
             if picked in options:
                 return picked
         if self.answer_hook is not None:
-            picked = self._ask("choice", {"message": str(message), "options": list(options)})
+            picked = self._ask(kind, {"message": str(message), "options": list(options)})
             if picked in options:
                 return picked
         return options[0]
@@ -119,7 +119,10 @@ class HeadlessModals:
     def prompt_modal_choice(self, message=None, options=None, callback=None,
                             dismissal_callback=None, may_Choice=False, **kwargs):
         options = list(options or [])
-        picked = self._choose(message, options)
+        # A Journey prize is a reward menu, not a rules question: the app shows
+        # it with its own sheet. The rules word this prompt themselves.
+        kind = "journey_reward" if "Journey" in str(message or "") else "choice"
+        picked = self._choose(message, options, kind=kind)
         self._note("choice", message, options)
         if picked is None:
             self._call(dismissal_callback)

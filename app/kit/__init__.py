@@ -338,9 +338,11 @@ class ListRow(Tappable):
             meta.add_widget(right)
         self.add_widget(meta)
 
-        # The colour stripe rides on the plate, under the text.
+        # The colour stripe rides on the plate, under the text. With no texture
+        # it stays empty: a plain rectangle would paint over the whole row.
+        self._tint_texture = None
         with self.canvas.before:
-            self._tint_colour = Color(1, 1, 1, 1)
+            self._tint_colour = Color(1, 1, 1, 0)
             self._tint_rect = RoundedRectangle(pos=self.pos, size=(0, 0),
                                                radius=[self._radius])
         self.bind(pos=self._sync_tint, size=self._sync_tint)
@@ -348,12 +350,17 @@ class ListRow(Tappable):
             self.set_tint(tint)
 
     def _sync_tint(self, *_):
+        if self._tint_texture is None:
+            self._tint_rect.size = (0, 0)
+            return
         self._tint_rect.pos = (self.x + 1, self.y + 1)
         self._tint_rect.size = (max(0, self.width - 2), max(0, self.height - 2))
 
     def set_tint(self, colours) -> None:
         """Tint the row with a card's colours. An empty list leaves it plain."""
         texture = horizontal_gradient(colours or [])
+        self._tint_texture = texture
+        self._tint_colour.rgba = (1, 1, 1, 1) if texture else (1, 1, 1, 0)
         if texture is None:
             self._tint_rect.size = (0, 0)
             return

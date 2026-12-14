@@ -270,6 +270,164 @@ def buy(item_id: str) -> dict:
     return {"ok": True, "balance": balance, "name": item["name"]}
 
 
+def spend(amount: int) -> int:
+    """Take gold. Returns the new balance."""
+    card_economy, _game_assets, _loader = _engine()
+    return int(card_economy.add_currency(-int(amount)))
+
+
+def add_gold(amount: int) -> int:
+    """Add gold. Returns the new balance."""
+    card_economy, _game_assets, _loader = _engine()
+    return int(card_economy.add_currency(int(amount)))
+
+
+def add_item(item_id: str, quantity: int = 1) -> int:
+    """Put items in the inventory. Returns how many the player holds now."""
+    card_economy, _game_assets, _loader = _engine()
+    return int(card_economy.add_inventory_item(item_id, int(quantity)))
+
+
+def deck_powers() -> list[dict]:
+    """The deck powers a player deck may use: name, display name, rule text."""
+    _card_economy, _game_assets, _loader = _engine()
+    try:
+        import deck_power_loader
+
+        rows = []
+        for name in deck_power_loader.power_names():
+            if deck_power_loader.is_ai_only(name):
+                continue  # boss powers belong to the AI
+            rows.append({
+                "id": name,
+                "name": deck_power_loader.display_name(name),
+                "text": deck_power_loader.text_of(name),
+            })
+    except Exception as exc:
+        print(f"[data] deck power load failed: {exc}")
+        return []
+    rows.sort(key=lambda row: row["name"].lower())
+    return rows
+
+
+def deck_detail(deck_id: str) -> dict:
+    """One deck as the builder edits it: name, power, and card numbers."""
+    _card_economy, _game_assets, loader = _engine()
+    try:
+        decks = loader.load_all_decks()
+    except Exception as exc:
+        print(f"[data] deck read failed: {exc}")
+        return {}
+    for deck in decks or []:
+        if str(deck.get("deck_id")) != str(deck_id):
+            continue
+        cards: dict[int, int] = {}
+        for entry in deck.get("cards") or []:
+            number = _int(entry.get("card_number"))
+            quantity = _int(entry.get("quantity"))
+            if number and quantity:
+                cards[number] = cards.get(number, 0) + quantity
+        return {
+            "id": str(deck.get("deck_id")),
+            "name": deck.get("deck_name") or "",
+            "power": deck.get("deck_fx") or "",
+            "readonly": bool(deck.get("is_readonly")),
+            "cards": cards,
+        }
+    return {}
+
+
+def save_deck(deck_id: str | None, name: str, power: str,
+              cards: dict[int, int]) -> dict:
+    """Write one player deck. Returns ``{"ok": True, "id": ...}`` or an error."""
+    _card_economy, game_assets, _loader = _engine()
+    total = sum(int(qty) for qty in cards.values())
+    if total != 40:
+        return {"error": f"A deck needs exactly 40 cards. This one has {total}."}
+    if not str(name or "").strip():
+        return {"error": "Give the deck a name first."}
+    try:
+        import deck_power_loader
+
+        power_name = deck_power_loader.resolve_player_power(power)
+        root = ET.fromstring(game_assets.read_player_decks_xml())
+        wanted = str(deck_id) if deck_id else _next_deck_id(root)
+        node = None
+        for deck in root.findall("deck"):
+            if str(deck.get("deck_id")) == wanted and str(deck.get("player_id")) == "1":
+                node = deck
+                break
+        if node is None:
+            node = ET.SubElement(root, "deck")  # a new deck, appended last
+        node.set("deck_id", wanted)
+        node.set("player_id", "1")
+        node.set("deck_name", str(name).strip()[:24])
+        node.set("is_Multiplayer", "No")
+        for child in list(node):
+            node.remove(child)
+        ET.SubElement(node, "deck_fx", {"name": power_name})
+        for number in sorted(cards):
+            quantity = int(cards[number])
+            if quantity > 0:
+                ET.SubElement(node, "card", {"card_number": str(number),
+                                             "quantity": str(quantity)})
+        game_assets.write_player_decks_xml(
+            ET.tostring(root, encoding="utf-8", xml_declaration=True))
+    except Exception as exc:
+        print(f"[data] deck save failed: {exc}")
+        return {"error": f"The deck could not be saved: {exc}"}
+    return {"ok": True, "id": wanted}
+
+
+def _next_deck_id(root) -> str:
+    """A deck id no saved deck uses. Player decks start at 2001."""
+    used = []
+    for node in root.findall("deck"):
+        try:
+            used.append(int(node.get("deck_id") or 0))
+        except (TypeError, ValueError):
+            continue
+    return str(max(max(used, default=0), 2000) + 1)
+
+
+def match_reward(deck_id: str, opponent: dict, won: bool, heroines_played: int) -> dict:
+    """Pay a finished match: gold for the result, and a drop after a win.
+
+    The rules decide the numbers; this only calls them in the order the desktop
+    does. Returns ``{"gold": int, "item": dict | None, "balance": int}``.
+    """
+    card_economy, _game_assets, loader = _engine()
+    result = "win" if won else "loss"
+    gold = 0
+    try:
+        gold = int(card_economy.calculate_match_reward(result, max(0, int(heroines_played))))
+        card_economy.add_currency(gold)
+    except Exception as exc:
+        print(f"[data] match gold failed: {exc}")
+
+    item = None
+    opponent = opponent or {}
+    if won:
+        try:
+            deck = next((d for d in loader.load_all_decks()
+                         if str(d.get("deck_id")) == str(deck_id)), None)
+            if deck:
+                rolled = card_economy.roll_match_item(deck, opponent)
+                if rolled:
+                    card_economy.add_inventory_item(rolled["item_id"],
+                                                    int(rolled.get("quantity", 1) or 1))
+                    item = rolled
+        except Exception as exc:
+            print(f"[data] match drop failed: {exc}")
+        try:
+            opponent_id = opponent.get("id")
+            if opponent_id not in (None, ""):
+                card_economy.mark_opponent_defeated(int(opponent_id))
+        except Exception as exc:
+            print(f"[data] defeat record failed: {exc}")
+    return {"gold": gold, "item": item, "balance": currency()}
+
+
 def heroines() -> list[dict]:
     """The 35 heroines: name, vibe and how far their affection has come."""
     card_economy, game_assets, _loader = _engine()

@@ -38,8 +38,8 @@ from kivy.uix.screenmanager import NoTransition, ScreenManager  # noqa: E402
 from app import data, fonts, storage, theme  # noqa: E402
 from app.match import MatchScreen  # noqa: E402
 from app.screens import (  # noqa: E402
-    CardsScreen, DecksScreen, HeroinesScreen, HomeScreen, PlayScreen, QuestsScreen,
-    SettingsScreen, StoreScreen,
+    CardsScreen, CupScreen, DeckBuilderScreen, DecksScreen, HeroinesScreen, HomeScreen,
+    PlayScreen, QuestsScreen, SettingsScreen, StoreScreen,
 )
 
 
@@ -63,9 +63,11 @@ class QueensApp(App):
             ("settings", SettingsScreen),
             ("cards", CardsScreen),
             ("decks", DecksScreen),
+            ("deckbuilder", DeckBuilderScreen),
             ("quests", QuestsScreen),
             ("store", StoreScreen),
             ("heroines", HeroinesScreen),
+            ("cup", CupScreen),
             ("match", MatchScreen),
         ):
             self.manager.add_widget(factory(name=name, nav=self.go))
@@ -81,6 +83,13 @@ class QueensApp(App):
                 self.manager.current = sheets[self.shot]
                 Clock.schedule_once(
                     lambda *_: self.manager.current_screen.demo_open(), 1.6)
+            if self.shot == "cup":
+                self.manager.current = "cup"
+            if self.shot in ("deckbuilder", "deckedit"):
+                self.manager.current = "deckbuilder"
+                deck = data.decks()[0] if self.shot == "deckedit" else None
+                Clock.schedule_once(
+                    lambda *_: self.manager.get_screen("deckbuilder").prepare(deck), 0.6)
             if self.shot == "play2":
                 # Step 2 of Play: the deck is already chosen.
                 self.manager.current = "play"

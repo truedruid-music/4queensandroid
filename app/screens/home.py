@@ -47,6 +47,10 @@ class HomeScreen(BaseScreen):
 
         self.section("MORE")
         self.body.add_widget(ListRow(
+            title="Court Cup", subtitle="Beat four rivals in a row",
+            on_tap=lambda _row: self.nav("cup"),
+        ))
+        self.body.add_widget(ListRow(
             title="Heroines", subtitle="Affection, colour and their cards",
             on_tap=lambda _row: self.nav("heroines"),
         ))
@@ -58,3 +62,8 @@ class HomeScreen(BaseScreen):
             title="Settings", subtitle="Audio, player name, about",
             on_tap=lambda _row: self.nav("settings"),
         ))
+
+    def on_enter(self, *args):
+        # Gold, cards and decks change in a match or in the builder.
+        super().on_enter(*args)
+        self.reload()
