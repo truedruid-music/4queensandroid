@@ -51,7 +51,7 @@ def _art_path(number) -> str:
         return ""
     return path if os.path.exists(path) else ""
 
-MANA_ORDER = ("WHITE", "BLACK", "BLUE", "GREEN", "PINK", "YELLOW")
+MANA_ORDER = ("WHITE", "BLACK", "BLUE", "GREEN", "PINK", "YELLOW", "VIOLET")
 MANA_LETTER = {
     "WHITE": "W", "BLACK": "B", "BLUE": "U",
     "GREEN": "G", "PINK": "P", "YELLOW": "Y",
@@ -162,19 +162,23 @@ class ManaDot(Widget):
 
 
 class Pip(BoxLayout):
-    """One mana colour: its symbol, then its count.
+    """One mana colour: its symbol, then how much is left of its capacity.
 
-    The symbol is the game's own mana picture. A missing picture falls back to
-    a plain dot in the right colour.
+    The count reads "left/capacity", for example "1/3". The symbol is the
+    game's own mana picture. A missing picture falls back to a plain dot in the
+    right colour.
     """
 
-    SYMBOL = dp(16)
+    SYMBOL = dp(14)
+    DIGIT = dp(6)
 
-    def __init__(self, name, count, **kwargs):
+    def __init__(self, name, count, capacity=None, **kwargs):
+        text = str(count) if capacity is None else f"{count}/{capacity}"
         kwargs.setdefault("orientation", "horizontal")
+        # A fixed size: a laid-out child must never keep the default 100 px.
         kwargs.setdefault("size_hint", (None, None))
-        kwargs.setdefault("size", (dp(32), dp(18)))
-        kwargs.setdefault("spacing", dp(2))
+        kwargs.setdefault("size", (self.SYMBOL + dp(4) + self.DIGIT * len(text), dp(18)))
+        kwargs.setdefault("spacing", dp(1))
         super().__init__(**kwargs)
         path = _mana_icon(name)
         if path:
@@ -185,34 +189,44 @@ class Pip(BoxLayout):
         else:
             self.add_widget(ManaDot(theme.mana_colour(name),
                                     pos_hint={"center_y": 0.5}))
-        self.add_widget(Label(text=str(count), size=theme.FONT_MICRO, colour=theme.MUTED,
+        # A label left to its own size never wraps: the count stays on one line.
+        self.add_widget(Label(text=text, size=theme.FONT_MICRO,
+                              colour=theme.TEXT if count else theme.DIM,
                               halign="left", size_hint=(None, None),
-                              width=dp(14), height=dp(16),
+                              text_size=(None, None), height=dp(16),
+                              width=self.DIGIT * len(text),
                               pos_hint={"center_y": 0.5}))
 
 
 class ManaRow(BoxLayout):
-    """The available mana, colour by colour. Empty colours are dropped."""
+    """The mana, colour by colour: how much is left, then the capacity.
+
+    A colour shows while it has any capacity, so a spent colour stays in sight.
+    A colour with no capacity and no mana is dropped.
+    """
 
     def __init__(self, **kwargs):
         kwargs.setdefault("orientation", "horizontal")
         kwargs.setdefault("size_hint", (None, None))
         kwargs.setdefault("height", dp(18))
-        kwargs.setdefault("spacing", dp(6))
+        kwargs.setdefault("spacing", dp(5))
         super().__init__(**kwargs)
         self.bind(minimum_width=self.setter("width"))
         self._last = None
 
-    def set_mana(self, pool) -> None:
+    def set_mana(self, pool, capacity=None) -> None:
         pool = {k: int(v or 0) for k, v in (pool or {}).items()}
-        if pool == self._last:
+        capacity = {k: int(v or 0) for k, v in (capacity or {}).items()}
+        key = (tuple(sorted(pool.items())), tuple(sorted(capacity.items())))
+        if key == self._last:
             return
-        self._last = pool
+        self._last = key
         self.clear_widgets()
         for name in MANA_ORDER:
             amount = pool.get(name, 0)
-            if amount:
-                self.add_widget(Pip(name, amount))
+            total = max(capacity.get(name, 0), amount)
+            if total or amount:
+                self.add_widget(Pip(name, amount, total or None))
         if not self.children:
             self.add_widget(Label(text="no mana", size=theme.FONT_MICRO, colour=theme.DIM,
                                   size_hint=(None, None), width=dp(52), height=dp(18)))
@@ -964,7 +978,7 @@ class MatchScreen(Screen):
         root.add_widget(bar)
 
         # Opponent
-        self._opponent_panel = Panel(size_hint_y=None, height=dp(84),
+        self._opponent_panel = Panel(size_hint_y=None, height=dp(102),
                                      padding=[dp(12), dp(8)], spacing=dp(3))
         top = BoxLayout(size_hint_y=None, height=dp(24), spacing=dp(8))
         self._opp_name = Title(text="Opponent", size=theme.FONT_HEADING, shorten=True)
@@ -975,6 +989,11 @@ class MatchScreen(Screen):
         self._opp_counts = Label(text="", size=theme.FONT_MICRO, colour=theme.MUTED,
                                  size_hint_y=None, height=dp(16))
         self._opponent_panel.add_widget(self._opp_counts)
+        # The rival's mana, colour by colour, on the same lines as your own.
+        opp_mana_line = BoxLayout(size_hint_y=None, height=dp(18))
+        self._opp_mana = ManaRow()
+        opp_mana_line.add_widget(self._opp_mana)
+        self._opponent_panel.add_widget(opp_mana_line)
         self._opp_field = Label(text="", size=theme.FONT_MICRO, colour=theme.DIM,
                                 shorten=True, size_hint_y=None, height=dp(16))
         self._opponent_panel.add_widget(self._opp_field)
@@ -1004,9 +1023,8 @@ class MatchScreen(Screen):
         # Hand and field
         hand_panel = Panel(size_hint_y=None, height=dp(300),
                            padding=[dp(10), dp(8)], spacing=dp(4))
+        # The mana row takes the line: the panel already says "IN YOUR HAND".
         head = BoxLayout(size_hint_y=None, height=dp(22), spacing=dp(8))
-        head.add_widget(Label(text="YOUR HAND", size=theme.FONT_MICRO,
-                              colour=theme.GOLD))
         self._mana = ManaRow()
         head.add_widget(self._mana)
         self._power_chip = Chip(text="POWER", colour=theme.GOLD)
@@ -1213,7 +1231,8 @@ class MatchScreen(Screen):
         field_names = [c.get("name", "") for c in actions.get("opponent_field", [])]
         self._opp_field.text = "  ·  ".join(field_names) if field_names else "No cards on the field."
 
-        self._mana.set_mana(me.get("pool", {}))
+        self._mana.set_mana(me.get("pool", {}), me.get("mana", {}))
+        self._opp_mana.set_mana(op.get("pool", {}), op.get("mana", {}))
         self._hint.text = self._hint_text(actions)
         power = me.get("power") or "No power"
         self._power.text = str(power).replace("_", " ").title()

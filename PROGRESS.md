@@ -123,6 +123,13 @@ Last updated: 2026-12-13.
   White, Black, Blue, Green, Pink, Yellow, Violet and Heroine symbols; the mana
   row draws them beside the count. A free Item or Charm is now tinted by the
   colours its text names (`theme.colours_in_text`), not by its type.
+- **Phase 9k (mana against capacity, both seats)**: a mana pip now reads
+  "left/capacity" ("1/3") instead of the count alone, and a colour stays on the
+  line while it has any capacity, so a spent colour still shows. Your row takes
+  the hand's head line (the panel already says "IN YOUR HAND"); the rival's row
+  sits under `HAND n · FIELD n · GIRLS n` in the top panel, which grew by 18 dp.
+  Violet joined the order for set 3 charms. Shot check: two rows drawn with a
+  part-spent pool (`1/2`, `0/1` dim, `3/3`, ...) and a rival row of `1/1`, `2/3`.
 - **Phase 8c (face first, tinted rows)**: the card sheet now gives the face four
   fifths of the screen and keeps a thin strip under it for the name, the cost,
   the text and the action. Cards rows are tinted by mana colour, like the card
@@ -149,6 +156,10 @@ Last updated: 2026-12-13.
 ## Gotchas found
 
 - Kivy's `sp()` returns **-26.25** on this machine. Use `dp()` for fonts.
+- A widget with `size_hint=(None, None)` and no `height` keeps Kivy's default
+  100 px. A `BoxLayout` does not clip, so that widget drew over the lines above
+  it, and its width pushed the row's other children off to the left. Give every
+  such child a size and a height.
 - A Label draws nothing without `text_size`; the kit sets it in `on_size`.
 - A `Screen` is a `RelativeLayout`: an overlay child with the default size hint
   (1, 1) is stretched over the whole screen, so set `size_hint=(None, None)`.
