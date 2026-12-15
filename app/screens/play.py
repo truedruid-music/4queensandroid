@@ -105,12 +105,13 @@ class PlayScreen(BaseScreen):
                     self._rows.append((row, opponent))
                     self.body.add_widget(row)
 
-            # Keep a still-open pick; otherwise take the first open rival.
+            # Keep a still-open pick. A first visit stays unselected until the
+            # player taps a rival.
             current = None
             if self._opponent is not None:
                 wanted = str(self._opponent.get("id", ""))
                 current = next((o for o in unlocked if str(o["id"]) == wanted), None)
-            self._opponent = current or (unlocked[0] if unlocked else None)
+            self._opponent = current
             for row, other in self._rows:
                 row.set_selected(self._same_opponent(other))
 

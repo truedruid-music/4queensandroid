@@ -35,6 +35,8 @@ if str(ENGINE_DIR) not in sys.path:
 
 from engine import headless_modals  # noqa: E402  (path setup must come first)
 
+_counter_helpers_installed = False
+
 
 class SyncClock:
     """Runs scheduled callbacks at once, in order.
@@ -221,6 +223,15 @@ class Match:
         name = getattr(getattr(self.context, "WhosTurnIsIt", None), "name", "")
         return name == "PLAYER_TURN"
 
+    def _counter_window(self) -> bool:
+        """True during the rival's Counter Op, while the player may respond."""
+        if self.finished:
+            return False
+        ctx = self.context
+        op_turn = getattr(getattr(ctx, "WhosTurnIsIt", None), "name", "") == "OP_TURN"
+        phase = getattr(getattr(ctx, "CurrentGameState", None), "name", "")
+        return op_turn and phase == "COUNTER_OP"
+
     def answer_with(self, hook) -> "Match":
         """Let the app answer rule questions. The hook may block until a tap.
 
@@ -241,22 +252,26 @@ class Match:
         in_main = phase in ("MAIN_ONE", "MAIN_TWO")
         in_counter = phase == "COUNTER_OP"
 
+        counter_window = self._counter_window()
         hand = []
         for card in _zone(ctx, me, "HAND"):
             hand.append(_card_row(card, playable=self._can_play(card, my_turn, in_main, in_counter)))
 
         field = []
         for card in _zone(ctx, me, "FIELD"):
+            can_activate = ((my_turn and phase in ("MAIN_ONE", "MAIN_TWO"))
+                            or counter_window)
             field.append(_card_row(
                 card,
-                activatable=(my_turn and phase in ("MAIN_ONE", "MAIN_TWO")
+                activatable=(can_activate
                              and getattr(getattr(card, "card_type", None), "name", "") == "CHARM"
                              and not getattr(card, "is_silenced", False)),
             ))
 
         opponent_field = [_card_row(card) for card in _zone(ctx, ctx.opposing_player, "FIELD")]
-        can_end = (not self.finished and my_turn
-                   and phase in ("MAIN_ONE", "MAIN_TWO", "COUNTER_OP"))
+        can_end = (not self.finished
+                   and ((my_turn and phase in ("MAIN_ONE", "MAIN_TWO", "COUNTER_OP"))
+                        or counter_window))
         can_power, power_reason = False, ""
         if not self.finished and getattr(me, "deck_power", None):
             try:
@@ -272,6 +287,7 @@ class Match:
             "field": field,
             "opponent_field": opponent_field,
             "can_end": can_end,
+            "counter_window": counter_window,
             "can_power": bool(can_power),
             "power_reason": str(power_reason or ""),
             "finished": self.finished,
@@ -282,7 +298,7 @@ class Match:
         if self.finished or getattr(card, "is_frozen", False):
             return False
         kind = getattr(getattr(card, "card_type", None), "name", "")
-        if not (in_main or (in_counter and kind == "ACTION")):
+        if not ((in_main and my_turn) or (in_counter and kind == "ACTION")):
             return False
         me = self.context.current_player
         try:
@@ -312,6 +328,8 @@ class Match:
             return {"ok": False, "message": "The play was refused."}
         if accepted and getattr(getattr(card, "card_type", None), "name", "") == "HEROINE":
             self.heroines_played += 1
+        if accepted and self._counter_window():
+            self._note_counter_play(card)
         self._pull_events()
         if self._ai_can_act():
             self.run_ai()
@@ -376,12 +394,56 @@ class Match:
             self.context.ai_opponent = self.ai
         return self.ai
 
+    def _note_counter_play(self, card) -> None:
+        """A card played in the rival's Counter Op earns a Main Two for the rival."""
+        kind = getattr(getattr(card, "card_type", None), "name", "")
+        if kind == "ACTION" and self._counter_window():
+            self.context.main_2_check = True
+
+    def _player_counter_can_act(self) -> bool:
+        """True if the player has an ACTION, a field Charm, or a Deck Power."""
+        ctx = self.context
+        me = getattr(ctx, "current_player", None)
+        if me is None:
+            return False
+        for card in _zone(ctx, me, "HAND"):
+            if self._can_play(card, False, False, True):
+                return True
+        for card in _zone(ctx, me, "FIELD"):
+            if (getattr(getattr(card, "card_type", None), "name", "") == "CHARM"
+                    and not getattr(card, "is_silenced", False)):
+                return True
+        if getattr(me, "deck_power", None):
+            try:
+                can_power, _reason = ctx.deck_power_status(me)
+                if can_power:
+                    return True
+            except Exception as exc:
+                print(f"[facade] deck power check failed: {exc}")
+        return False
+
+    def _auto_pass_empty_counter(self) -> bool:
+        """Pass the rival's Counter Op when the player has nothing to use."""
+        if not self._counter_window() or self._player_counter_can_act():
+            return False
+        ctx = self.context
+        before = (ctx.CurrentTurn, ctx.CurrentGameState.name)
+        ctx.goto_next_game_phase(caller="ai_action")
+        changed = (ctx.CurrentTurn, ctx.CurrentGameState.name) != before
+        if changed:
+            self._pull_events()
+            self._ai_step("phase")
+        return changed
+
     def _ai_can_act(self) -> bool:
         if self.finished:
             return False
         ctx = self.context
         op_turn = getattr(getattr(ctx, "WhosTurnIsIt", None), "name", "") == "OP_TURN"
         phase = getattr(getattr(ctx, "CurrentGameState", None), "name", "")
+        if op_turn and phase == "COUNTER_OP":
+            # The player's response window on the rival's turn.
+            return False
         return op_turn or (phase == "COUNTER_OP" and not op_turn)
 
     def run_ai(self, max_actions: int = 160) -> "Match":
@@ -389,7 +451,11 @@ class Match:
         ai = self._ensure_ai()
         ctx = self.context
         for _ in range(max_actions):
-            if self.finished or not self._ai_can_act():
+            if self.finished:
+                break
+            if not self._ai_can_act():
+                if self._auto_pass_empty_counter():
+                    continue
                 break
             try:
                 action = ai.choose_action(ctx, 2)
@@ -439,7 +505,7 @@ class Match:
         if self.finished:
             return False
         name = getattr(getattr(self.context, "WhosTurnIsIt", None), "name", "")
-        return name == "PLAYER_TURN"
+        return name == "PLAYER_TURN" or self._counter_window()
 
     def _ensure_player_ai(self):
         if self.player_ai is None:
@@ -474,6 +540,7 @@ class Match:
             try:
                 if kind == "play_card" and card_id in playable:
                     ctx.play_card(card)
+                    self._note_counter_play(card)
                     self._pull_events()
                     continue
                 if kind == "use_deck_power" and not playable:
@@ -645,6 +712,7 @@ def _card_row(card, playable: bool = False, activatable: bool = False) -> dict[s
         "silenced": bool(getattr(card, "is_silenced", False)),
         "playable": bool(playable),
         "activatable": bool(activatable),
+        "owner": str(getattr(getattr(card, "owner", None), "name", "") or ""),
     }
 
 
@@ -702,6 +770,81 @@ def card_database() -> dict:
             except Exception as exc:
                 print(f"[facade] card {number} did not load: {exc}")
     return lookup
+
+
+def _install_counter_helper_routing() -> None:
+    """Make rule helpers treat the player's Counter Op as a human window.
+
+    The synced rule handlers assume OP_TURN means the OP seat is acting, so
+    they pick AI helper choices during the player's response window on the
+    rival's turn. Point them at an active-seat check instead. Also stop
+    ``activate_card`` from setting the AI flag for a player Charm activation
+    during that window.
+
+    No rule file is edited; these are runtime wrappers on the fork side.
+    """
+    global _counter_helpers_installed
+    if _counter_helpers_installed:
+        return
+    try:
+        import game.effects.dispatcher as dispatcher
+        from game.effects.handlers import (
+            charm_activations,
+            charm_effects,
+            event_effects,
+            heroine_effects,
+            item_effects,
+        )
+
+        def ai_is_acting(ctx) -> bool:
+            """True only while the AI seat has priority.
+
+            On OP_TURN's COUNTER_OP the responder is the player, so OP_TURN
+            alone is not enough to pick an AI helper.
+            """
+            try:
+                mode = getattr(ctx, "game_mode", "human")
+                if mode == "sim":
+                    return True
+                if mode != "ai":
+                    return False
+                return getattr(ctx.get_active_player(), "name", "") == "OP"
+            except Exception:
+                return False
+
+        for module in (charm_activations, charm_effects, event_effects,
+                       heroine_effects, item_effects):
+            module._should_use_ai_helpers = ai_is_acting
+
+        fn = dispatcher.process_activation_logic
+        if fn is not None and not getattr(fn, "_fq_counter_activation", False):
+            def activation(*args, **kwargs):
+                ctx = kwargs.get("ctx")
+                card = kwargs.get("card")
+                if ctx is None and len(args) > 1:
+                    ctx = args[1]
+                if card is None and args:
+                    card = args[0]
+                owner = getattr(card, "owner", None)
+                op_turn = getattr(getattr(ctx, "WhosTurnIsIt", None), "name", "") == "OP_TURN"
+                phase = getattr(getattr(ctx, "CurrentGameState", None), "name", "") == "COUNTER_OP"
+                if (ctx is not None and op_turn and phase
+                        and getattr(owner, "name", "") == "USER"):
+                    old = getattr(ctx, "ai_activating", False)
+                    ctx.ai_activating = False
+                    try:
+                        return fn(*args, **kwargs)
+                    finally:
+                        ctx.ai_activating = old
+                return fn(*args, **kwargs)
+
+            activation._fq_counter_activation = True
+            activation._fq_source_tracked = True
+            activation.__name__ = getattr(fn, "__name__", "process_activation_logic")
+            dispatcher.process_activation_logic = activation
+        _counter_helpers_installed = True
+    except Exception as exc:
+        print(f"[facade] counter helper routing failed: {exc}")
 
 
 def _redirect_log_dir(context) -> None:
@@ -802,6 +945,8 @@ def start_match(deck_a: str, deck_b: str, *, seed: int | None = None) -> Match:
 
     import ingame_context
     import game.effects.helpers as effects_helpers
+    headless_modals.install_source_tracking()
+    _install_counter_helper_routing()
 
     clock = SyncClock()
     kivy.clock.Clock = clock

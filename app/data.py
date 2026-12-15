@@ -176,9 +176,10 @@ def quests() -> dict:
         for quest in items:
             qid = str(quest.get("id", ""))
             target = max(1, _int(quest.get("target")))
+            claimed = kind != "repeatable" and qid in done
             if kind == "repeatable":
                 current = _int(quest.get("progress"))
-            elif qid in done:
+            elif claimed:
                 current = target
             else:
                 current = _int(counters.get(qid, 0))
@@ -190,8 +191,10 @@ def quests() -> dict:
                 "target": target,
                 "current": min(current, target),
                 "reward": _int(quest.get("reward")),
+                "reward_type": quest.get("reward_type") or "currency",
                 "kind": kind,
                 "done": current >= target,
+                "claimed": claimed,
             })
         return out
 

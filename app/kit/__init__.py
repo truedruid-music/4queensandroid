@@ -316,8 +316,8 @@ class Tappable(ButtonBehavior, Panel):
         if touch is not self._tap_touch:
             return super().on_touch_move(touch)
         if not self._tap_moved:
-            if (abs(touch.x - self._tap_start[0]) > dp(10)
-                    or abs(touch.y - self._tap_start[1]) > dp(10)):
+            if (abs(touch.x - self._tap_start[0]) > dp(16)
+                    or abs(touch.y - self._tap_start[1]) > dp(16)):
                 self._tap_moved = True
                 self.rest_look()
         if self._tap_moved:
@@ -357,14 +357,17 @@ class Tappable(ButtonBehavior, Panel):
             if span > 1:
                 # scroll_y 1 shows the top of the list, so a finger that moves
                 # up (a positive step) has to read lower. Adding the step ran
-                # the list the wrong way.
-                parent.scroll_y = max(0.0, min(1.0, parent.scroll_y - touch.dy / span))
+                # the list the wrong way. A list that only overflows a little
+                # gets gentler drag, so a tap does not jump it to the end.
+                damping = min(1.0, max(0.35, span / dp(120)))
+                parent.scroll_y = max(0.0, min(1.0, parent.scroll_y - touch.dy * damping / span))
         if side:
             span = viewport.width - parent.width
             if span > 1:
                 # scroll_x 0 shows the left end, so a finger that moves left
                 # (a negative step) has to read further right.
-                parent.scroll_x = max(0.0, min(1.0, parent.scroll_x - touch.dx / span))
+                damping = min(1.0, max(0.35, span / dp(120)))
+                parent.scroll_x = max(0.0, min(1.0, parent.scroll_x - touch.dx * damping / span))
 
 
 class ListRow(Tappable):
