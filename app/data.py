@@ -25,6 +25,10 @@ def _engine():
     import game_assets
     import load_player_decks
 
+    from app import storage
+
+    # On a phone the saved files must leave the read-only APK first.
+    storage.install_writable_paths()
     return card_economy, game_assets, load_player_decks
 
 
@@ -302,6 +306,8 @@ def deck_powers() -> list[dict]:
                 "id": name,
                 "name": deck_power_loader.display_name(name),
                 "text": deck_power_loader.text_of(name),
+                # The cost draws as colour-coded rows in the match deck sheet.
+                "cost": dict(deck_power_loader.cost_of(name) or {}),
             })
     except Exception as exc:
         print(f"[data] deck power load failed: {exc}")

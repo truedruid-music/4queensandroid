@@ -68,6 +68,9 @@ TYPE_COLOUR = {
 AI_PLAY_PAUSE = 1.5
 AI_STEP_PAUSE = 0.4
 AI_PLAY_KINDS = ("play_card", "activate_charm", "use_deck_power")
+# When the coin flip gives the rival the first turn, the board is still blank.
+# Hold the rival back so the hand is on screen first.
+AI_FIRST_TURN_QUIET = 5.0
 
 # A play takes the board for a moment, then gives it back.
 PLAY_FLASH_SECONDS = 2.4
@@ -820,8 +823,9 @@ class PromptSheet(Widget):
         self._confirm = PrimaryButton(text="CONFIRM", on_tap=lambda _b: self._submit())
         self._panel.add_widget(self._confirm)
 
-        # While the sheet is folded, this chip is the way back to it.
-        self._restore = Chip(text="SHOW RULES", colour=theme.GOLD, filled=True)
+        # While the sheet is folded, this chip is the way back to it. It names
+        # the state of the match, not the sheet: a decision is still waiting.
+        self._restore = Chip(text="PENDING DECISION", colour=theme.GOLD, filled=True)
         self._restore.bind(on_touch_down=self._tap_restore)
         self._restore.opacity = 0
         self.add_widget(self._restore)
@@ -1312,6 +1316,264 @@ class UsedSheet(Widget):
         return True
 
 
+class CardbackButton(Tappable):
+    """The deck's back, in the foot of the board: one tap lists the deck.
+
+    The deck is never in order, so the button is a small cardback plate, not a
+    text chip: it reads as the pile it opens.
+    """
+
+    def __init__(self, on_tap=None, **kwargs):
+        self.on_tap = on_tap
+        kwargs.setdefault("size_hint", (None, None))
+        kwargs.setdefault("size", (dp(30), dp(42)))
+        kwargs.setdefault("padding", [dp(2), dp(2)])
+        kwargs.setdefault("colour", theme.PANEL_2)
+        kwargs.setdefault("border", theme.GOLD_DIM)
+        super().__init__(**kwargs)
+        self.add_widget(Label(text="\u25c6", size=theme.FONT_LABEL, colour=theme.GOLD,
+                              halign="center"))
+
+    def press_look(self):
+        self.set_colour(theme.PANEL_3)
+        self.set_border(theme.GOLD)
+
+    def tap_action(self):
+        if self.on_tap:
+            self.on_tap(self)
+
+
+class DeckRow(Panel):
+    """One card of the deck: its colours, its name, and how many are left."""
+
+    def __init__(self, name, count, colours=None, **kwargs):
+        kwargs.setdefault("size_hint_y", None)
+        kwargs.setdefault("height", dp(30))
+        kwargs.setdefault("padding", [dp(8), dp(2)])
+        kwargs.setdefault("spacing", dp(2))
+        kwargs.setdefault("colour", theme.BG_SOFT)
+        kwargs.setdefault("border", theme.LINE)
+        kwargs.setdefault("tint", colours)
+        super().__init__(**kwargs)
+        line = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(24),
+                         spacing=dp(6))
+        line.add_widget(Label(text=name, size=theme.FONT_SMALL, colour=theme.TEXT,
+                              shorten=True))
+        line.add_widget(Label(text=f"\u00d7{count}", size=theme.FONT_MICRO,
+                              colour=theme.GOLD, size_hint_x=None, width=dp(28),
+                              halign="right"))
+        self.add_widget(line)
+
+
+class DecklistSheet(Widget):
+    """What is left in your deck, card by card, never in order.
+
+    The pile is the one part of the match the board cannot show, so it gets its
+    own sheet, with the deck's power one tap below it.
+    """
+
+    def __init__(self, on_close, on_power, **kwargs):
+        super().__init__(**kwargs)
+        self._on_close = on_close
+        self._on_power = on_power
+        self._power = {}
+        with self.canvas.before:
+            self._dim = Color(0, 0, 0, 0.86)
+            self._scrim = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync, size=self._sync)
+
+        self._panel = Panel(padding=[dp(14), dp(12)], spacing=dp(6))
+        self.add_widget(self._panel)
+
+        head = BoxLayout(size_hint_y=None, height=dp(26), spacing=dp(8))
+        head.add_widget(Chip(text="DECK", colour=theme.GOLD))
+        head.add_widget(Label(text="", size=theme.FONT_MICRO))
+        close = Chip(text="Close", colour=theme.MUTED)
+        close.bind(on_touch_down=self._tap_close)
+        head.add_widget(close)
+        self._panel.add_widget(head)
+
+        self._title = Title(text="Your deck", size=theme.FONT_HEADING, size_hint_y=None,
+                            height=dp(24), shorten=True)
+        self._panel.add_widget(self._title)
+        self._status = Label(text="", size=theme.FONT_MICRO, colour=theme.MUTED,
+                             size_hint_y=None, height=dp(16))
+        self._panel.add_widget(self._status)
+        self._power_line = Label(text="", size=theme.FONT_MICRO, colour=theme.GOLD,
+                                 size_hint_y=None, height=dp(16), shorten=True)
+        self._panel.add_widget(self._power_line)
+
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
+                            bar_color=(*theme.GOLD_DIM[:3], 0.5))
+        self._list = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(4))
+        self._list.bind(minimum_height=self._list.setter("height"))
+        scroll.add_widget(self._list)
+        self._panel.add_widget(scroll)
+
+        self._power_button = PrimaryButton(text="DECK POWER", height=dp(44),
+                                           on_tap=lambda _b: self._on_power(self._power))
+        self._panel.add_widget(self._power_button)
+
+    def _sync(self, *_):
+        self._scrim.pos = self.pos
+        self._scrim.size = self.size
+        # Tall enough for a long list, never more than most of the screen.
+        height = min(self.height * 0.74, dp(560))
+        self._panel.pos = (self.x, self.y)
+        self._panel.size = (self.width, height)
+
+    def show(self, cards, power=None) -> "DecklistSheet":
+        """Group the pile by name: the order is not shown, the count is."""
+        cards = list(cards or [])
+        self._power = dict(power or {})
+        groups = {}
+        for card in cards:
+            name = str(card.get("name") or "Card")
+            group = groups.setdefault(name, {"count": 0, "card": card})
+            group["count"] += 1
+
+        self._list.clear_widgets()
+        if cards:
+            self._status.text = (f"{len(cards)} cards left, {len(groups)} different. "
+                                 "The order stays hidden.")
+        else:
+            self._status.text = "No cards are left in the deck."
+            self._list.add_widget(Label(text="Every card has been drawn.",
+                                        size=theme.FONT_SMALL, colour=theme.DIM,
+                                        size_hint_y=None, height=dp(28)))
+        for name in sorted(groups, key=str.lower):
+            group = groups[name]
+            card = group["card"]
+            colours = theme.card_colours(card.get("cost"), card.get("type"),
+                                         card.get("text"))
+            self._list.add_widget(DeckRow(name, group["count"], colours))
+
+        power_name = self._power.get("name") or "None"
+        self._power_line.text = f"Deck Power  \u00b7  {power_name}"
+        self._sync()
+        return self
+
+    def _tap_close(self, chip, touch):
+        if chip.collide_point(*touch.pos) and touch.button == "left":
+            self._on_close()
+        return True
+
+    def on_touch_down(self, touch):
+        # Swallow the touch so the board below cannot take it.
+        super().on_touch_down(touch)
+        return True
+
+
+class PowerCostRow(Panel):
+    """One colour of a deck power's cost, drawn in that colour."""
+
+    def __init__(self, name, amount, **kwargs):
+        colour = theme.GOLD if name == "ANY" else theme.mana_colour(name)
+        kwargs.setdefault("size_hint_y", None)
+        kwargs.setdefault("height", dp(34))
+        kwargs.setdefault("padding", [dp(8), dp(2)])
+        kwargs.setdefault("spacing", dp(2))
+        kwargs.setdefault("colour", theme.BG_SOFT)
+        kwargs.setdefault("border", theme.LINE)
+        super().__init__(tint=[colour], **kwargs)
+        # Stronger than a card row: here the colour is the whole message.
+        self.set_tint([colour], 0.6)
+        line = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(24),
+                         spacing=dp(8))
+        line.add_widget(Pip(name, amount))
+        if name == "ANY":
+            words = "Any Mana"
+        elif name == "GIRL":
+            words = "Girl"
+        else:
+            words = f"{str(name).title()} Mana"
+        line.add_widget(Label(text=words, size=theme.FONT_SMALL, colour=theme.TEXT,
+                              shorten=True))
+        self.add_widget(line)
+
+
+class DeckPowerSheet(Widget):
+    """The deck's power: its cost in colour-coded rows, then its rule text."""
+
+    def __init__(self, on_close, **kwargs):
+        super().__init__(**kwargs)
+        self._on_close = on_close
+        with self.canvas.before:
+            self._dim = Color(0, 0, 0, 0.9)
+            self._scrim = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync, size=self._sync)
+
+        self._panel = Panel(padding=[dp(14), dp(12)], spacing=dp(6))
+        self.add_widget(self._panel)
+
+        head = BoxLayout(size_hint_y=None, height=dp(26), spacing=dp(8))
+        head.add_widget(Chip(text="DECK POWER", colour=theme.GOLD))
+        head.add_widget(Label(text="", size=theme.FONT_MICRO))
+        close = Chip(text="CLOSE", colour=theme.GOLD, filled=True)
+        close.bind(on_touch_down=self._tap_close)
+        head.add_widget(close)
+        self._panel.add_widget(head)
+
+        self._title = Title(text="", size=theme.FONT_HEADING, size_hint_y=None,
+                            height=dp(24), shorten=True)
+        self._panel.add_widget(self._title)
+        self._status = Label(text="Used once a turn, for its mana cost.",
+                             size=theme.FONT_MICRO, colour=theme.MUTED,
+                             size_hint_y=None, height=dp(16), shorten=True)
+        self._panel.add_widget(self._status)
+
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
+                            bar_color=(*theme.GOLD_DIM[:3], 0.5))
+        self._list = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(4))
+        self._list.bind(minimum_height=self._list.setter("height"))
+        scroll.add_widget(self._list)
+        self._panel.add_widget(scroll)
+
+    def _sync(self, *_):
+        self._scrim.pos = self.pos
+        self._scrim.size = self.size
+        height = min(self.height * 0.6, dp(460))
+        self._panel.pos = (self.x, self.y)
+        self._panel.size = (self.width, height)
+
+    def show(self, power) -> "DeckPowerSheet":
+        """One row per colour the power costs, then the rule it plays."""
+        power = dict(power or {})
+        self._title.text = power.get("name") or "No deck power"
+        cost = {str(key).upper(): int(value or 0)
+                for key, value in (power.get("cost") or {}).items()}
+        self._list.clear_widgets()
+        rows = 0
+        for name in tuple(MANA_ORDER) + ("GIRL", "ANY"):
+            amount = cost.get(name, 0)
+            if amount:
+                self._list.add_widget(PowerCostRow(name, amount))
+                rows += 1
+        if not rows:
+            self._list.add_widget(Label(text="Free: it costs no mana.",
+                                        size=theme.FONT_SMALL, colour=theme.GOLD,
+                                        size_hint_y=None, height=dp(30)))
+        text = Label(text=power.get("text") or "No rule text.", size=theme.FONT_SMALL,
+                     colour=theme.TEXT, wrap=True, halign="left", size_hint_y=None,
+                     height=dp(60), valign="top")
+        text.bind(width=lambda label, width: setattr(label, "text_size",
+                                                     (max(width, 1), None)))
+        text.bind(texture_size=lambda label, size: setattr(label, "height", size[1]))
+        self._list.add_widget(text)
+        self._sync()
+        return self
+
+    def _tap_close(self, chip, touch):
+        if chip.collide_point(*touch.pos) and touch.button == "left":
+            self._on_close()
+        return True
+
+    def on_touch_down(self, touch):
+        # Swallow the touch so the decklist below cannot take it.
+        super().on_touch_down(touch)
+        return True
+
+
 class ConfirmSheet(Widget):
     """One last question before the match is given up.
 
@@ -1354,6 +1616,82 @@ class ConfirmSheet(Widget):
         return True
 
 
+class FeedSheet(Widget):
+    """The timeline over the whole screen: every rule line, easy to read.
+
+    The small panel in the match shows a few lines. A long read needs the room,
+    so this sheet takes the screen until CLOSE puts the board back.
+    """
+
+    def __init__(self, on_close, **kwargs):
+        super().__init__(**kwargs)
+        self._on_close = on_close
+        with self.canvas.before:
+            self._dim = Color(*theme.BG[:3], 0.985)
+            self._scrim = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync, size=self._sync)
+
+        self._panel = Panel(padding=[dp(14), dp(12)], spacing=dp(6))
+        self.add_widget(self._panel)
+
+        head = BoxLayout(size_hint_y=None, height=dp(28), spacing=dp(8))
+        head.add_widget(Chip(text="TIMELINE", colour=theme.GOLD))
+        head.add_widget(Label(text="", size=theme.FONT_MICRO))
+        close = Chip(text="CLOSE", colour=theme.GOLD, filled=True)
+        close.bind(on_touch_down=self._tap_close)
+        head.add_widget(close)
+        self._panel.add_widget(head)
+
+        self._scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
+                                  bar_color=(*theme.GOLD_DIM[:3], 0.5))
+        # The body is at least as tall as the window, and the empty strip sits
+        # under the lines: a short feed starts at the top, not at the bottom.
+        self._body = BoxLayout(orientation="vertical", size_hint_y=None)
+        self._feed = Label(text="", size=theme.FONT_SMALL, wrap=True, markup=True,
+                           halign="left", colour=theme.TEXT, size_hint_y=None,
+                           valign="top")
+        self._space = Widget(size_hint_y=None, height=0)
+        self._feed.bind(texture_size=self._fit_feed)
+        self._scroll.bind(height=self._fit_feed)
+        self._body.add_widget(self._feed)
+        self._body.add_widget(self._space)
+        self._scroll.add_widget(self._body)
+        self._panel.add_widget(self._scroll)
+
+    def _fit_feed(self, *_):
+        """Size the lines, then fill the window under them."""
+        tall = self._feed.texture_size[1]
+        self._feed.height = tall
+        self._space.height = max(0, self._scroll.height - tall)
+        self._body.height = tall + self._space.height
+
+    def _sync(self, *_):
+        self._scrim.pos = self.pos
+        self._scrim.size = self.size
+        self._panel.pos = self.pos
+        self._panel.size = self.size
+
+    def show(self, text: str) -> "FeedSheet":
+        """Fill the sheet, then start at the newest line at the bottom."""
+        self._feed.text = text
+        self._fit_feed()
+        Clock.schedule_once(self._scroll_bottom, 0.02)
+        return self
+
+    def _scroll_bottom(self, *_):
+        self._scroll.scroll_y = 0
+
+    def _tap_close(self, chip, touch):
+        if chip.collide_point(*touch.pos) and touch.button == "left":
+            self._on_close()
+        return True
+
+    def on_touch_down(self, touch):
+        # Swallow the touch so the board below cannot take it.
+        super().on_touch_down(touch)
+        return True
+
+
 class MatchScreen(Screen):
     """A live match. One board, one feed, one hand."""
 
@@ -1368,6 +1706,9 @@ class MatchScreen(Screen):
         self._pending_answer = None
         # The screenshot runner turns the rival's pauses off.
         self.pace_ai = True
+        # True until the deal job ends: the rival's opening turn waits for the
+        # board, so the player does not meet a play with an empty hand.
+        self._ai_start_hold = False
 
         with self.canvas.before:
             self._bg = Color(*theme.BG)
@@ -1437,9 +1778,14 @@ class MatchScreen(Screen):
 
         # Timeline
         self._timeline_panel = Panel(padding=[dp(12), dp(8)], spacing=dp(4))
-        self._timeline_panel.add_widget(Label(text="TIMELINE", size=theme.FONT_MICRO,
-                                              colour=theme.GOLD, size_hint_y=None,
-                                              height=dp(16)))
+        timeline_head = BoxLayout(size_hint_y=None, height=dp(20), spacing=dp(8))
+        timeline_head.add_widget(Label(text="TIMELINE", size=theme.FONT_MICRO,
+                                       colour=theme.GOLD))
+        # The feed is small here: one tap opens it full screen to read.
+        self._expand_chip = Chip(text="EXPAND", colour=theme.GOLD, min_height=dp(18))
+        self._expand_chip.bind(on_touch_down=self._open_feed)
+        timeline_head.add_widget(self._expand_chip)
+        self._timeline_panel.add_widget(timeline_head)
         self._feed_scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
                                        bar_color=(*theme.GOLD_DIM[:3], 0.5))
         self._feed = Label(text="", size=theme.FONT_SMALL, wrap=True, markup=True,
@@ -1468,8 +1814,10 @@ class MatchScreen(Screen):
         # The hand line carries the used pile pill: your spent cards are one tap
         # away, next to the cards you still hold.
         self._hand_head = BoxLayout(size_hint_y=None, height=dp(18), spacing=dp(6))
-        self._hand_head.add_widget(Label(text="IN YOUR HAND", size=theme.FONT_MICRO,
-                                         colour=theme.GOLD))
+        # The count of the hand goes after the words, and is repainted with it.
+        self._hand_title = Label(text="IN YOUR HAND 0", size=theme.FONT_MICRO,
+                                 colour=theme.GOLD)
+        self._hand_head.add_widget(self._hand_title)
         self._used_chip = Chip(text="USED 0", colour=theme.GOLD, min_height=dp(18))
         self._used_chip.color = theme.DIM
         self._used_chip.bind(
@@ -1489,6 +1837,10 @@ class MatchScreen(Screen):
         footer = Panel(size_hint_y=None, height=dp(72), padding=[dp(12), dp(8)],
                        spacing=dp(6))
         line = BoxLayout(spacing=dp(8))
+        # The cardback sits in the corner of the end phase row: one tap lists
+        # what is still in the deck.
+        self._deck_button = CardbackButton(on_tap=self._open_deck)
+        line.add_widget(self._deck_button)
         left = BoxLayout(orientation="vertical", spacing=dp(2))
         self._hint = Label(text="", size=theme.FONT_MICRO, colour=theme.MUTED,
                            size_hint_y=None, height=dp(16))
@@ -1512,6 +1864,9 @@ class MatchScreen(Screen):
         self._flash_event = None
         self._play_index = 0
         self._used_sheet = None
+        self._timeline_sheet = None
+        self._deck_sheet = None
+        self._power_sheet = None
         self._confirm = None
         # The cards and the mana the screen showed last, so it can tell what
         # is new and give it a little motion.
@@ -1539,7 +1894,8 @@ class MatchScreen(Screen):
         self._release_prompt()
         self._busy = False
         for child in (self._sheet, self._result, self._prompt, self._used_sheet,
-                      self._journey_sheet, self._reward_sheet):
+                      self._journey_sheet, self._reward_sheet, self._timeline_sheet,
+                      self._deck_sheet, self._power_sheet):
             if child is not None and child.parent is self:
                 self.remove_widget(child)
         self._prompt.hide()
@@ -1549,6 +1905,7 @@ class MatchScreen(Screen):
         self._pool_seen = {}
         self._pending_reward = None
         self._paid = False
+        self._ai_start_hold = True
         self._feed.text = "Dealing the decks…"
         self._hand_box.clear_widgets()
         Clock.schedule_once(lambda *_: self._deal(), 0.05)
@@ -1576,10 +1933,27 @@ class MatchScreen(Screen):
         Called on the job thread. The feed is repainted on the UI thread, then
         this thread waits, so the player sees one play at a time.
         """
+        if self._ai_start_hold:
+            # The rival won the flip, so this is its opening turn and the hand
+            # was painted only after the whole deal job ended. Paint it now,
+            # then give it the quiet time the player asked for.
+            self._ai_start_hold = False
+            Clock.schedule_once(lambda *_: self._paint_board_early(), 0)
+            if self.pace_ai:
+                time.sleep(AI_FIRST_TURN_QUIET)
+            Clock.schedule_once(lambda *_: self._paint_rival_turn(), 0)
+            return
         Clock.schedule_once(lambda *_: self._paint_rival_turn(), 0)
         if not self.pace_ai:
             return
         time.sleep(AI_PLAY_PAUSE if kind in AI_PLAY_KINDS else AI_STEP_PAUSE)
+
+    def _paint_board_early(self) -> None:
+        """Put the dealt hand and the board on screen before the rival moves."""
+        if self.match is None or self._prompt.parent is self:
+            # A rule question owns the screen; it must not be painted over.
+            return
+        self.refresh()
 
     def _paint_rival_turn(self) -> None:
         """The rival is playing: show the newest rule lines and say so."""
@@ -1614,6 +1988,8 @@ class MatchScreen(Screen):
 
     def _job_done(self, result=None) -> None:
         self._busy = False
+        # Past the deal, the rival's turns answer the player and need no wait.
+        self._ai_start_hold = False
         self._hide_prompt()
         self.refresh()
         # A refused action says why, instead of leaving the board silent.
@@ -1790,7 +2166,9 @@ class MatchScreen(Screen):
         # A rule sheet is the player's to read: leave the board alone under it.
         if any(child is not None and child.parent is self
                for child in (self._sheet, self._prompt, self._result,
-                             self._used_sheet, self._journey_sheet)):
+                             self._used_sheet, self._journey_sheet,
+                             self._timeline_sheet, self._deck_sheet,
+                             self._power_sheet)):
             return
         mine = actor == "USER"
         art = _art_path(self._number_for(name))
@@ -1813,9 +2191,11 @@ class MatchScreen(Screen):
         if self._flash.parent is self:
             self.remove_widget(self._flash)
 
-    def _fill_feed(self) -> None:
-        self._watch_plays()
-        events = self.match.events[-70:] if self.match else []
+    def _feed_text(self, whole: bool = False) -> str:
+        """The rule lines, newest last. The full screen view shows them all."""
+        events = []
+        if self.match:
+            events = self.match.events if whole else self.match.events[-70:]
         gold, muted, blue = _hex(theme.GOLD_DIM), _hex(theme.MUTED), _hex(theme.BLUE)
         lines = []
         for event in events:
@@ -1828,9 +2208,16 @@ class MatchScreen(Screen):
             lines.append(
                 f"[color={muted}]{tag:>4}[/color]   {name}{_safe(event['message'])}"
             )
-        self._feed.text = "\n".join(lines) or "The feed is empty."
+        return "\n".join(lines) or "The feed is empty."
+
+    def _fill_feed(self) -> None:
+        self._watch_plays()
+        self._feed.text = self._feed_text()
         self._feed.text_size = (max(self._feed_scroll.width - dp(26), 1), None)
         Clock.schedule_once(self._scroll_feed, 0.02)
+        # The full screen view follows the feed while it is open.
+        if self._timeline_sheet is not None and self._timeline_sheet.parent is self:
+            self._timeline_sheet.show(self._feed_text(whole=True))
 
     def _sync_feed_width(self, *_):
         self._feed.text_size = (max(self._feed.width, 1), None)
@@ -1877,6 +2264,7 @@ class MatchScreen(Screen):
                                             height=header_h))
 
         self._hand_box.clear_widgets()
+        self._hand_title.text = f"IN YOUR HAND {len(hand)}"
         if field:
             header("ON YOUR FIELD")
             for card in field:
@@ -2020,6 +2408,45 @@ class MatchScreen(Screen):
         if sheet is not None and sheet.parent is self:
             self.remove_widget(sheet)
 
+    # ── the deck, and its power ────────────────────────────────────────────
+    def _open_deck(self, *_):
+        """Tap the cardback: what is left in the deck, and its power."""
+        if self.match is None:
+            return
+        me = self.match.state().get("me") or {}
+        power_id = str(me.get("power") or "")
+        power = next((row for row in data.deck_powers() if row["id"] == power_id), {})
+        if self._deck_sheet is None:
+            self._deck_sheet = DecklistSheet(on_close=self._close_deck,
+                                             on_power=self._show_deck_power)
+        self._deck_sheet.show(me.get("deck") or [], power)
+        self._deck_sheet.pos = self.pos
+        self._deck_sheet.size = self.size
+        if self._deck_sheet.parent is not self:
+            self.add_widget(self._deck_sheet)
+
+    def _close_deck(self) -> None:
+        """Close the decklist, and the power sheet opened from it."""
+        self._close_deck_power()
+        sheet = self._deck_sheet
+        if sheet is not None and sheet.parent is self:
+            self.remove_widget(sheet)
+
+    def _show_deck_power(self, power: dict) -> None:
+        """The deck's power, one colour-coded row per cost."""
+        if self._power_sheet is None:
+            self._power_sheet = DeckPowerSheet(on_close=self._close_deck_power)
+        self._power_sheet.show(power)
+        self._power_sheet.pos = self.pos
+        self._power_sheet.size = self.size
+        if self._power_sheet.parent is not self:
+            self.add_widget(self._power_sheet)
+
+    def _close_deck_power(self) -> None:
+        sheet = self._power_sheet
+        if sheet is not None and sheet.parent is self:
+            self.remove_widget(sheet)
+
     # ── the journey ────────────────────────────────────────────────────────
     def _paint_journey(self) -> None:
         """The chip says where the Journey stands: counting, live, or settled."""
@@ -2059,6 +2486,27 @@ class MatchScreen(Screen):
         if self._journey_sheet.parent is not self:
             self.add_widget(self._journey_sheet)
         return True
+
+    # ── the timeline, full screen ─────────────────────────────────────────
+    def _open_feed(self, chip, touch):
+        """Open the timeline over the whole screen, so the lines are easy to read."""
+        if not chip.collide_point(*touch.pos) or touch.button != "left":
+            return False
+        if self.match is None:
+            return True
+        if self._timeline_sheet is None:
+            self._timeline_sheet = FeedSheet(on_close=self._close_feed)
+        self._timeline_sheet.pos = self.pos
+        self._timeline_sheet.size = self.size
+        self._timeline_sheet.show(self._feed_text(whole=True))
+        if self._timeline_sheet.parent is not self:
+            self.add_widget(self._timeline_sheet)
+        return True
+
+    def _close_feed(self) -> None:
+        sheet = self._timeline_sheet
+        if sheet is not None and sheet.parent is self:
+            self.remove_widget(sheet)
 
     def _close_journey(self) -> None:
         sheet = self._journey_sheet
@@ -2108,13 +2556,26 @@ class MatchScreen(Screen):
         if self._sheet.parent is self:
             self.remove_widget(self._sheet)
 
+    def _sound(self, name: str) -> None:
+        """One short effect for a board action. Sound never breaks the board."""
+        try:
+            from app import audio
+
+            audio.audio.play(name)
+        except Exception:
+            pass
+
     def _use_card(self, card: dict) -> None:
         if self._busy or self.match is None:
             return
         self._close_sheet()
         if card.get("activatable") and not card.get("playable"):
+            self._sound("charm")
             self._run(lambda: self.match.activate(card["id"]))
         else:
+            kind = str(card.get("type") or "")
+            self._sound({"HEROINE": "heroine", "CHARM": "charm",
+                         "EVENT": "event"}.get(kind, "card"))
             self._run(lambda: self.match.play(card["id"]))
 
     def _use_power(self, chip, touch):
@@ -2125,12 +2586,14 @@ class MatchScreen(Screen):
             return True
         if not self.match.actions().get("can_power"):
             return True
+        self._sound("mana")
         self._run(self.match.use_power)
         return True
 
     def _end(self) -> None:
         if self._busy or self.match is None:
             return
+        self._sound("phase")
         self._run(self.match.end_phase)
 
     def _show_result(self) -> None:

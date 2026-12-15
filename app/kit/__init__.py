@@ -288,7 +288,21 @@ class Tappable(ButtonBehavior, Panel):
 
     def on_release(self):
         self.rest_look()
+        self._tap_sound()
         self.tap_action()
+
+    def _tap_sound(self) -> None:
+        """One short effect for every tap, so no press is silent.
+
+        Sound never breaks a screen: a phone with no audio provider just stays
+        quiet.
+        """
+        try:
+            from app import audio
+
+            audio.audio.play("tap")
+        except Exception:
+            pass
 
     def on_touch_down(self, touch):
         handled = super().on_touch_down(touch)
@@ -322,7 +336,12 @@ class Tappable(ButtonBehavior, Panel):
         return super().on_touch_up(touch)
 
     def _scroll_by(self, touch) -> None:
-        """Move the nearest ScrollView by the finger's own step."""
+        """Move the nearest ScrollView by the finger's own step.
+
+        A side strip of card faces scrolls sideways and a list scrolls up, so
+        the axis comes from the ScrollView: the strip under the faces was the
+        one place a drag on a face moved nothing.
+        """
         parent = self.parent
         while parent is not None and not isinstance(parent, ScrollView):
             parent = parent.parent
@@ -331,13 +350,21 @@ class Tappable(ButtonBehavior, Panel):
         viewport = getattr(parent, "_viewport", None)
         if viewport is None:
             return
-        span = viewport.height - parent.height
-        if span <= 1:
-            return
-        # scroll_y 1 shows the top of the list, so a finger that moves up (a
-        # positive step) has to read lower. Adding the step ran the list the
-        # wrong way.
-        parent.scroll_y = max(0.0, min(1.0, parent.scroll_y - touch.dy / span))
+        side = bool(parent.do_scroll_x)
+        up = bool(parent.do_scroll_y)
+        if up:
+            span = viewport.height - parent.height
+            if span > 1:
+                # scroll_y 1 shows the top of the list, so a finger that moves
+                # up (a positive step) has to read lower. Adding the step ran
+                # the list the wrong way.
+                parent.scroll_y = max(0.0, min(1.0, parent.scroll_y - touch.dy / span))
+        if side:
+            span = viewport.width - parent.width
+            if span > 1:
+                # scroll_x 0 shows the left end, so a finger that moves left
+                # (a negative step) has to read further right.
+                parent.scroll_x = max(0.0, min(1.0, parent.scroll_x - touch.dx / span))
 
 
 class ListRow(Tappable):
@@ -490,6 +517,13 @@ class PrimaryButton(Tappable):
         # The plate keeps only 40% of its colour, so the light label always reads.
         self.add_widget(Label(text=text, size=theme.FONT_BODY, colour=theme.TEXT,
                               halign="center"))
+
+    def set_text(self, text: str) -> None:
+        """Change the label without rebuilding the button."""
+        for child in self.children:
+            if isinstance(child, Label):
+                child.text = str(text)
+                return
 
     def set_accent(self, accent: bool) -> None:
         """Turn the main action look on or off without rebuilding the button."""

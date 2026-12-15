@@ -187,6 +187,52 @@ tap on a row opens the full card (`facade._cards_in` now carries `text` and
   (`2 W 1 B`) are gone; a card with no cost says `no cost`. A girl cost does not
   show here: `data.cards()` carries only mana. Shot check: a filter list of
   Heroine, Item, Event and Charm rows, each with its pips.
+- **Phase 9p (a drag on a card face, and the rival's opening turn)**: two
+  fixes from the phone. A drag that started on a `CardFace` scrolled nothing:
+  the face keeps the touch (a `Tappable` drops the press only after dp(10) of
+  movement), and `kit.Tappable._scroll_by` moved only `scroll_y`, so the side
+  strip never moved. `_scroll_by` now reads the axes off the `ScrollView`
+  (`do_scroll_x`, `do_scroll_y`) and moves `scroll_x` as well; a tap still
+  opens the card. Check: a strip of eight faces, `scroll_x` 0.000 to 0.076 on
+  a left drag and back to 0.038 on a right drag, tap opened the card.
+  A new match now gives the board 5 s before the rival's opening turn
+  (`AI_FIRST_TURN_QUIET`): the hand used to be painted only after the whole
+  deal job had ended, so the coin flip handed the rival a turn over an empty
+  hand. `_ai_pace` sees the deal's `_ai_start_hold`, paints the board first
+  (`_paint_board_early`, which skips a screen a rule question owns), then
+  waits; `_job_done` clears the flag, so a rival that answers the player
+  waits the usual pause. Check: opening step held 5.0 s, next step 1.5 s,
+  paint order board then rival.
+- **Phase 9q (hand count, full screen timeline, pending chip)**: three polish
+  items. The hand header now says `IN YOUR HAND 7`, painted with the hand
+  (`_hand_title`). The timeline header carries an `EXPAND` chip: it opens
+  `FeedSheet`, which covers the screen with every rule line and a `CLOSE`
+  chip, and it follows the feed while it is open. The chip on a folded rule
+  question says `PENDING DECISION`, not `SHOW RULES`: it names the state of
+  the match. Shot checks: hand `IN YOUR HAND 7`, `EXPAND` in the timeline
+  header, `FeedSheet` with 44 lines from the top to the bottom, and the folded
+  question chip on the top right.
+- **Phase 9r (decklist, deck power, quests, sound)**: four items. The foot of
+  the board carries a small cardback plate (`CardbackButton`) to the left of
+  END PHASE; a tap opens `DecklistSheet`, which lists what is left in the deck
+  grouped by name with the count, never the order, read from the new
+  `me.deck` rows in `facade._player_view`. Its `DECK POWER` button opens
+  `DeckPowerSheet`: one colour-coded row per cost colour of the deck's power,
+  then the rule text. Quests looked unwired because every save died inside the
+  APK: `game_assets` writes `PlayerProgress.xml`, `collection.xml`,
+  `player_decks.xml` and `settings.ini` next to the engine folder, which is
+  read-only on a phone, so the play resolved but the quest counter never
+  landed. `storage.install_writable_paths()` copies those four files into
+  `ANDROID_PRIVATE` once and points the rules' readers and writers at them;
+  `data._engine()` installs it on every engine load. Sound: `app/audio.py`
+  plays a music loop and eleven effects from the new `assets/audio` folder,
+  started in `main.py` at the saved volume; every kit `Tappable` plays the tap
+  effect, and the match plays a sound for a play, an activation, a power and
+  END PHASE. The settings screen now changes the live volume and the SFX
+  switch. Checks: simulated phone (`ANDROID_PRIVATE` set) moved
+  `play_cards`/`play_items`/`search_effects`/`gain_mana_capacity` and wrote all
+  four files into the private folder; deck and power sheets shot with `_shot_deck`
+  and `_shot_power`; music and an effect both reached state `play`.
 - **Phase 8c (face first, tinted rows)**: the card sheet now gives the face four
   fifths of the screen and keeps a thin strip under it for the name, the cost,
   the text and the action. Cards rows are tinted by mana colour, like the card
@@ -221,6 +267,10 @@ tap on a row opens the full card (`facade._cards_in` now carries `text` and
   it, and its width pushed the row's other children off to the left. Give every
   such child a size and a height.
 - A Label draws nothing without `text_size`; the kit sets it in `on_size`.
+  A kit `Label` also resets `text_size` whenever its size changes, so a label
+  cannot be given a taller `text_size` to hold its lines at the top. In a
+  vertical `BoxLayout` the first child added sits at the top, so a spacer
+  `Widget` added after the text takes the spare room under it.
 - A child added to a `Screen` is stretched to fill it, because `Screen` lays out
   like a `RelativeLayout` and applies `size_hint`. An overlay that sets its own
   `pos` and `size` needs `size_hint=(None, None)`, or the size it sets is lost on
@@ -261,6 +311,14 @@ tap on a row opens the full card (`facade._cards_in` now carries `text` and
 - `ScrollView.scroll_y` is 1 at the top of the content, so a finger that moves
   up must lower it. A hand-written drag that adds `touch.dy` scrolls the list
   backwards.
+- A phone cannot write the engine folder: it lives inside the APK. In packaged
+  mode python-for-android does not set `sys.frozen`, so `game_assets` takes its
+  dev path and every save raised `OSError` inside a Kivy clock callback, which
+  swallowed it. The play looked fine and no quest ever counted.
+  `storage.install_writable_paths()` is the fix; check that it ran (it prints
+  one line) before blaming the quest hooks.
+- Sound files need `wav,mp3` in `source.include_exts`, or buildozer leaves them
+  out of the APK and every load returns None.
 - A debug APK is signed with a debug keystore: Gradle 8 reads
   `$XDG_CONFIG_HOME/.android/debug.keystore` (`~/.config/.android/`), while older
   tools read `~/.android/debug.keystore`. The GitHub runner starts empty, so
@@ -273,7 +331,9 @@ tap on a row opens the full card (`facade._cards_in` now carries `text` and
 
 ## Next
 
-1. Build the APK on GitHub Actions, then test on a 2020 phone.
+1. Build the APK on GitHub Actions (0.1.10), then test on a 2020 phone: the
+   cardback and deck power sheets, quest counters that move after a match,
+   music and effects.
 2. The 8-slot Court Cup with real AI-vs-AI sims, once the two-seat AI driver
    exists. The player waits for it; no thread is needed.
 3. A confirm step for large purchases; today the store arms a row instead.

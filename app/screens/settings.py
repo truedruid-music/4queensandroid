@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from kivy.metrics import dp
 
-from app import storage, theme
+from app import audio, storage, theme
 from app.kit import Label, ListRow, MeterBar, Panel
 from app.screens.base import BaseScreen
 
@@ -54,9 +54,12 @@ class SettingsScreen(BaseScreen):
         percent = (self._percent() + 25) % 125
         self._values["volume"] = f"{percent / 100:.2f}"
         storage.write_settings(self._values)
+        # The change is heard at once: the loop rises or falls with the tap.
+        audio.audio.configure(self._values)
         self._refresh()
 
     def _toggle_sound(self) -> None:
         self._values["sfx"] = "off" if self._values["sfx"] == "on" else "on"
         storage.write_settings(self._values)
+        audio.audio.configure(self._values)
         self._refresh()

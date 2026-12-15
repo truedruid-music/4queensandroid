@@ -595,6 +595,8 @@ def _player_view(player) -> dict[str, Any]:
         "hand": hand,
         "field": field,
         "used": _cards_in(deck, "USED"),
+        # What is still in the deck, never in order: the decklist sheet reads it.
+        "deck": _cards_in(deck, "DECK"),
         "hand_count": len(hand),
         "field_count": len(field),
         "deck_count": len(getattr(deck, "cards", []) or []),

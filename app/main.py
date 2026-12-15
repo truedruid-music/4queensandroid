@@ -35,7 +35,7 @@ from kivy.clock import Clock  # noqa: E402
 from kivy.core.window import Window  # noqa: E402
 from kivy.uix.screenmanager import NoTransition, ScreenManager  # noqa: E402
 
-from app import data, fonts, storage, theme  # noqa: E402
+from app import audio, data, fonts, storage, theme  # noqa: E402
 from app.match import MatchScreen  # noqa: E402
 from app.screens import (  # noqa: E402
     CardsScreen, CupScreen, DeckBuilderScreen, DecksScreen, HeroinesScreen, HomeScreen,
@@ -55,6 +55,12 @@ class QueensApp(App):
         fonts.register()
         Clock.schedule_once(lambda *_: self._resize(), 0.2)
         storage.ensure_profile()
+        # Music under everything, at the saved volume.
+        try:
+            audio.audio.configure(storage.read_settings())
+            audio.audio.start_music()
+        except Exception as exc:
+            print(f"[app] no audio: {exc}")
 
         self.manager = ScreenManager(transition=NoTransition())
         for name, factory in (
