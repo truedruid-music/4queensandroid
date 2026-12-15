@@ -661,6 +661,9 @@ class CardSheet(Widget):
         number = card.get("number") or 0
         if number:
             bits.append(f"Card {number}")
+        note = str(card.get("note") or "").strip()
+        if note:
+            bits.append(note)
         self._cost.text = ("  ·  ".join(bits) if bits else "No cost")
         text = card.get("text") or "No text on this card."
         self._text.halign = "left"

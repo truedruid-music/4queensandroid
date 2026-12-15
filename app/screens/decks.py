@@ -42,11 +42,17 @@ class DecksScreen(BaseScreen):
         # 188 = the line plus two buttons plus spacing and padding; a shorter
         # panel lets its children spill over the deck row above it.
         footer = Panel(size_hint_y=None, height=dp(188))
-        footer.add_widget(Label(text="Tap a deck to see its cards, edit it, or play it.",
+        footer.add_widget(Label(text="SP uses owned cards. MP uses every card.",
                                 size=theme.FONT_SMALL, colour=theme.MUTED,
                                 size_hint_y=None, height=dp(20)))
-        footer.add_widget(PrimaryButton(text="NEW DECK",
-                                        on_tap=lambda _button: self.nav("deckbuilder")))
+        new_row = BoxLayout(size_hint_y=None, height=dp(56), spacing=dp(8))
+        new_row.add_widget(PrimaryButton(
+            text="NEW SP DECK",
+            on_tap=lambda _button: self.nav("deckbuilder", mode="sp")))
+        new_row.add_widget(PrimaryButton(
+            text="NEW MP DECK", accent=False,
+            on_tap=lambda _button: self.nav("deckbuilder", mode="mp")))
+        footer.add_widget(new_row)
         footer.add_widget(PrimaryButton(text="PLAY A MATCH", accent=False,
                                         on_tap=lambda _button: self.nav("play")))
         self.body.add_widget(footer)
@@ -55,8 +61,7 @@ class DecksScreen(BaseScreen):
         chips = [f"{deck['cards']} cards"]
         if deck["readonly"]:
             chips.append("Built-in")
-        if deck["multiplayer"]:
-            chips.append("Multiplayer")
+        chips.append("MP" if deck["multiplayer"] else "SP")
         power = str(deck.get("power") or "").replace("_", " ").title()
         return ListRow(
             title=deck["name"],

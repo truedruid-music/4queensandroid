@@ -22,6 +22,7 @@ class PlayScreen(BaseScreen):
         self._deck: dict | None = None
         self._opponent: dict | None = None
         self._step = "deck"
+        self._notice = ""
         self._rows: list[tuple[ListRow, dict]] = []
 
         # 112 = summary line, the button row and the panel padding.
@@ -48,11 +49,13 @@ class PlayScreen(BaseScreen):
     def _show(self, step: str) -> None:
         """Fill the body for one step and point the footer at the next one."""
         self._step = step
+        if step != "deck":
+            self._notice = ""
         self.body.clear_widgets()
         self._rows = []
 
         if step == "deck":
-            decks = data.decks()
+            decks = data.decks(mode="sp")
             self.section(f"STEP 1 OF 2  ·  YOUR DECK  ·  {len(decks)} SAVED")
             if not decks:
                 self.body.add_widget(self._empty("No decks found."))
@@ -145,6 +148,16 @@ class PlayScreen(BaseScreen):
     # ── picks ──────────────────────────────────────────────────────────────
     def prepare(self, deck: dict | None = None) -> None:
         """Open Play with a deck already chosen (the Decks screen does this)."""
+        if deck and deck.get("multiplayer"):
+            # SP Play only uses SP decks. MP decks belong to Local Skirmish
+            # and Online matches, which are not on this screen.
+            self._deck = None
+            self._opponent = None
+            self._notice = ("MP decks are for Local Skirmish and Online "
+                            "matches. Pick an SP deck here.")
+            self._show("deck")
+            return
+        self._notice = ""
         if deck:
             self._deck = deck
             self._opponent = None
@@ -155,6 +168,7 @@ class PlayScreen(BaseScreen):
     def _pick_deck(self, deck: dict) -> None:
         if not self._same_deck(deck):
             self._opponent = None  # a new deck starts the rival pick fresh
+        self._notice = ""
         self._deck = deck
         for row, other in self._rows:
             row.set_selected(self._same_deck(other))
@@ -178,6 +192,8 @@ class PlayScreen(BaseScreen):
         else:
             self._summary.text = f"{deck}  vs  {rival}"
             self._button.children[0].text = "START MATCH"
+        if self._notice:
+            self._summary.text = self._notice
         self._change.opacity = 0 if self._step == "deck" else 1
         self._change.disabled = self._step == "deck"
 
