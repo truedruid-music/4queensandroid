@@ -29,7 +29,7 @@ class SettingsScreen(BaseScreen):
         self.section("ABOUT")
         about = Panel(size_hint_y=None, height=dp(96))
         about.add_widget(Label(text="4Queens for Android", size=theme.FONT_BODY))
-        about.add_widget(Label(text="Everything unlocked. No keys.",
+        about.add_widget(Label(text="No keys. Zones open as you win.",
                                size=theme.FONT_SMALL, colour=theme.MUTED))
         about.add_widget(Label(text="Free build \u00b7 version 0.1",
                                size=theme.FONT_MICRO, colour=theme.DIM))

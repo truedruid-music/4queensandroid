@@ -257,6 +257,13 @@ class Match:
         opponent_field = [_card_row(card) for card in _zone(ctx, ctx.opposing_player, "FIELD")]
         can_end = (not self.finished and my_turn
                    and phase in ("MAIN_ONE", "MAIN_TWO", "COUNTER_OP"))
+        can_power, power_reason = False, ""
+        if not self.finished and getattr(me, "deck_power", None):
+            try:
+                can_power, power_reason = ctx.deck_power_status(me)
+            except Exception as exc:
+                print(f"[facade] deck power status failed: {exc}")
+                can_power, power_reason = False, ""
         return {
             "phase": phase,
             "turn": getattr(ctx, "CurrentTurn", 0),
@@ -265,7 +272,8 @@ class Match:
             "field": field,
             "opponent_field": opponent_field,
             "can_end": can_end,
-            "can_power": bool(not self.finished and my_turn and getattr(me, "deck_power", None)),
+            "can_power": bool(can_power),
+            "power_reason": str(power_reason or ""),
             "finished": self.finished,
             "winner": self.winner,
         }

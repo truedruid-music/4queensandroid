@@ -39,6 +39,10 @@ Things to know:
   it at 721 x 1603 px on this 1.75 density desktop. The screenshot is that size.
 - `Window.screenshot()` crops to the physical size and misses the DPI scale.
   The shot mode exports the screen widget instead.
+- The Android loading screen is the presplash (`assets/presplash.jpg`, the
+  Classical Sages logo on `#12100f`), and the launcher icon is
+  `assets/icon.png` (the 4Q mark at 512 x 512). `tools/build_assets.py` builds
+  both; `buildozer.spec` points at them.
 - A deck must be dealt before the match screen has anything to show. `Play` does
   this; the shot mode does it too.
 
@@ -147,13 +151,20 @@ The phase 4 check plays a whole match through the same calls the buttons make:
 
 ## What a player can do today
 
-Home shows real numbers. Play picks a deck and a rival. Start deals a match.
+Home shows real numbers. Play picks a deck and a rival. Rivals are grouped into
+7 zones in order; only the first zone is open at the start. Beat all 6 rivals in
+a zone to open the next. A locked zone shows which zone must be cleared first.
 The board shows the opponent, a live rule feed, your field and hand. Tap a card
 to pull it up, then Play it (or Activate a charm). When the rules ask something
 (a colour, some cards, an order), a sheet stops the game until you answer.
 End Phase advances and lets
-the AI reply. A result sheet offers Rematch or Home. When either seat completes
-the shared Journey, gold sparks burst around the JOURNEY chip in the top bar.
+the AI reply. A result sheet offers Rematch or Home. The power chip uses your
+deck power when its cost is paid and shows the reason when not; the deck sheet
+lists your deck and has the power's cost, text and an ACTIVATE button. When
+either seat completes the shared Journey, gold sparks burst around the JOURNEY
+chip in the top bar. Turn changes are announced in the Timeline Box only in
+large bold serif type: gold `YOUR TURN`, blue `RIVAL'S TURN`, and red
+`COUNTER OP`.
 
 Rules that ask a question (pick a mana colour, pick two cards, pick from a card
 list) show a sheet, and the game waits for the tap.

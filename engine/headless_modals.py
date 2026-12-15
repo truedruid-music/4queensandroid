@@ -196,6 +196,34 @@ class HeadlessModals:
             picked = cards
         self._call(callback, picked)
 
+    def pick_mana_allocation_modal(self, needed=0, available=None, callback=None,
+                                   dismissal_callback=None, **kwargs):
+        """Split an "any mana" cost. The phone has no split sheet yet, so take
+        the largest colours first, the same split the AI and sims use."""
+        need = max(0, int(needed or 0))
+        caps = {}
+        for color, amount in (available or {}).items():
+            try:
+                amount = int(amount or 0)
+            except (TypeError, ValueError):
+                amount = 0
+            if amount > 0:
+                caps[str(color)] = amount
+        allocation = {}
+        left = need
+        for color, cap in sorted(caps.items(), key=lambda pair: (-pair[1], pair[0])):
+            if left <= 0:
+                break
+            take = min(cap, left)
+            allocation[color] = take
+            left -= take
+        if left > 0:
+            self._note("mana_allocation", f"cannot pay {need} of any Mana")
+            self._call(dismissal_callback)
+            return
+        self._note("mana_allocation", allocation)
+        self._call(callback, allocation)
+
     def show_order_cards_modal(self, card_list=None, callback=None, **kwargs):
         cards = list(card_list or [])
         if self.answer_hook is not None and cards:

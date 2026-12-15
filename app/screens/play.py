@@ -71,27 +71,64 @@ class PlayScreen(BaseScreen):
                 self._rows.append((row, deck))
                 self.body.add_widget(row)
         else:
-            rivals = data.opponents()
-            self.section(f"STEP 2 OF 2  ·  YOUR RIVAL  ·  {len(rivals)} TO BEAT")
-            if not rivals:
+            zones = data.zones()
+            self.section(f"STEP 2 OF 2  ·  YOUR RIVAL  ·  {len(zones)} ZONES")
+            if not zones:
                 self.body.add_widget(self._empty("No rivals found."))
-            if self._opponent is None and rivals:
-                self._opponent = rivals[0]
-            for opponent in rivals:
-                chips = [opponent["difficulty"]] if opponent["difficulty"] else []
-                if opponent["defeated"]:
-                    chips.append("Beaten")
-                row = ListRow(
-                    title=opponent["name"],
-                    subtitle=f"Deck {opponent['deck']}" if opponent.get("deck") else "Rival",
-                    chips=chips,
-                    on_tap=lambda _row, opponent=opponent: self._pick_opponent(opponent),
-                )
-                row.set_selected(self._same_opponent(opponent))
-                self._rows.append((row, opponent))
-                self.body.add_widget(row)
+            unlocked: list[dict] = []
+            for zone in zones:
+                if zone["unlocked"]:
+                    status = ("COMPLETE" if zone["complete"]
+                              else f"{zone['defeated']}/{zone['total']} BEATEN")
+                else:
+                    status = "LOCKED"
+                name = str(zone["name"]).upper()
+                if name.startswith("THE "):
+                    name = name[4:]
+                self.section(f"ZONE {zone['order']} OF {len(zones)}  ·  {name}  ·  {status}")
+                if not zone["unlocked"]:
+                    self.body.add_widget(self._locked(zone))
+                    continue
+                for opponent in zone["enemies"]:
+                    unlocked.append(opponent)
+                    chips = [opponent["difficulty"]] if opponent["difficulty"] else []
+                    if opponent.get("boss"):
+                        chips.append("Boss")
+                    if opponent["defeated"]:
+                        chips.append("Beaten")
+                    row = ListRow(
+                        title=opponent["name"],
+                        subtitle=f"Deck {opponent['deck']}" if opponent.get("deck") else "Rival",
+                        chips=chips,
+                        on_tap=lambda _row, opponent=opponent: self._pick_opponent(opponent),
+                    )
+                    self._rows.append((row, opponent))
+                    self.body.add_widget(row)
+
+            # Keep a still-open pick; otherwise take the first open rival.
+            current = None
+            if self._opponent is not None:
+                wanted = str(self._opponent.get("id", ""))
+                current = next((o for o in unlocked if str(o["id"]) == wanted), None)
+            self._opponent = current or (unlocked[0] if unlocked else None)
+            for row, other in self._rows:
+                row.set_selected(self._same_opponent(other))
 
         self._refresh()
+
+    def on_enter(self, *args) -> None:
+        # A win can open the next zone, so rebuild the rival list on entry.
+        super().on_enter(*args)
+        self._show(self._step)
+
+    def _locked(self, zone: dict) -> Panel:
+        panel = Panel(size_hint_y=None, height=dp(48))
+        requires = zone.get("requires") or "the previous zone"
+        panel.add_widget(Label(
+            text=f"Locked. Beat every rival in {requires} to open this zone.",
+            size=theme.FONT_SMALL, colour=theme.MUTED, wrap=True, shorten=True,
+        ))
+        return panel
 
     def _empty(self, text: str) -> Panel:
         panel = Panel(size_hint_y=None, height=dp(56))
@@ -123,6 +160,9 @@ class PlayScreen(BaseScreen):
         self._refresh()
 
     def _pick_opponent(self, opponent: dict) -> None:
+        if not opponent.get("unlocked", True):
+            self._summary.text = "Beat every rival in the zone before this one."
+            return
         self._opponent = opponent
         for row, other in self._rows:
             row.set_selected(self._same_opponent(other))
@@ -155,6 +195,10 @@ class PlayScreen(BaseScreen):
     def _both_picked(self) -> bool:
         if not self._opponent:
             self._summary.text = "Pick a rival first."
+            return False
+        if not self._opponent.get("unlocked", True):
+            self._summary.text = "Pick an unlocked rival first."
+            self._show("opponent")
             return False
         if not self._deck:
             self._summary.text = "Pick a deck first."

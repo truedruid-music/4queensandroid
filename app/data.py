@@ -635,30 +635,93 @@ def collection() -> dict:
     return {"owned": owned_kinds, "copies": copies, "total": total}
 
 
-def opponents() -> list[dict]:
-    """AI opponents, with the ones already beaten marked."""
+def _opponent_data() -> tuple[list[dict], list[dict]]:
+    """All rivals and the zone list. Zones follow the rules' region order.
+
+    A zone opens when every rival in the zone before it has been beaten once.
+    """
     card_economy, game_assets, _loader = _engine()
     try:
         import json
 
         progress = card_economy.load_player_progress()
-        defeated = set(progress.get("defeated_opponents", {}) or {})
-        roster = json.loads(game_assets.ai_opponents_bytes()).get("opponents", [])
+        defeated = progress.get("defeated_opponents", {}) or {}
+        roster = json.loads(game_assets.ai_opponents_bytes()).get("opponents", []) or []
+        order = list(getattr(card_economy, "REGION_ORDER", []) or [])
+        names = dict(getattr(card_economy, "REGION_DISPLAY_NAMES", {}) or {})
     except Exception as exc:
         print(f"[data] opponent load failed: {exc}")
-        return []
+        return [], []
+
+    if not order:
+        for opponent in roster:
+            region = str(opponent.get("region") or "whisperwood")
+            if region not in order:
+                order.append(region)
+
+    zone_unlocked: dict[str, bool] = {}
+    for index, region in enumerate(order):
+        try:
+            zone_unlocked[region] = bool(card_economy.is_region_unlocked(region))
+        except Exception:
+            zone_unlocked[region] = index == 0
 
     rows = []
-    for opponent in roster or []:
+    for opponent in roster:
         oid = opponent.get("id")
+        region = str(opponent.get("region") or (order[0] if order else "whisperwood"))
+        if region not in zone_unlocked:
+            zone_unlocked[region] = False
+            order.append(region)
         rows.append({
             "id": str(oid),
             "name": opponent.get("name", "Opponent"),
             "difficulty": opponent.get("difficulty", ""),
             "deck": str(opponent.get("deck_id", "")),
-            "defeated": str(oid) in {str(d) for d in defeated},
+            "description": opponent.get("description", ""),
+            "region": region,
+            "zone": names.get(region, region.replace("_", " ").title()),
+            "unlocked": bool(zone_unlocked.get(region, False)),
+            "boss": bool(opponent.get("is_boss")),
+            "boss_power": opponent.get("boss_power", ""),
+            "defeated": _int(defeated.get(str(oid), 0)) > 0,
         })
+
+    zones = []
+    for position, region in enumerate(order):
+        enemies = [row for row in rows if row["region"] == region]
+        if not enemies:
+            continue
+        defeated_count = sum(1 for row in enemies if row["defeated"])
+        previous = ""
+        for earlier in reversed(order[:position]):
+            if any(row["region"] == earlier for row in rows):
+                previous = names.get(earlier, earlier.replace("_", " ").title())
+                break
+        zones.append({
+            "id": region,
+            "order": len(zones) + 1,
+            "name": names.get(region, region.replace("_", " ").title()),
+            "unlocked": bool(zone_unlocked.get(region, False)),
+            "complete": defeated_count >= len(enemies),
+            "defeated": defeated_count,
+            "total": len(enemies),
+            "requires": previous,
+            "enemies": enemies,
+        })
+    return rows, zones
+
+
+def opponents() -> list[dict]:
+    """AI opponents, with zone and beaten state marked."""
+    rows, _zones = _opponent_data()
     return rows
+
+
+def zones() -> list[dict]:
+    """Single-player zones in unlock order, each with its rivals."""
+    _rows, zones = _opponent_data()
+    return zones
 
 
 def overview() -> dict:

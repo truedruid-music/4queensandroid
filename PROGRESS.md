@@ -273,6 +273,72 @@ tap on a row opens the full card (`facade._cards_in` now carries `text` and
   1536), no burst before completion, and one 46-spark burst each for a USER
   win, a second USER win after a re-arm, and an OP win in the same match; each
   cleaned up.
+- **Phase 9z (single-player zones)**: Play step 2 now groups the 42 rivals into
+  the rules' 7 regions in `REGION_ORDER` (the same order the desktop Thonny
+  single-player map uses), instead of one flat list. `app.data.zones()` reads
+  `REGION_ORDER`, `REGION_DISPLAY_NAMES`, `is_region_unlocked` and
+  `defeated_opponents` from the engine and returns each zone with its progress
+  and rivals. Only open zones show rival rows, with `easy`/`intermediate`/`hard`,
+  `Boss` and `Beaten` chips; locked zones show a line naming the zone that must
+  be cleared first. A win already records the rival through
+  `data.match_reward` -> `mark_opponent_defeated`, so beating all 6 rivals in a
+  zone opens the next on the next Play entry; `PlayScreen.on_enter` rebuilds the
+  list, and a locked rival is refused by `_pick_opponent` and `_both_picked`.
+  Probe: 7 zones x 6 rivals, only zone 1 open at first, zone 2 stayed locked
+  after 5 wins and opened after the 6th, zone 3 stayed locked, locked pick and
+  START MATCH were refused, and after returning Play showed 12 rows (zones 1
+  and 2); viewed both screenshots (locked and newly unlocked). Home and
+  Settings no longer say "everything unlocked".
+- **Phase 9y (full match flow check, branding, turn announcements)**: a probe
+  played a real match to a real loss (turn 17, 278 events), left with HOME,
+  started another, checked STAY kept the live match and LEAVE MATCH went home,
+  started a third and played a card (Verdant Fetish), then forced a USER win
+  to check the win result sheet (`+200 gold`) and HOME. No exceptions.
+  `tools/build_assets.py` now builds the Android branding: `assets/presplash.jpg`
+  is the Classical Sages logo centred on `#12100f` (720 x 1080), and
+  `assets/icon.png` is the 4Q mark upscaled to 512 x 512. `buildozer.spec`
+  points `presplash.filename` and `icon.filename` at them. Turn changes are
+  announced in the Timeline Box only, like card plays: `_feed_holder` wraps the
+  feed in a `FloatLayout` with an opaque `Panel` + large bold serif `Label`
+  overlay (`TURN_BANNER_FONT = 34`, gold `YOUR TURN`, blue `RIVAL'S TURN`, red
+  `COUNTER OP`), shown for 1.5 s then faded. The trigger tracks
+  `(turn, active_seat)` and the `COUNTER_OP` phase so repaints do not re-announce;
+  `prepare` resets it. Probe: all three banners appeared inside the Timeline
+  Box, hid after their time, and a live end-of-turn showed YOUR TURN, RIVAL'S
+  TURN, YOUR TURN in order; a viewed screenshot showed the gold banner in the
+  Timeline Box.
+- **Phase 9x (deck power, the hand after a cleanup discard, a safe REMATCH)**:
+  three phone findings. The Deck Power did nothing from the power chip or the deck
+  sheet. Three reasons: `HeadlessModals` had no `pick_mana_allocation_modal`,
+  so the catch-all `__getattr__` swallowed an "any Mana" cost (Scrounger,
+  Builder, Scrapper and the like) and never called its callback; the power
+  chip silently ignored a tap when the power was not ready; and the deck
+  sheet's `DECK POWER` page only showed the cost and text, with no way to use
+  it. Now `headless_modals.pick_mana_allocation_modal` takes the largest
+  colours first (the AI split) and calls the callback; `facade.actions()`
+  asks `game_context.deck_power_status` for `can_power` and returns
+  `power_reason` (e.g. "Needs 4 Blue Mana."); the chip shows that reason in
+  the hint when it cannot fire and uses the power when it can; `DeckPowerSheet`
+  has a status line and an `ACTIVATE` button (dimmed with the reason when not
+  ready) that closes the deck sheets and runs `use_power`. `_paint_rival_turn`
+  now calls `refresh()` on the UI thread while the job thread sleeps, so the
+  hand drops the cards thrown away by the cleanup discard during the rival's
+  turn instead of showing them until the turn ends. Checks: facade probe on
+  decks 200, 203 and 119 (Scrounger's any-Mana split now spends the mana and
+  sets `deck_power_used_this_round`), UI probe (chip refusal hint, chip power
+  use, deck sheet `ACTIVATE`, and hand rows at 7 while the rival's turn is
+  still running), `tests/phase4_interactive.py` OK, and a viewed shot of the
+  power sheet with Cleaner's cost and the `ACTIVATE` button. Two more phone
+  findings in the same pass. REMATCH got stuck at "Dealing the decks…" when it
+  was tapped while the previous match's job thread was still finishing (the
+  result sheet appears during the rival's paced turn): the old `_job_done`
+  called `_hide_prompt()` and removed the new deal's mulligan sheet, so the
+  new worker waited forever for an answer. Every match now owns a `_job_id`:
+  `prepare` steps it, and `_deal`, `_run`, `_job_done`, `_ai_pace`, the board
+  paints, `_ask` and its prompt/reward callbacks ignore a stale number;
+  `prepare` also answers any left-over Journey prize so that worker exits.
+  The probe that tapped REMATCH during a 2 s old job showed the new prompt
+  survived the old job and the new match reached turn 2.
 - **Phase 9v (card-by-card pack reveal, S/S+ sparks)**: opening a pack now reveals
   the seven cards one at a time: `PACK OPENING · CARD 1 OF 7`, the card face
   (fades in, tap to read it in `CardSheet`), its name, type, rarity and
@@ -418,9 +484,11 @@ tap on a row opens the full card (`facade._cards_in` now carries `text` and
 
 ## Next
 
-1. Build the APK on GitHub Actions (0.1.11), then test on a 2020 phone: a
+1. Build the APK on GitHub Actions (0.1.12), then test on a 2020 phone: the
+   loading screen logo and launcher icon, the Timeline Box turn banners, a
    question that comes up square, the numbered order row, the cardback plate
-   and the deck power sheet, quest counters after a match, music and effects.
+   and the deck power sheet, the power chip, the hand after a discard, quest
+   counters after a match, music and effects.
 2. The 8-slot Court Cup with real AI-vs-AI sims, once the two-seat AI driver
    exists. The player waits for it; no thread is needed.
 3. A confirm step for large purchases; today the store arms a row instead.

@@ -15,7 +15,7 @@ source.include_exts = py,png,jpg,jpeg,ttf,xml,json,ini,wav,mp3
 source.exclude_dirs = tests,tools,__pycache__,engine/__pycache__,engine/net/__pycache__
 source.exclude_patterns = _shot*.png,*.md,*.spec.bak,.gitignore,*.pyc,*.backup*
 
-version = 0.1.11
+version = 0.1.12
 
 # Kivy 2.3 is the last line that still supports OpenGL ES 2.0 cleanly, which is
 # what a 2020 phone gives us. lxml is not built: its C code fails against the
@@ -31,6 +31,12 @@ p4a.branch = v2024.01.21
 
 orientation = portrait
 fullscreen = 0
+
+# Loading screen: the Classical Sages logo on the app's dark colour.
+presplash.filename = %(source.dir)s/assets/presplash.jpg
+
+# Launcher icon: the 4Q mark.
+icon.filename = %(source.dir)s/assets/icon.png
 
 # Plan D9: Android 7 minimum, target the current API level.
 android.api = 36

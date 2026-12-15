@@ -21,6 +21,7 @@ from kivy.metrics import dp
 from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.image import Image
 from kivy.uix.screenmanager import Screen
 from kivy.uix.scrollview import ScrollView
@@ -76,6 +77,9 @@ AI_FIRST_TURN_QUIET = 5.0
 
 # A play takes the board for a moment, then gives it back.
 PLAY_FLASH_SECONDS = 2.4
+# A turn change or counter window sits over the timeline feed for a moment.
+TURN_BANNER_SECONDS = 1.5
+TURN_BANNER_FONT = 34
 # A rule question nobody answers must not hold the rules (or the next match)
 # forever. Ten minutes is longer than any read of a card.
 ASK_TIMEOUT = 600
@@ -1591,11 +1595,15 @@ class PowerCostRow(Panel):
 
 
 class DeckPowerSheet(Widget):
-    """The deck's power: its cost in colour-coded rows, then its rule text."""
+    """The deck's power: its cost in colour-coded rows, its rule text, and a
+    button to use it when the rules allow."""
 
-    def __init__(self, on_close, **kwargs):
+    def __init__(self, on_close, on_activate=None, **kwargs):
         super().__init__(**kwargs)
         self._on_close = on_close
+        self._on_activate = on_activate
+        self._power = {}
+        self._can_use = False
         with self.canvas.before:
             self._dim = Color(0, 0, 0, 0.9)
             self._scrim = Rectangle(pos=self.pos, size=self.size)
@@ -1627,16 +1635,30 @@ class DeckPowerSheet(Widget):
         scroll.add_widget(self._list)
         self._panel.add_widget(scroll)
 
+        self._activate_button = PrimaryButton(text="ACTIVATE",
+                                              on_tap=lambda _b: self._activate())
+        self._panel.add_widget(self._activate_button)
+
     def _sync(self, *_):
         self._scrim.pos = self.pos
         self._scrim.size = self.size
-        height = min(self.height * 0.6, dp(460))
+        height = min(self.height * 0.6, dp(480))
         self._panel.pos = (self.x, self.y)
         self._panel.size = (self.width, height)
 
-    def show(self, power) -> "DeckPowerSheet":
+    def show(self, power, can_use=False, reason="") -> "DeckPowerSheet":
         """One row per colour the power costs, then the rule it plays."""
         power = dict(power or {})
+        self._power = power
+        self._can_use = bool(can_use)
+        if self._can_use:
+            self._status.text = "Ready. Tap ACTIVATE to use it this turn."
+            self._status.color = theme.GOLD
+        else:
+            self._status.text = reason or "Not ready to use right now."
+            self._status.color = theme.MUTED
+        self._activate_button.set_accent(self._can_use)
+        self._activate_button.opacity = 1 if self._can_use else 0.5
         self._title.text = power.get("name") or "No deck power"
         cost = {str(key).upper(): int(value or 0)
                 for key, value in (power.get("cost") or {}).items()}
@@ -1665,6 +1687,11 @@ class DeckPowerSheet(Widget):
         if chip.collide_point(*touch.pos) and touch.button == "left":
             self._on_close()
         return True
+
+    def _activate(self) -> None:
+        if not self._can_use or not self._on_activate:
+            return
+        self._on_activate(self._power)
 
     def on_touch_down(self, touch):
         # Swallow the touch so the decklist below cannot take it.
@@ -1800,6 +1827,9 @@ class MatchScreen(Screen):
         self.deck_id = ""
         self.opponent = {}
         self._busy = False
+        # One number per match. A finished worker thread carries the number it
+        # started with, so it cannot hide or paint over the next match.
+        self._job_id = 0
         # The answer that frees a rule question the player has walked away from.
         self._pending_answer = None
         # The screenshot runner turns the rival's pauses off.
@@ -1886,15 +1916,30 @@ class MatchScreen(Screen):
         self._expand_chip.bind(on_touch_down=self._open_feed)
         timeline_head.add_widget(self._expand_chip)
         self._timeline_panel.add_widget(timeline_head)
+        # The feed and its turn banner share one holder, so the banner covers
+        # only the Timeline Box and never the rest of the board.
+        self._feed_holder = FloatLayout(size_hint_y=1)
         self._feed_scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
-                                       bar_color=(*theme.GOLD_DIM[:3], 0.5))
+                                       bar_color=(*theme.GOLD_DIM[:3], 0.5),
+                                       size_hint=(1, 1),
+                                       pos_hint={"x": 0, "y": 0})
         self._feed = Label(text="", size=theme.FONT_SMALL, wrap=True, markup=True,
                            halign="left", colour=theme.TEXT, size_hint_y=None,
                            valign="top")
         self._feed.bind(texture_size=self._feed.setter("size"))
         self._feed.bind(width=self._sync_feed_width)
         self._feed_scroll.add_widget(self._feed)
-        self._timeline_panel.add_widget(self._feed_scroll)
+        self._feed_holder.add_widget(self._feed_scroll)
+        self._turn_banner = Panel(padding=[dp(8), dp(4)], colour=theme.PANEL_2,
+                                  border=theme.GOLD_DIM, size_hint=(1, 1),
+                                  pos_hint={"x": 0, "y": 0})
+        self._turn_label = Label(text="", size=TURN_BANNER_FONT,
+                                 colour=theme.GOLD, halign="center",
+                                 valign="middle", font_name=theme.FONT_SERIF_BOLD)
+        self._turn_banner.add_widget(self._turn_label)
+        self._turn_banner.opacity = 0
+        self._feed_holder.add_widget(self._turn_banner)
+        self._timeline_panel.add_widget(self._feed_holder)
         root.add_widget(self._timeline_panel)
         # A play throws the card face over the rival's panel and the timeline,
         # on a dimmed board. It joins the screen only while it shows.
@@ -1962,6 +2007,9 @@ class MatchScreen(Screen):
         self._prompt = PromptSheet()
         self._prompt.on_inspect = self._inspect
         self._flash_event = None
+        self._turn_seen = None
+        self._counter_seen = False
+        self._turn_banner_event = None
         self._play_index = 0
         self._used_sheet = None
         self._timeline_sheet = None
@@ -2004,9 +2052,18 @@ class MatchScreen(Screen):
         self.deck_id = deck_id
         self.opponent = opponent or {}
         self._cup = bool(cup)
+        # This match is new. Any worker or rule question left from the last
+        # one is stale: its callbacks see a different number and do nothing.
+        self._job_id = getattr(self, "_job_id", 0) + 1
         # A rule question left over from the last match must not hold the new
         # one at "Dealing": release it, and let the next job run.
         self._release_prompt()
+        deliver_reward, self._pending_reward = self._pending_reward, None
+        if deliver_reward is not None:
+            try:
+                deliver_reward(None)
+            except Exception as exc:
+                print(f"[match] the abandoned prize failed: {exc}")
         self._busy = False
         for child in (self._sheet, self._result, self._prompt, self._used_sheet,
                       self._journey_sheet, self._reward_sheet, self._timeline_sheet,
@@ -2021,19 +2078,27 @@ class MatchScreen(Screen):
         self._pending_reward = None
         self._paid = False
         self._journey_done = ""
+        self._turn_seen = None
+        self._counter_seen = False
+        self._hide_turn_banner()
         if self._fx is not None:
             self._fx.stop()
         self._ai_start_hold = True
         self._feed.text = "Dealing the decks…"
         self._hand_box.clear_widgets()
-        Clock.schedule_once(lambda *_: self._deal(), 0.05)
+        gen = self._job_id
+        Clock.schedule_once(lambda *_: self._deal(gen), 0.05)
 
-    def _deal(self) -> None:
+    def _deal(self, gen=None) -> None:
         from engine import facade
 
+        if gen is not None and gen != self._job_id:
+            return
+        if gen is None:
+            gen = self._job_id
         try:
             match = facade.start_match(self.deck_id, self.opponent.get("deck", ""))
-            match.answer_with(self._ask)
+            match.answer_with(lambda kind, payload, g=gen: self._ask(kind, payload, g))
         except Exception as exc:
             traceback.print_exc()
             self._feed.text = f"[color={_hex(theme.DANGER)}]The match could not start: {exc}[/color]"
@@ -2041,47 +2106,67 @@ class MatchScreen(Screen):
             return
         self.match = match
         # The rival's plays are paced, one at a time, on the timeline.
-        match.ai_step_hook = self._ai_pace
+        match.ai_step_hook = lambda kind, g=gen: self._ai_pace(kind, g)
         # The deal can raise a rule question too, so it runs off the UI thread.
-        self._run(match.begin)
+        self._run(match.begin, gen)
 
-    def _ai_pace(self, kind: str) -> None:
+    def _ai_pace(self, kind: str, gen=None) -> None:
         """Hold the rival's next step back, and paint what just happened.
 
         Called on the job thread. The feed is repainted on the UI thread, then
         this thread waits, so the player sees one play at a time.
         """
+        if gen is not None and gen != self._job_id:
+            # The match this worker belongs to is gone: stop at once.
+            return
         if self._ai_start_hold:
             # The rival won the flip, so this is its opening turn and the hand
             # was painted only after the whole deal job ended. Paint it now,
             # then give it the quiet time the player asked for.
             self._ai_start_hold = False
-            Clock.schedule_once(lambda *_: self._paint_board_early(), 0)
+            Clock.schedule_once(lambda *_: self._paint_board_early(gen), 0)
             if self.pace_ai:
                 time.sleep(AI_FIRST_TURN_QUIET)
-            Clock.schedule_once(lambda *_: self._paint_rival_turn(), 0)
+            Clock.schedule_once(lambda *_: self._paint_rival_turn(gen), 0)
             return
-        Clock.schedule_once(lambda *_: self._paint_rival_turn(), 0)
+        Clock.schedule_once(lambda *_: self._paint_rival_turn(gen), 0)
         if not self.pace_ai:
             return
         time.sleep(AI_PLAY_PAUSE if kind in AI_PLAY_KINDS else AI_STEP_PAUSE)
 
-    def _paint_board_early(self) -> None:
+    def _paint_board_early(self, gen=None) -> None:
         """Put the dealt hand and the board on screen before the rival moves."""
+        if gen is not None and gen != self._job_id:
+            return
         if self.match is None or self._prompt.parent is self:
             # A rule question owns the screen; it must not be painted over.
             return
         self.refresh()
 
-    def _paint_rival_turn(self) -> None:
-        """The rival is playing: show the newest rule lines and say so."""
+    def _paint_rival_turn(self, gen=None) -> None:
+        """The rival is playing: show the newest rule lines and say so.
+
+        Called often while the rival acts; refresh() also drives the turn
+        banner, so a rival's turn announcement appears here.
+
+        The whole board repaints here too. The rival's turn often follows
+        your own cleanup discard, and repainting only the feed left the hand
+        showing cards that were already thrown away. This runs while the
+        job thread sleeps between plays.
+        """
+        if gen is not None and gen != self._job_id:
+            return
         if self.match is None:
             return
+        try:
+            self.refresh()
+        except Exception:
+            traceback.print_exc()
         self._hint.text = "The opponent is playing\u2026"
         self._fill_feed()
 
     # ── the job thread ─────────────────────────────────────────────────────
-    def _run(self, work) -> None:
+    def _run(self, work, gen=None) -> None:
         """Run one engine action on a worker thread.
 
         The rules are plain, blocking Python. A rule question has to stop them
@@ -2090,6 +2175,8 @@ class MatchScreen(Screen):
         """
         if self._busy or self.match is None:
             return
+        if gen is None:
+            gen = self._job_id
         self._busy = True
         self._hint.text = "Working…"
 
@@ -2100,11 +2187,15 @@ class MatchScreen(Screen):
             except Exception:
                 traceback.print_exc()
             finally:
-                Clock.schedule_once(lambda *_a, done=result: self._job_done(done), 0)
+                Clock.schedule_once(
+                    lambda *_a, done=result, g=gen: self._job_done(done, g), 0)
 
         threading.Thread(target=runner, daemon=True).start()
 
-    def _job_done(self, result=None) -> None:
+    def _job_done(self, result=None, gen=None) -> None:
+        if gen is not None and gen != self._job_id:
+            # A job from the previous match: leave the new deal alone.
+            return
         self._busy = False
         # Past the deal, the rival's turns answer the player and need no wait.
         self._ai_start_hold = False
@@ -2115,10 +2206,15 @@ class MatchScreen(Screen):
         if message:
             self._hint.text = message
 
-    def _ask(self, kind: str, payload: dict):
+    def _ask(self, kind: str, payload: dict, gen=None):
         """Answer a rule question. Called on the job thread; blocks until a tap."""
         if kind not in ("choice", "pick_cards", "order_cards", "card_list_question",
                         "journey_reward"):
+            return None
+        if gen is None:
+            gen = self._job_id
+        if gen != self._job_id:
+            # A question from the match we already left: answer nothing.
             return None
         print(f"[match] the rules ask: {kind}")
         done = threading.Event()
@@ -2128,20 +2224,31 @@ class MatchScreen(Screen):
             answer["value"] = value
             done.set()
 
+        def when_current(fn, *args) -> None:
+            """Put a UI step on the clock only while this match is current."""
+            def run(*_a):
+                if gen != self._job_id:
+                    return
+                try:
+                    fn(*args)
+                except Exception:
+                    traceback.print_exc()
+            Clock.schedule_once(run, 0)
+
         if kind == "journey_reward":
-            Clock.schedule_once(lambda *_: self._show_reward(payload, deliver), 0)
+            when_current(self._show_reward, payload, deliver)
             done.wait(ASK_TIMEOUT)
             print("[match] took a journey prize")
-            Clock.schedule_once(lambda *_: self._hide_reward(), 0)
+            when_current(self._hide_reward)
             return answer["value"]
 
-        Clock.schedule_once(lambda *_: self._show_prompt(kind, payload, deliver), 0)
+        when_current(self._show_prompt, kind, payload, deliver)
         if not done.wait(ASK_TIMEOUT):
             # A sheet nobody answered would hold the job, and the match, forever.
             print(f"[match] the question timed out: {kind}")
-            Clock.schedule_once(lambda *_: self._hide_prompt(), 0)
+            when_current(self._hide_prompt)
         print(f"[match] answered: {kind}")
-        Clock.schedule_once(lambda *_: self._hide_prompt(), 0)
+        when_current(self._hide_prompt)
         return answer["value"]
 
     def _show_prompt(self, kind: str, payload: dict, deliver) -> None:
@@ -2191,6 +2298,7 @@ class MatchScreen(Screen):
         op = state.get("opponent", {})
         self._journey_data = match.journey()
         self._paint_journey()
+        self._paint_turn_banner(state, actions)
 
         self._turn_chip.text = f"T{state.get('turn', 0)} {PHASE_LABEL.get(actions['phase'], actions['phase'])}"
         self._opp_name.text = self.opponent.get("name", "Opponent")
@@ -2228,6 +2336,58 @@ class MatchScreen(Screen):
 
         if match.finished:
             self._show_result()
+
+    def _paint_turn_banner(self, state, actions) -> None:
+        """Big bold turn words over the Timeline Box when the turn changes."""
+        if self.match is None or actions.get("finished"):
+            return
+        phase = str(actions.get("phase") or "")
+        if phase in ("", "PRE_GAME"):
+            return
+        if phase == "COUNTER_OP":
+            if not self._counter_seen:
+                self._counter_seen = True
+                self._show_turn_banner("COUNTER OP", theme.DANGER)
+            return
+        self._counter_seen = False
+        seat = str(state.get("active_seat") or "")
+        key = (state.get("turn", 0), seat)
+        if seat in ("PLAYER_TURN", "OP_TURN") and key != self._turn_seen:
+            self._turn_seen = key
+            if seat == "PLAYER_TURN":
+                self._show_turn_banner("YOUR TURN", theme.GOLD)
+            else:
+                self._show_turn_banner("RIVAL'S TURN", theme.BLUE)
+
+    def _show_turn_banner(self, text: str, colour) -> None:
+        banner = self._turn_banner
+        if banner is None:
+            return
+        self._turn_label.text = text
+        self._turn_label.color = colour
+        banner.set_border(colour)
+        Animation.cancel_all(banner)
+        banner.opacity = 1
+        if self._turn_banner_event is not None:
+            self._turn_banner_event.cancel()
+        self._turn_banner_event = Clock.schedule_once(
+            self._fade_turn_banner, TURN_BANNER_SECONDS)
+
+    def _fade_turn_banner(self, _dt=None) -> None:
+        self._turn_banner_event = None
+        banner = self._turn_banner
+        if banner is None or banner.opacity <= 0:
+            return
+        Animation(opacity=0, d=0.25).start(banner)
+
+    def _hide_turn_banner(self) -> None:
+        if self._turn_banner_event is not None:
+            self._turn_banner_event.cancel()
+            self._turn_banner_event = None
+        banner = getattr(self, "_turn_banner", None)
+        if banner is not None:
+            Animation.cancel_all(banner)
+            banner.opacity = 0
 
     def _hint_text(self, actions) -> str:
         if actions["finished"]:
@@ -2554,13 +2714,31 @@ class MatchScreen(Screen):
 
     def _show_deck_power(self, power: dict) -> None:
         """The deck's power, one colour-coded row per cost."""
+        actions = self.match.actions() if self.match is not None else {}
         if self._power_sheet is None:
-            self._power_sheet = DeckPowerSheet(on_close=self._close_deck_power)
-        self._power_sheet.show(power)
+            self._power_sheet = DeckPowerSheet(on_close=self._close_deck_power,
+                                               on_activate=self._activate_deck_power)
+        self._power_sheet.show(power, can_use=bool(actions.get("can_power")),
+                               reason=str(actions.get("power_reason") or ""))
         self._power_sheet.pos = self.pos
         self._power_sheet.size = self.size
         if self._power_sheet.parent is not self:
             self.add_widget(self._power_sheet)
+
+    def _activate_deck_power(self, power: dict) -> None:
+        """Use the deck power from the open power sheet, closing it first."""
+        if self.match is None or self._busy:
+            return
+        actions = self.match.actions()
+        if not actions.get("can_power"):
+            if self._power_sheet is not None:
+                self._power_sheet.show(
+                    power, can_use=False,
+                    reason=str(actions.get("power_reason") or ""))
+            return
+        self._close_deck()
+        self._sound("mana")
+        self._run(self.match.use_power)
 
     def _close_deck_power(self) -> None:
         sheet = self._power_sheet
@@ -2731,7 +2909,11 @@ class MatchScreen(Screen):
             return False
         if self.match is None or self._busy:
             return True
-        if not self.match.actions().get("can_power"):
+        actions = self.match.actions()
+        if not actions.get("can_power"):
+            # Say why instead of leaving the tap silent.
+            self._hint.text = (str(actions.get("power_reason") or "")
+                               or "The deck power is not ready.")
             return True
         self._sound("mana")
         self._run(self.match.use_power)

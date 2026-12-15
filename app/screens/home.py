@@ -40,7 +40,7 @@ class HomeScreen(BaseScreen):
         panel = Panel(size_hint_y=None, height=dp(78))
         panel.add_widget(Label(text="Play a match to earn gold and cards.",
                                size=theme.FONT_BODY, size_hint_y=None, height=dp(22)))
-        panel.add_widget(Label(text="Everything is unlocked. No keys, no gates.",
+        panel.add_widget(Label(text="Zones open as you beat their rivals.",
                                size=theme.FONT_SMALL, colour=theme.MUTED,
                                size_hint_y=None, height=dp(18)))
         self.body.add_widget(panel)

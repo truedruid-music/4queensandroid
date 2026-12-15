@@ -11,9 +11,12 @@ What it makes, and why:
 - ``assets/fonts/Neuton-*.ttf``: the serif titles, copied from ``fonts/``.
 - ``assets/cardback.jpg``: the default card back, 180 px wide. The deck button
   on the board shows it, so the player sees a pile, not a symbol.
+- ``assets/presplash.jpg``: the launch loading screen, with the Classical Sages
+  logo on the app's dark background (#12100f). Buildozer wears it as the
+  presplash image.
+- ``assets/icon.png``: the 4Q mark at 512 x 512, the launcher icon.
 
-Nothing else is copied (plan D10). The logos and holo patterns are not used by
-any v1 screen.
+Holo patterns are not copied (plan D10).
 """
 
 from __future__ import annotations
@@ -32,10 +35,16 @@ CARD_XML = ROOT / "engine" / "card_db.xml"
 OUT_CARDS = ROOT / "assets" / "cards"
 OUT_FONTS = ROOT / "assets" / "fonts"
 OUT_CARDBACK = ROOT / "assets" / "cardback.jpg"
+OUT_SPLASH = ROOT / "assets" / "presplash.jpg"
+OUT_ICON = ROOT / "assets" / "icon.png"
 
 WIDTH = 360
 QUALITY = 82
 CARDBACK_WIDTH = 180
+SPLASH_WIDTH = 720
+# The same colour as android.presplash_color in buildozer.spec.
+SPLASH_BG = (18, 16, 15)
+ICON_SIZE = 512
 
 
 def _text(node, tag: str) -> str:
@@ -85,6 +94,35 @@ def build_cardback() -> bool:
     return True
 
 
+def build_splash() -> bool:
+    """The startup loading screen: the Sages logo centred on the app's dark
+    colour. The image keeps the logo's 2:3 shape; Android fits it to the screen
+    and fills the rest with the same dark colour."""
+    source = SOURCE_ART / "flats" / "pngs" / "SagesLogo.png"
+    if not source.exists():
+        return False
+    with Image.open(source) as image:
+        image = image.convert("RGBA")
+        height = round(image.height * SPLASH_WIDTH / image.width)
+        image = image.resize((SPLASH_WIDTH, height), Image.LANCZOS)
+        canvas = Image.new("RGBA", image.size, (*SPLASH_BG, 255))
+        canvas.alpha_composite(image)
+        canvas.convert("RGB").save(OUT_SPLASH, "JPEG", quality=88,
+                                  optimize=True, progressive=True)
+    return True
+
+
+def build_icon() -> bool:
+    """The 4Q launcher icon at the 512 px square buildozer asks for."""
+    source = SOURCE_ART / "flats" / "pngs" / "4Q_Icon.png"
+    if not source.exists():
+        return False
+    with Image.open(source) as image:
+        image = image.convert("RGBA").resize((ICON_SIZE, ICON_SIZE), Image.LANCZOS)
+        image.save(OUT_ICON, "PNG", optimize=True)
+    return True
+
+
 def build_fonts() -> int:
     OUT_FONTS.mkdir(parents=True, exist_ok=True)
     copied = 0
@@ -104,10 +142,14 @@ def main() -> None:
     made, missing = build_cards()
     fonts = build_fonts()
     cardback = build_cardback()
+    splash = build_splash()
+    icon = build_icon()
     size = sum(f.stat().st_size for f in OUT_CARDS.glob("*.jpg")) / (1024 * 1024)
     print(f"cards: {made} written, {missing} without art, {size:.1f} MB")
     print(f"fonts: {fonts} copied")
     print(f"cardback: {'written' if cardback else 'no art found'}")
+    print(f"presplash: {'written' if splash else 'no art found'}")
+    print(f"icon: {'written' if icon else 'no art found'}")
     if missing:
         print("cards with no art will show a text-only sheet")
 
