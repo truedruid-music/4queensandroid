@@ -1,6 +1,6 @@
 # Progress note
 
-Last updated: 2026-12-13.
+Last updated: 2026-12-14.
 
 ## Done
 
@@ -233,6 +233,65 @@ tap on a row opens the full card (`facade._cards_in` now carries `text` and
   `play_cards`/`play_items`/`search_effects`/`gain_mana_capacity` and wrote all
   four files into the private folder; deck and power sheets shot with `_shot_deck`
   and `_shot_power`; music and an effect both reached state `play`.
+- **Phase 9s (square questions, numbered order)**: two phone findings. A
+  question sheet is built before it is on screen, so its list still had Kivy's
+  default 100 x 100 width: the rows were squeezed to the left edge and the
+  scroll kept an old offset. `_show_prompt` now puts the sheet on the screen
+  before it sizes and fills it, `PromptSheet._settle` lays the list out at its
+  real width at once and again on the next frames, `_to_top` reads a new
+  question from its first row, and `MatchScreen._sync_overlays` keeps every
+  open sheet the size of the screen. The card faces strip in a question was
+  pushed right because its centring read back a minimum width that included
+  its own padding; it now centres on the card widths alone. An ordering
+  question numbers the cards: `CardRow.set_order` writes `1. Name` in gold on
+  the row, and the taps build the order (tap again to take a place back) while
+  untapped cards keep their shown place.
+- **Phase 9u (pack store, pack opening)**: the Store now sells card packs only.
+  `data.pack_offer` reads the price and the card count from the rules
+  (`ECONOMY_CONFIG["pack"]`: 250 gold, 7 cards); `data.buy_pack` takes the gold
+  and adds one `pack_standard` to the inventory; `data.open_pack` takes one from
+  the inventory, runs `PackOpener().open_pack()`, adds each card to the
+  collection one at a time (so `new` is exact), counts the `open_packs` quest
+  and gives the cards back with name, type, rarity and text. A failed pull puts
+  the pack back. The screen arms the pack row on the first tap and buys on the
+  second, then lists the 7 cards as rows (`NEW` or `DUPLICATE`, tap for the
+  card face in `CardSheet`). The footer shows only under a result: OPEN ANOTHER
+  PACK while packs are held, else BACK TO STORE. `--shot pack` opens one;
+  `tests/phase7_store.py` rewritten for packs (refuse, buy, open, empty bag).
+  The old cosmetics rows and `data.store_items`/`data.buy` are gone.
+- **Phase 9w (sparks on a completed Journey)**: when the shared Journey is
+  completed by either seat, `MatchScreen._paint_journey` sees `completed_by`
+  change from empty to `USER` or `OP` and schedules one gold burst (the S/
+  S+ palette, 46 sparks) around the Journey chip in the top bar. A
+  `BurstOverlay` child of the match screen draws the sparks, brought to the
+  front when it fires so an open sheet cannot hide them. `_journey_done`
+  remembers who was seen winning; an empty `completed_by` clears it. Several
+  Journeys can finish in one match: the next Journey arms with
+  `completed_by` empty (`journey_tracker._arm`), which re-arms the burst for
+  the next completion, even by the same seat. A repaint with the same value
+  throws nothing. Probe: the spawn cluster mean matched the chip centre (206,
+  1536), no burst before completion, and one 46-spark burst each for a USER
+  win, a second USER win after a re-arm, and an OP win in the same match; each
+  cleaned up.
+- **Phase 9v (card-by-card pack reveal, S/S+ sparks)**: opening a pack now reveals
+  the seven cards one at a time: `PACK OPENING · CARD 1 OF 7`, the card face
+  (fades in, tap to read it in `CardSheet`), its name, type, rarity and
+  `NEW`/`DUPLICATE` chip. The footer holds `REVEAL NEXT` and `SKIP`; after the
+  last card (or SKIP) the old summary list shows with its NEW/DUPLICATE rows.
+  An `S` or `S+` card throws a spark burst from the face centre: `app/fx.py`
+  holds `BurstOverlay`, plain Kivy canvas ellipses (28 sparks for S, 46 for
+  S+ in gold/pale/blue, gold/pale/rose) moved by one 60 Hz Clock interval,
+  fading, then cleared. No extra library: the desktop effect is plain Kivy too.
+  Probe: 7 cards revealed in order, S+ burst spawned and cleared, SKIP and
+  STORE return to the summary or the store.
+- **Phase 9t (the cardback on the board)**: the deck button drew U+25C6 as
+  text, and the phone font has no such glyph, so it fell back to a box: the
+  cardback read as a broken image. The app also shipped no card back at all.
+  `tools/build_assets.py` now writes `assets/cardback.jpg` (180 px wide, 18 KB)
+  from `card_art/cardback.png`, and `CardbackButton` draws it with
+  `fit_mode="cover"`, with a `DECK` label as the fallback when the file is
+  absent. Seen in `--shot answered`: the plate at the foot of the board shows
+  the art.
 - **Phase 8c (face first, tinted rows)**: the card sheet now gives the face four
   fifths of the screen and keeps a thin strip under it for the name, the cost,
   the text and the action. Cards rows are tinted by mana colour, like the card
@@ -253,8 +312,8 @@ tap on a row opens the full card (`facade._cards_in` now carries `text` and
 
 ## Not done
 - **Phases 8-9.** Drafts, the heroine gifts and the rest of the v1 screen list.
-- The order-cards sheet is basic: it keeps the order unless the player taps
-  cards. Everything else the rules ask now waits for the player.
+- The order-cards sheet numbers the cards the player taps; nothing else
+  reorders them. Everything else the rules ask now waits for the player.
 
 ## Gotchas found
 
@@ -319,6 +378,34 @@ tap on a row opens the full card (`facade._cards_in` now carries `text` and
   one line) before blaming the quest hooks.
 - Sound files need `wav,mp3` in `source.include_exts`, or buildozer leaves them
   out of the APK and every load returns None.
+- A Unicode symbol is not art. U+25C6 drew as a box in the phone's fallback
+  font, so the deck button looked like a broken image. Ship a small picture
+  file instead of a glyph.
+- `card_art/` sits beside the app folder and is not in the APK. A rule media
+  path (`game_assets.card_art_path`) points at a file that does not exist on
+  the phone, so the app builds its own small art in `assets/` (cards, mana, the
+  cardback) with `tools/build_assets.py`.
+- A `BaseScreen` footer panel with height 0 still draws its children. Give it
+  `opacity = 0` as well when it is folded away.
+- A Kivy layout waits for the next frame. A sheet filled in the same call that
+  sized it lays its rows out at the old size, so a widget built before it is on
+  screen keeps a squeezed list until something else forces a pass. Fill it
+  after it is parented, and call `do_layout()` in the same call.
+- `BoxLayout.minimum_width` counts the layout's own padding. Centring a strip
+  by reading that width back feeds its own padding into the sum and pushes the
+  content to one side. Sum the children instead.
+- Kivy canvas instructions use the **parent's** coordinate space, not the
+  widget's own origin: a particle burst drawn with `Rectangle(pos=(0, 0))`
+  inside a widget at `x=143` landed at the parent's left edge. Move the burst
+  overlay with the widget it decorates and pass `overlay.center`.
+- A `ScrollView` moves its content with a canvas translation, so
+  `to_window`/`to_widget` positions on a card inside the scrolling body do not
+  match where it is drawn. A burst overlay placed in the same `AnchorLayout`
+  wrapper as the face always starts on the face.
+- In a `BoxLayout` tree, a child's `pos` is already in window coordinates
+  (the top-bar chip sat at y 1519, the same as its bar). Do not add the
+  parents' positions up; on the match screen `chip.x + chip.width / 2` is the
+  centre to pass to the burst.
 - A debug APK is signed with a debug keystore: Gradle 8 reads
   `$XDG_CONFIG_HOME/.android/debug.keystore` (`~/.config/.android/`), while older
   tools read `~/.android/debug.keystore`. The GitHub runner starts empty, so
@@ -331,10 +418,11 @@ tap on a row opens the full card (`facade._cards_in` now carries `text` and
 
 ## Next
 
-1. Build the APK on GitHub Actions (0.1.10), then test on a 2020 phone: the
-   cardback and deck power sheets, quest counters that move after a match,
-   music and effects.
+1. Build the APK on GitHub Actions (0.1.11), then test on a 2020 phone: a
+   question that comes up square, the numbered order row, the cardback plate
+   and the deck power sheet, quest counters after a match, music and effects.
 2. The 8-slot Court Cup with real AI-vs-AI sims, once the two-seat AI driver
    exists. The player waits for it; no thread is needed.
 3. A confirm step for large purchases; today the store arms a row instead.
-4. Cosmetics picker: bought cardbacks, emoji and logos have no screen yet.
+4. Cosmetics screen: cardbacks, emoji, logos and tap effects are not sold or
+   picked in the app yet. The Store sells packs only.

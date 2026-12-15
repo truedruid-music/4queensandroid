@@ -152,13 +152,17 @@ The board shows the opponent, a live rule feed, your field and hand. Tap a card
 to pull it up, then Play it (or Activate a charm). When the rules ask something
 (a colour, some cards, an order), a sheet stops the game until you answer.
 End Phase advances and lets
-the AI reply. A result sheet offers Rematch or Home.
+the AI reply. A result sheet offers Rematch or Home. When either seat completes
+the shared Journey, gold sparks burst around the JOURNEY chip in the top bar.
 
 Rules that ask a question (pick a mana colour, pick two cards, pick from a card
 list) show a sheet, and the game waits for the tap.
 
-The Store sells cardbacks, emoji, logos and tap effects for gold: a tap arms a
-row and a second tap buys it. Heroines lists the 35 allies with their colour and
+The Store sells card packs for gold: a tap arms the row and a second tap buys
+one. Your unopened packs sit under it: a tap opens one and reveals its 7 cards
+one at a time (REVEAL NEXT, or SKIP for the full list of NEW or DUPLICATE
+rows). An S or S+ card throws a spark burst. Tap a card to see its face.
+Heroines lists the 35 allies with their colour and
 affection, and opens their card art. Giving a gift is not wired yet.
 
 ## Device target

@@ -85,7 +85,8 @@ class QueensApp(App):
                 self.manager.current = "match"
             else:
                 self.manager.current = self.shot if self.shot in self.manager.screen_names else "home"
-            sheets = {"card": "cards", "heroine": "heroines", "deck": "decks"}
+            sheets = {"card": "cards", "heroine": "heroines", "deck": "decks",
+                      "pack": "store"}
             if self.shot in sheets:
                 self.manager.current = sheets[self.shot]
                 Clock.schedule_once(

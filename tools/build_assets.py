@@ -9,9 +9,11 @@ What it makes, and why:
   card is enough. 360 px is sharp on a 412 dp screen without loading a 1.8 GB
   folder into memory.
 - ``assets/fonts/Neuton-*.ttf``: the serif titles, copied from ``fonts/``.
+- ``assets/cardback.jpg``: the default card back, 180 px wide. The deck button
+  on the board shows it, so the player sees a pile, not a symbol.
 
-Nothing else is copied (plan D10). The card backs, logos and holo patterns are
-not used by any v1 screen.
+Nothing else is copied (plan D10). The logos and holo patterns are not used by
+any v1 screen.
 """
 
 from __future__ import annotations
@@ -29,9 +31,11 @@ SOURCE_FONTS = ROOT.parent / "fonts"
 CARD_XML = ROOT / "engine" / "card_db.xml"
 OUT_CARDS = ROOT / "assets" / "cards"
 OUT_FONTS = ROOT / "assets" / "fonts"
+OUT_CARDBACK = ROOT / "assets" / "cardback.jpg"
 
 WIDTH = 360
 QUALITY = 82
+CARDBACK_WIDTH = 180
 
 
 def _text(node, tag: str) -> str:
@@ -67,6 +71,20 @@ def build_cards() -> tuple[int, int]:
     return made, missing
 
 
+def build_cardback() -> bool:
+    """The default card back, small: the deck button draws it at 30 dp."""
+    source = SOURCE_ART / "cardback.png"
+    if not source.exists():
+        return False
+    with Image.open(source) as image:
+        image = image.convert("RGB")
+        if image.width > CARDBACK_WIDTH:
+            height = round(image.height * CARDBACK_WIDTH / image.width)
+            image = image.resize((CARDBACK_WIDTH, height), Image.LANCZOS)
+        image.save(OUT_CARDBACK, "JPEG", quality=85, optimize=True)
+    return True
+
+
 def build_fonts() -> int:
     OUT_FONTS.mkdir(parents=True, exist_ok=True)
     copied = 0
@@ -85,9 +103,11 @@ def main() -> None:
         raise SystemExit(f"missing {SOURCE_ART}")
     made, missing = build_cards()
     fonts = build_fonts()
+    cardback = build_cardback()
     size = sum(f.stat().st_size for f in OUT_CARDS.glob("*.jpg")) / (1024 * 1024)
     print(f"cards: {made} written, {missing} without art, {size:.1f} MB")
     print(f"fonts: {fonts} copied")
+    print(f"cardback: {'written' if cardback else 'no art found'}")
     if missing:
         print("cards with no art will show a text-only sheet")
 

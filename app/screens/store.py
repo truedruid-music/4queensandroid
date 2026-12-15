@@ -1,85 +1,382 @@
-"""Store: gold buys cardbacks, emoji, logos and tap effects.
+"""Store: gold buys card packs, and a pack opens into cards.
 
-One row per item: name, kind and price. A tap arms the row; a second tap buys
-it. Armed rows glow gold, so a slow scroll never costs gold by accident.
+One row per pack, with its price and how many cards are inside. The first tap
+arms the row and the second tap buys, so a slow scroll never costs gold by
+accident. Your unopened packs sit under it: a tap opens one and the cards are
+revealed one at a time, face first. S and S+ cards throw a burst of sparks.
+After the last card (or SKIP) they are listed with their name, type and rarity.
+Tap a card to see its face.
 """
 
 from __future__ import annotations
 
+from kivy.animation import Animation
+from kivy.clock import Clock
 from kivy.metrics import dp
+from kivy.uix.anchorlayout import AnchorLayout
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.widget import Widget
 
 from app import data, theme
-from app.kit import Label, ListRow, Panel
+from app.fx import BurstOverlay
+from app.kit import Chip, Label, ListRow, Panel, PrimaryButton, Title
 from app.screens.base import BaseScreen
+
+# The revealed card face keeps its own 360 x 640 ratio.
+REVEAL_CARD_WIDTH = 216
 
 
 class StoreScreen(BaseScreen):
     heading = "Store"
 
+    def __init__(self, nav=None, **kwargs):
+        # build() runs inside BaseScreen.__init__, so set the state first.
+        self._armed = False
+        self._status = ""
+        self._pack = None
+        self._reveal_index = 0
+        self._reveal_face = None
+        self._shield = None
+        self._sheet = None
+        self._fx = None
+        super().__init__(nav=nav, **kwargs)
+
+        # The footer holds one action under an opened pack. In the list it is
+        # folded away, so the rows use the whole screen.
+        footer = Panel(size_hint_y=None, height=0, padding=[dp(10), dp(8)],
+                       spacing=dp(6))
+        self._note = Label(text="", size=theme.FONT_SMALL, colour=theme.MUTED,
+                           size_hint_y=None, height=dp(20), shorten=True)
+        footer.add_widget(self._note)
+        line = BoxLayout(spacing=dp(8))
+        self._main = PrimaryButton(text="REVEAL NEXT",
+                                   on_tap=lambda _b: self._tap_main())
+        line.add_widget(self._main)
+        self._store_button = PrimaryButton(text="SKIP", accent=False,
+                                           on_tap=lambda _b: self._tap_second())
+        self._store_button.size_hint_x = None
+        self._store_button.width = dp(96)
+        line.add_widget(self._store_button)
+        footer.add_widget(line)
+        self._footer_panel = footer
+        self.footer.add_widget(footer)
+        self._paint_footer()
+
+    def on_enter(self, *args):
+        super().on_enter(*args)
+        # A match or a gift can change the gold and the packs.
+        self._refresh()
+
+    # ── what is on screen ───────────────────────────────────────────────────
     def build(self) -> None:
-        # build() also runs on a redraw, so keep what the player armed.
-        self._armed = getattr(self, "_armed", "")
-        self._status = getattr(self, "_status", "")
-        rows = data.store_items()
-        owned = sum(1 for row in rows if row["owned"])
+        if self._pack is None:
+            self._build_store()
+        elif self._reveal_index < len(self._cards()):
+            self._build_reveal()
+        else:
+            self._build_result()
+
+    def _cards(self) -> list:
+        return list((self._pack or {}).get("cards") or [])
+
+    def _build_store(self) -> None:
+        offer = data.pack_offer()
+        held = data.pack_count()
+
+        self.section("PACKS FOR SALE")
+        self.body.add_widget(self._pack_row(offer))
 
         if self._status:
-            note = Panel(size_hint_y=None, height=dp(44),
-                         colour=theme.PANEL_2, border=theme.GOLD)
-            note.add_widget(Label(text=self._status, size=theme.FONT_SMALL,
-                                  colour=theme.GOLD, size_hint_y=None, height=dp(20)))
-            self.body.add_widget(note)
+            self.body.add_widget(self._status_panel(self._status))
 
-        self.section(f"FOR SALE  {owned} OF {len(rows)} OWNED")
-        if not rows:
-            self.body.add_widget(Label(text="The store is empty.", size=theme.FONT_SMALL,
-                                       colour=theme.DIM, halign="center",
-                                       size_hint_y=None, height=dp(28)))
+        self.section(f"YOUR PACKS  {held}")
+        if held:
+            self.body.add_widget(ListRow(
+                title="Open a Card Pack",
+                subtitle="Tap to open one and see its cards",
+                chips=["OPEN"],
+                colour=theme.PANEL_2,
+                border=theme.GOLD,
+                on_tap=lambda _row: self._open_pack(),
+            ))
+        else:
+            self.body.add_widget(Label(
+                text="No unopened packs. Buy one above.",
+                size=theme.FONT_SMALL, colour=theme.DIM,
+                size_hint_y=None, height=dp(24),
+            ))
+
+        note = Panel(size_hint_y=None, height=dp(64),
+                     colour=theme.BG_SOFT, border=theme.LINE)
+        note.add_widget(Label(
+            text=f"A pack holds {offer['count']} cards. The last one is A or better.",
+            size=theme.FONT_SMALL, colour=theme.MUTED,
+            size_hint_y=None, height=dp(20), shorten=True))
+        note.add_widget(Label(
+            text="A card stops at 4 copies; a heroine stops at 1.",
+            size=theme.FONT_SMALL, colour=theme.MUTED,
+            size_hint_y=None, height=dp(20), shorten=True))
+        self.body.add_widget(note)
+
+    def _build_reveal(self) -> None:
+        from app.match.view import CardFace
+
+        cards = self._cards()
+        index = min(self._reveal_index, len(cards) - 1)
+        card = cards[index]
+        rarity = str(card.get("rarity") or "").upper()
+        self.section(f"PACK OPENING  \u00b7  CARD {index + 1} OF {len(cards)}")
+
+        face = CardFace(card, on_tap=self._show_face, width=dp(REVEAL_CARD_WIDTH))
+        self._reveal_face = face
+        # The spark overlay sits in the same wrapper as the face, so it shares
+        # the face's rectangle even inside the scrolling body.
+        wrap = AnchorLayout(anchor_x="center", anchor_y="center",
+                            size_hint=(1, None), height=face.height)
+        wrap.add_widget(face)
+        fx = BurstOverlay()
+        fx.size = face.size
+        self._fx = fx
+        wrap.add_widget(fx)
+        self.body.add_widget(wrap)
+
+        name = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(26))
+        name.add_widget(Title(text=card.get("name") or "Card",
+                              size=theme.FONT_HEADING, shorten=True))
+        self.body.add_widget(name)
+
+        chips = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(24),
+                          spacing=dp(6))
+        chips.add_widget(Chip(text=str(card.get("type") or "CARD").title()))
+        if rarity:
+            chips.add_widget(Chip(text=rarity, colour=theme.GOLD))
+        chips.add_widget(Chip(text="NEW" if card.get("new") else "DUPLICATE",
+                              colour=theme.GOLD if card.get("new") else theme.MUTED))
+        chips.add_widget(Widget())
+        self.body.add_widget(chips)
+
+        self.body.add_widget(Label(text="Tap the card to read it.",
+                                   size=theme.FONT_SMALL, colour=theme.MUTED,
+                                   size_hint_y=None, height=dp(22)))
+
+        face.opacity = 0
+        Animation(opacity=1, duration=0.22, t="out_quad").start(face)
+
+    def _build_result(self) -> None:
+        pack = self._pack or {}
+        cards = pack.get("cards") or []
+        fresh = sum(1 for card in cards if card.get("new"))
+        dups = len(cards) - fresh
+        many = "s" if dups != 1 else ""
+        self.section(f"PACK OPENED  \u00b7  {fresh} NEW  \u00b7  {dups} DUPLICATE{many}")
+
+        if not cards:
+            self.body.add_widget(Label(text="This pack had no cards.",
+                                       size=theme.FONT_SMALL, colour=theme.DIM,
+                                       size_hint_y=None, height=dp(24)))
             return
 
-        kind = ""
-        for row in rows:
-            if row["kind"] != kind:
-                kind = row["kind"]
-                self.section(kind.upper())
-            self.body.add_widget(self._row(row))
+        for card in cards:
+            kind = card["type"].title()
+            parts = [kind]
+            if card.get("rarity"):
+                parts.append(card["rarity"])
+            self.body.add_widget(ListRow(
+                title=card["name"],
+                subtitle="  \u00b7  ".join(parts),
+                chips=["NEW"] if card.get("new") else ["DUPLICATE"],
+                colour=theme.PANEL_2 if card.get("new") else theme.BG_SOFT,
+                border=theme.GOLD if card.get("new") else theme.LINE,
+                tint=theme.card_colours(card.get("costs"), card.get("type"),
+                                        card.get("text")),
+                on_tap=lambda _row, card=card: self._show_face(card),
+            ))
+        self.body.add_widget(Label(text="Tap a card to see its face.",
+                                   size=theme.FONT_SMALL, colour=theme.MUTED,
+                                   size_hint_y=None, height=dp(24)))
 
-    def _row(self, item: dict) -> ListRow:
-        armed = self._armed == item["id"]
-        if item["owned"]:
-            chips, colour, border = ["Owned"], theme.BG_SOFT, theme.LINE
-        elif armed:
-            chips, colour, border = [f"Buy {item['price']}"], theme.PANEL_2, theme.GOLD
+    def _pack_row(self, offer: dict) -> ListRow:
+        balance = data.currency()
+        short = offer["price"] - balance
+        if self._armed:
+            chips, colour, border = [f"Buy {offer['price']}"], theme.PANEL_2, theme.GOLD
+            subtitle = "Tap again to buy"
+        elif short > 0:
+            chips, colour, border = [str(offer["price"])], theme.BG_SOFT, theme.LINE
+            subtitle = f"{offer['count']} cards  \u00b7  need {short} more gold"
         else:
-            chips, colour, border = [str(item["price"])], theme.BG_SOFT, theme.LINE
-        subtitle = "Owned" if item["owned"] else (
-            "Tap again to buy" if armed else "Tap to pick")
+            chips, colour, border = [str(offer["price"])], theme.BG_SOFT, theme.LINE
+            subtitle = f"{offer['count']} cards  \u00b7  the last one A or better"
         return ListRow(
-            title=item["name"],
+            title=offer["name"],
             subtitle=subtitle,
             chips=chips,
             colour=colour,
             border=border,
-            on_tap=None if item["owned"] else (lambda _row, item=item: self._tap(item)),
+            on_tap=lambda _row, offer=offer: self._tap_pack(offer),
         )
 
-    def _tap(self, item: dict) -> None:
-        """First tap arms the row. The second tap buys it."""
-        if self._armed != item["id"]:
-            self._armed = item["id"]
-            self._status = ""
-            self._redraw()
-            return
+    def _status_panel(self, text: str) -> Panel:
+        note = Panel(size_hint_y=None, height=dp(44),
+                     colour=theme.PANEL_2, border=theme.GOLD)
+        note.add_widget(Label(text=text, size=theme.FONT_SMALL,
+                              colour=theme.GOLD, size_hint_y=None, height=dp(20),
+                              shorten=True))
+        return note
 
-        answer = data.buy(item["id"])
-        self._armed = ""
+    # ── buying ──────────────────────────────────────────────────────────────
+    def _tap_pack(self, offer: dict) -> None:
+        """First tap arms the row. The second tap buys the pack."""
+        if not self._armed:
+            self._armed = True
+            self._status = ""
+            self._refresh()
+            return
+        self._armed = False
+        answer = data.buy_pack()
         if answer.get("error"):
             self._status = answer["error"]
         else:
-            self._status = f"Bought {answer.get('name', item['name'])}. {answer.get('balance', 0)} gold left."
-        self._redraw()
-        self.set_currency(data.currency())
+            self._status = (f"Bought 1 {answer['name']} for {answer['price']} gold. "
+                            f"{answer['balance']} gold left.")
+        self._refresh()
 
-    def _redraw(self) -> None:
+    # ── opening ─────────────────────────────────────────────────────────────
+    def _open_pack(self) -> None:
+        answer = data.open_pack()
+        if answer.get("error"):
+            self._status = answer["error"]
+            self._refresh()
+            return
+        self._pack = answer
+        self._reveal_index = 0
+        self._status = ""
+        self._refresh()
+        self._maybe_celebrate()
+
+    def _next_card(self) -> None:
+        cards = self._cards()
+        if not cards:
+            self._back_to_store()
+            return
+        if self._reveal_index < len(cards):
+            self._reveal_index += 1
+        self._refresh()
+        if self._reveal_index < len(cards):
+            self._maybe_celebrate()
+
+    def _skip_reveal(self) -> None:
+        self._reveal_index = len(self._cards())
+        self._refresh()
+
+    def _tap_main(self) -> None:
+        if self._pack is None:
+            self._back_to_store()
+            return
+        cards = self._cards()
+        if cards and self._reveal_index < len(cards):
+            self._next_card()
+        elif data.pack_count() > 0:
+            self._open_pack()
+        else:
+            self._back_to_store()
+
+    def _tap_second(self) -> None:
+        cards = self._cards()
+        if self._pack is not None and self._reveal_index < len(cards):
+            self._skip_reveal()
+        else:
+            self._back_to_store()
+
+    def _back_to_store(self) -> None:
+        self._pack = None
+        self._reveal_index = 0
+        self._reveal_face = None
+        self._status = ""
+        self._refresh()
+
+    # ── the spark burst on S and S+ ─────────────────────────────────────────
+    def _maybe_celebrate(self) -> None:
+        cards = self._cards()
+        if not cards or self._reveal_index >= len(cards):
+            return
+        rarity = str(cards[self._reveal_index].get("rarity") or "").upper()
+        if rarity not in ("S", "S+"):
+            return
+        # The face is laid out after this call, so wait one short step.
+        Clock.schedule_once(lambda _dt, rarity=rarity: self._celebrate(rarity), 0.16)
+
+    def _celebrate(self, rarity: str) -> None:
+        fx = self._fx
+        if fx is None or fx.parent is None:
+            return
+        fx.burst(fx.center, rarity)
+
+    # ── the footer ──────────────────────────────────────────────────────────
+    def _paint_footer(self) -> None:
+        if self._pack is None:
+            # A zero-height panel still draws its children, so hide the panel.
+            self._footer_panel.height = 0
+            self._footer_panel.opacity = 0
+            self.footer.height = 0
+            return
+        cards = self._cards()
+        if cards and self._reveal_index < len(cards):
+            self._note.text = f"Card {self._reveal_index + 1} of {len(cards)}."
+            self._main.set_text("REVEAL NEXT")
+            self._store_button.set_text("SKIP")
+            self._store_button.width = dp(96)
+            self._store_button.opacity = 1
+        else:
+            left = data.pack_count()
+            if left:
+                self._note.text = f"{left} unopened pack{'s' if left != 1 else ''} left."
+                self._main.set_text("OPEN ANOTHER PACK")
+                self._store_button.set_text("STORE")
+                self._store_button.width = dp(96)
+                self._store_button.opacity = 1
+            else:
+                self._note.text = "That was your last pack."
+                self._main.set_text("BACK TO STORE")
+                self._store_button.width = 0
+                self._store_button.opacity = 0
+        self._footer_panel.opacity = 1
+        self._footer_panel.height = dp(112)
+        self.footer.height = dp(112)
+
+    # ── the card face ───────────────────────────────────────────────────────
+    def _show_face(self, card: dict) -> None:
+        from app.match.view import CardSheet
+
+        if self._sheet is None:
+            self._sheet = CardSheet(on_close=self._close_face,
+                                    on_action=lambda _file: self._close_face())
+        self._sheet.open_card({
+            "name": card["name"],
+            "type": card["type"],
+            "text": card["text"],
+            "cost": card["costs"],
+            "girl_cost": card.get("girl_cost", 0),
+            "number": card["number"],
+        }, can_play=False, can_activate=False, show_action=False)
+        self.show_sheet(self._sheet)
+
+    def _close_face(self) -> None:
+        self.hide_sheet(self._sheet)
+
+    # ── helpers ─────────────────────────────────────────────────────────────
+    def _refresh(self) -> None:
+        if self._fx is not None:
+            self._fx.stop()
+            self._fx = None
+        self._reveal_face = None
         self.body.clear_widgets()
         self.build()
+        self._paint_footer()
+        self.set_currency(data.currency())
+
+    def demo_open(self) -> None:
+        """Open one pack for the screenshot runner; buy one if none is held."""
+        if data.pack_count() <= 0:
+            data.buy_pack()
+        self._open_pack()

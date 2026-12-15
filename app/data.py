@@ -217,61 +217,90 @@ def claim(quest: dict) -> dict:
         return {"error": str(exc)}
 
 
-def store_items() -> list[dict]:
-    """Cosmetics the store sells, with the price and whether they are owned."""
+PACK_ITEM = "pack_standard"
+
+
+def pack_count() -> int:
+    """How many unopened packs the player holds."""
     card_economy, _game_assets, _loader = _engine()
     try:
-        import unlockables_data
-        from click_effects_data import CLICK_EFFECTS
-
-        unlocked = set(card_economy.get_unlocked_items())
-        groups = (
-            ("Cardbacks", unlockables_data.CARDBACKS),
-            ("Emoji", unlockables_data.EMOJIS),
-            ("Logos", unlockables_data.LOGOS),
-            ("Effects", CLICK_EFFECTS),
-        )
+        return _int(card_economy.get_inventory_count(PACK_ITEM))
     except Exception as exc:
-        print(f"[data] store load failed: {exc}")
-        return []
+        print(f"[data] pack read failed: {exc}")
+        return 0
+
+
+def pack_offer() -> dict:
+    """The pack the store sells: its price and how many cards are inside."""
+    card_economy, _game_assets, _loader = _engine()
+    config = getattr(card_economy, "ECONOMY_CONFIG", {}).get("pack", {}) or {}
+    return {
+        "id": PACK_ITEM,
+        "name": "Card Pack",
+        "count": _int(config.get("card_count")) or 7,
+        "price": _int(config.get("cost")) or 250,
+    }
+
+
+def buy_pack() -> dict:
+    """Buy one pack with gold. Returns the new balance, or an error string."""
+    card_economy, _game_assets, _loader = _engine()
+    offer = pack_offer()
+    balance = currency()
+    if balance < offer["price"]:
+        return {"error": f"Need {offer['price'] - balance} more gold."}
+    try:
+        balance = card_economy.add_currency(-offer["price"])
+        held = card_economy.add_inventory_item(PACK_ITEM, 1)
+    except Exception as exc:
+        print(f"[data] buy pack failed: {exc}")
+        return {"error": str(exc)}
+    return {"ok": True, "balance": int(balance), "held": _int(held),
+            "name": offer["name"], "price": offer["price"]}
+
+
+def open_pack() -> dict:
+    """Open one unopened pack: the rules pull its cards and add them to the
+    collection. Returns ``{"ok": True, "cards": [...], "left": int}`` or an
+    error string. Each card carries ``new``: the collection took a copy.
+    """
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        left, took = card_economy.remove_inventory_item(PACK_ITEM, 1)
+    except Exception as exc:
+        print(f"[data] open pack failed: {exc}")
+        return {"error": str(exc)}
+    if not took:
+        return {"error": "You have no packs to open."}
+    try:
+        pulled = card_economy.PackOpener().open_pack(enforce_owned_limits=True) or []
+    except Exception as exc:
+        print(f"[data] pack pull failed: {exc}")
+        # An unopened pack must not vanish when the pull fails.
+        card_economy.add_inventory_item(PACK_ITEM, 1)
+        return {"error": "The pack could not be opened. Try again."}
 
     rows = []
-    for kind, items in groups:
-        for item in items or []:
-            if item.get("unlock_type") != "store":
-                continue
-            item_id = str(item.get("id", ""))
-            if not item_id:
-                continue
-            rows.append({
-                "id": item_id,
-                "name": item.get("name") or item_id,
-                "kind": kind,
-                "price": _int(item.get("price_currency")),
-                "owned": unlockables_data.is_unlocked(item_id, unlocked),
-            })
-    rows.sort(key=lambda row: (row["owned"], row["kind"], row["price"], row["name"].lower()))
-    return rows
-
-
-def buy(item_id: str) -> dict:
-    """Buy one store item. Returns the new balance, or an error string."""
-    card_economy, _game_assets, _loader = _engine()
-    item = next((row for row in store_items() if row["id"] == item_id), None)
-    if item is None:
-        return {"error": f"No store item {item_id}."}
-    if item["owned"]:
-        return {"error": f"{item['name']} is already yours."}
-    balance = currency()
-    if balance < item["price"]:
-        return {"error": f"Need {item['price'] - balance} more gold."}
+    for card in pulled:
+        # Add one at a time so the rules say which cards were new.
+        summary = card_economy.add_cards_to_collection([card]) or {}
+        cost = dict(card.get("mana_cost") or {})
+        rows.append({
+            "number": _int(card.get("card_number")),
+            "name": str(card.get("name") or "Card"),
+            "type": str(card.get("card_type") or "ACTION").upper(),
+            "rarity": str(card.get("rarity") or "").upper(),
+            "text": " ".join(str(card.get("text") or "").split()),
+            "costs": {key: _int(value) for key, value in cost.items()
+                      if key != "GIRL" and _int(value)},
+            "girl_cost": _int(cost.get("GIRL")),
+            "new": _int(summary.get("added")) > 0,
+        })
     try:
-        balance = card_economy.add_currency(-item["price"])
-        card_economy.unlock_item(item_id)
+        card_economy.increment_quest_progress("open_packs", 1)
     except Exception as exc:
-        print(f"[data] buy failed for {item_id}: {exc}")
-        return {"error": str(exc)}
-    return {"ok": True, "balance": balance, "name": item["name"]}
+        print(f"[data] pack quest failed: {exc}")
+    return {"ok": True, "cards": rows, "left": _int(left), "balance": currency()}
 
 
 def spend(amount: int) -> int:

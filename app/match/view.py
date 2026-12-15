@@ -27,6 +27,7 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 
 from app import cup, data, theme
+from app.fx import BurstOverlay
 from app.kit import Chip, Label, MeterBar, Panel, PrimaryButton, Tappable, Title
 
 ART_DIR = os.path.join(
@@ -37,6 +38,7 @@ MANA_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
     "assets", "mana",
 )
+CARDBACK_PATH = os.path.join(os.path.dirname(ART_DIR), "cardback.jpg")
 
 
 def _mana_icon(name) -> str:
@@ -400,7 +402,8 @@ class CardRow(Tappable):
                      shorten=True, **kwargs)
 
     def _add_roomy(self) -> None:
-        self.add_widget(self._name_label(theme.FONT_BODY, dp(22)))
+        self._name = self._name_label(theme.FONT_BODY, dp(22))
+        self.add_widget(self._name)
         meta = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(18),
                          spacing=dp(6))
         meta.add_widget(Label(text=self._meta_text(), size=theme.FONT_MICRO, markup=True,
@@ -418,7 +421,8 @@ class CardRow(Tappable):
     def _add_compact(self) -> None:
         """One line: the name, then what it costs or the word that says it is ready."""
         line = BoxLayout(orientation="horizontal", spacing=dp(6))
-        line.add_widget(self._name_label(theme.FONT_SMALL))
+        self._name = self._name_label(theme.FONT_SMALL)
+        line.add_widget(self._name)
         right = BoxLayout(orientation="horizontal", size_hint_x=None, spacing=dp(4),
                           pos_hint={"center_y": 0.5})
         right.bind(minimum_width=right.setter("width"))
@@ -461,6 +465,22 @@ class CardRow(Tappable):
         if not costs and kind_name == "ITEM":
             bits.append("free")
         return "  ·  ".join(bits)
+
+    def set_order(self, number) -> None:
+        """Say which place this card takes, or none at all.
+
+        An ordering question needs the number on the row: a gold edge alone
+        does not tell the player which card is first.
+        """
+        if getattr(self, "_name", None) is None:
+            return
+        name = self.card.get("name", "Card")
+        if number:
+            self._name.text = f"{number}. {name}"
+            self._name.color = theme.GOLD
+        else:
+            self._name.text = name
+            self._name.color = theme.TEXT if self._usable else theme.MUTED
 
     def press_look(self):
         self.set_colour(theme.PANEL_3)
@@ -838,7 +858,20 @@ class PromptSheet(Widget):
         height = 0 if self._minimised else min(self.height * 0.8, max(dp(200), self._need))
         self._panel.pos = (self.x, self.y)
         self._panel.size = (self.width, height)
+        # A question built before the screen had its size gets a squeezed list
+        # that stays at the left edge. The list follows its window every time.
+        room = self._scroll.width
+        if room > 1 and abs(self._list.width - room) > 0.5:
+            self._list.width = room
         self._sync_restore()
+
+    def _to_top(self, *_):
+        """A new question always reads from its first row."""
+        if not self._scroll.height or not self._list.height:
+            return
+        self._scroll.scroll_x = 0
+        self._scroll.scroll_y = 1
+        self._scroll.update_from_scroll()
 
     def _sync_restore(self, *_):
         if self._restore is None:
@@ -883,8 +916,15 @@ class PromptSheet(Widget):
         """One or two cards sit centred; a long strip starts at the edge."""
         if not self._faces.children:
             return
-        spare = (self._face_scroll.width - dp(24)) - self._faces.minimum_width
-        self._faces.padding = [max(spare / 2, 0), 0, 0, 0]
+        # The space comes from the cards alone: the strip's own padding is part
+        # of its minimum width, so reading that width back pushed the faces to
+        # the right of the window.
+        kids = self._faces.children
+        cards = sum(child.width for child in kids)
+        gaps = self._faces.spacing * max(0, len(kids) - 1)
+        spare = (self._face_scroll.width - dp(24)) - (cards + gaps)
+        side = max(spare / 2, 0)
+        self._faces.padding = [side, 0, side, 0]
 
     def show_question(self, kind: str, payload: dict, on_answer) -> "PromptSheet":
         self._kind = kind
@@ -930,6 +970,7 @@ class PromptSheet(Widget):
             self._need = (dp(246 + len(options) * 56 + max(0, len(options) - 1) * 6)
                           + strip + extra)
             self._sync()
+            self._settle()
             return self
 
         self._want = int(payload.get("num_cards") or len(cards))
@@ -938,7 +979,7 @@ class PromptSheet(Widget):
         # its name or its cost. Reading it would defeat the rule.
         blind = "PLUCK" in message.upper()
         if kind != "pick_cards":
-            self._hint.text = "Keep this order, or tap two cards to swap."
+            self._hint.text = "Tap the cards in the order you want."
         elif blind:
             self._hint.text = f"Choose {self._want} blind. Only the colours show."
         else:
@@ -955,8 +996,29 @@ class PromptSheet(Widget):
                                          else "KEEP THIS ORDER")
         self._need = dp(246 + len(cards) * 50 + max(0, len(cards) - 1) * 6) + extra
         self._sync()
+        self._settle()
         self._update_hint()
         return self
+
+    def _settle(self) -> None:
+        """Lay the list out now, and again on the next frames.
+
+        A sheet is built before it is on screen, so its scroll window still has
+        its old, small width while the rows are added. Kivy lays a box out on
+        the next frame, so the rows were drawn squeezed to the left. One pass
+        here, and one on each of the next frames, puts them square.
+        """
+        self._lay_out()
+        Clock.schedule_once(self._lay_out, 0)
+        Clock.schedule_once(self._lay_out, 0.08)
+
+    def _lay_out(self, *_):
+        self._panel.do_layout()
+        room = self._scroll.width
+        if room > 1 and abs(self._list.width - room) > 0.5:
+            self._list.width = room
+        self._list.do_layout()
+        self._to_top()
 
     def hide(self) -> None:
         self._on_answer = None
@@ -983,17 +1045,34 @@ class PromptSheet(Widget):
             return
         if ref in self._picked:
             self._picked.remove(ref)
-        elif self._kind == "order_cards" and self._picked:
-            # Second tap on a card in an order question swaps the two.
-            index = self._picked.index(self._picked[-1])
-            self._picked.insert(index, ref)
+        elif self._kind == "order_cards":
+            # An order question numbers the cards as they are tapped.
+            self._picked.append(ref)
         elif len(self._picked) < self._want:
             self._picked.append(ref)
-        for key, row in self._rows.items():
-            chosen = any(getattr(c, "card_ingame_identifier", None) == key
-                         for c in self._picked)
-            row.set_border(theme.GOLD if chosen else theme.LINE)
+        self._paint_rows()
         self._update_hint()
+
+    def _place(self, ref) -> int:
+        """The place this card takes in the order, or 0 when it has none.
+
+        Cards are compared, not hashed: a rule card object is the answer
+        itself, and it need not be hashable.
+        """
+        for index, picked in enumerate(self._picked):
+            if picked is ref or picked == ref:
+                return index + 1
+        return 0
+
+    def _paint_rows(self) -> None:
+        """Mark the picks: a gold edge, and in an order question a number."""
+        ordering = self._kind == "order_cards"
+        for row in self._rows.values():
+            ref = row.card.get("ref")
+            place = self._place(ref)
+            row.set_border(theme.GOLD if place else theme.LINE)
+            if ordering:
+                row.set_order(place)
 
     def answer_first(self) -> bool:
         """Take the first answer on offer. The screenshot runner uses this."""
@@ -1004,7 +1083,15 @@ class PromptSheet(Widget):
 
     def _update_hint(self) -> None:
         if self._kind == "pick_cards":
-            self._hint.text = f"{len(self._picked)} of {self._want} chosen." 
+            self._hint.text = f"{len(self._picked)} of {self._want} chosen."
+        elif self._kind == "order_cards":
+            placed = len(self._picked)
+            if not placed:
+                self._hint.text = "Tap the card that goes first."
+            elif placed >= self._want:
+                self._hint.text = "Every place is set. Tap KEEP THIS ORDER."
+            else:
+                self._hint.text = f"Place {placed} is set. Tap the next card."
 
     def _submit(self) -> None:
         if self._kind == "pick_cards":
@@ -1013,8 +1100,13 @@ class PromptSheet(Widget):
             self._answer(list(self._picked))
             return
         if self._kind == "order_cards":
-            order = list(self._picked) or [row.card.get("ref") for row in self._rows.values()]
-            order = [c for c in order if c is not None]
+            # The tapped cards first, in their numbered order. A card left
+            # untapped keeps the place it already has on the list.
+            order = [ref for ref in self._picked if ref is not None]
+            for row in self._rows.values():
+                ref = row.card.get("ref")
+                if ref is not None and not any(ref == c for c in order):
+                    order.append(ref)
             self._answer(order)
 
     def on_touch_down(self, touch):
@@ -1331,8 +1423,14 @@ class CardbackButton(Tappable):
         kwargs.setdefault("colour", theme.PANEL_2)
         kwargs.setdefault("border", theme.GOLD_DIM)
         super().__init__(**kwargs)
-        self.add_widget(Label(text="\u25c6", size=theme.FONT_LABEL, colour=theme.GOLD,
-                              halign="center"))
+        if os.path.exists(CARDBACK_PATH):
+            # The pile's own back. It fills the plate; a card back is a pattern,
+            # so a clipped edge costs nothing.
+            self.add_widget(Image(source=CARDBACK_PATH, fit_mode="cover"))
+        else:
+            # No art shipped: a plain mark still says "a pile is here".
+            self.add_widget(Label(text="DECK", size=theme.FONT_MICRO,
+                                  colour=theme.GOLD, halign="center"))
 
     def press_look(self):
         self.set_colour(theme.PANEL_3)
@@ -1714,6 +1812,8 @@ class MatchScreen(Screen):
             self._bg = Color(*theme.BG)
             self._bg_rect = Rectangle(pos=self.pos, size=self.size)
         self.bind(pos=self._sync_bg, size=self._sync_bg)
+        # A sheet that is already open follows the screen when it is resized.
+        self.bind(pos=self._sync_overlays, size=self._sync_overlays)
 
         root = BoxLayout(orientation="vertical", padding=[dp(14), dp(10)],
                          spacing=dp(8))
@@ -1875,14 +1975,29 @@ class MatchScreen(Screen):
         self._journey_sheet = None
         self._reward_sheet = None
         self._journey_data = {}
+        self._journey_done = ""
         self._pending_reward = None
         self._paid = False
         self._cup = False
+
+        # Sparks for a completed Journey draw over the whole screen.
+        self._fx = BurstOverlay()
+        self._fx.pos = self.pos
+        self._fx.size = self.size
+        self.add_widget(self._fx)
 
     # ── lifecycle ──────────────────────────────────────────────────────────
     def _sync_bg(self, *_):
         self._bg_rect.pos = self.pos
         self._bg_rect.size = self.size
+
+    def _sync_overlays(self, *_):
+        """Give every open sheet the size of the screen."""
+        for child in list(self.children):
+            if child is self._root or not isinstance(child, Widget):
+                continue
+            child.pos = self.pos
+            child.size = self.size
 
     def prepare(self, deck_id: str, opponent: dict, cup: bool = False) -> None:
         """Set the two seats going, then paint them."""
@@ -1905,6 +2020,9 @@ class MatchScreen(Screen):
         self._pool_seen = {}
         self._pending_reward = None
         self._paid = False
+        self._journey_done = ""
+        if self._fx is not None:
+            self._fx.stop()
         self._ai_start_hold = True
         self._feed.text = "Dealing the decks…"
         self._hand_box.clear_widgets()
@@ -2028,11 +2146,13 @@ class MatchScreen(Screen):
 
     def _show_prompt(self, kind: str, payload: dict, deliver) -> None:
         self._pending_answer = deliver
+        # On screen first, at the right size: a sheet built at Kivy's default
+        # 100 x 100 squeezes its rows into the corner and stays there.
+        if self._prompt.parent is not self:
+            self.add_widget(self._prompt)
         self._prompt.pos = self.pos
         self._prompt.size = self.size
         self._prompt.show_question(kind, payload, deliver)
-        if self._prompt.parent is not self:
-            self.add_widget(self._prompt)
 
     def _hide_prompt(self) -> None:
         self._pending_answer = None
@@ -2472,6 +2592,33 @@ class MatchScreen(Screen):
             live = False
         chip._bg_colour.rgba = theme.GOLD if live else theme.PANEL_3
         chip.color = theme.BG if live else theme.MUTED
+        # Sparks by the chip once for each completed Journey. Several Journeys
+        # can finish in one match: the next arms with completed_by empty, and
+        # that empty value re-arms the burst for the next completion.
+        if not done_by:
+            self._journey_done = ""
+        elif done_by != self._journey_done:
+            self._journey_done = done_by
+            # Let the chip take its new text and the bar lay it out first.
+            Clock.schedule_once(lambda _dt: self._celebrate_journey(), 0.16)
+
+    def _celebrate_journey(self) -> None:
+        """A gold burst around the Journey chip when a Journey is completed."""
+        chip = self._journey_chip
+        fx = self._fx
+        if fx is None or chip.opacity <= 0:
+            return
+        # On top of any sheet already open, so the sparks are not hidden.
+        if fx.parent is self:
+            self.remove_widget(fx)
+            self.add_widget(fx)
+        fx.pos = self.pos
+        fx.size = self.size
+        # A chip's pos is already in window coordinates; the overlay's canvas
+        # starts at the screen's own corner.
+        cx = chip.x + chip.width / 2 - self.x
+        cy = chip.y + chip.height / 2 - self.y
+        fx.burst((cx, cy), "S+")
 
     def _open_journey(self, chip, touch):
         if not chip.collide_point(*touch.pos) or touch.button != "left":
