@@ -2033,6 +2033,7 @@ class MatchScreen(Screen):
         self.match = None
         self.deck_id = ""
         self.opponent = {}
+        self._skirmish = False
         self._busy = False
         # One number per match. A finished worker thread carries the number it
         # started with, so it cannot hide or paint over the next match.
@@ -2256,11 +2257,13 @@ class MatchScreen(Screen):
             child.pos = self.pos
             child.size = self.size
 
-    def prepare(self, deck_id: str, opponent: dict, cup: bool = False) -> None:
+    def prepare(self, deck_id: str, opponent: dict, cup: bool = False,
+                skirmish: bool = False) -> None:
         """Set the two seats going, then paint them."""
         self.deck_id = deck_id
         self.opponent = opponent or {}
         self._cup = bool(cup)
+        self._skirmish = bool(skirmish)
         # This match is new. Any worker or rule question left from the last
         # one is stale: its callbacks see a different number and do nothing.
         self._job_id = getattr(self, "_job_id", 0) + 1
@@ -2494,7 +2497,7 @@ class MatchScreen(Screen):
             self._cup = False
             self.nav("cup")
             return
-        self.prepare(self.deck_id, self.opponent)
+        self.prepare(self.deck_id, self.opponent, skirmish=self._skirmish)
 
     # ── painting ───────────────────────────────────────────────────────────
     def refresh(self) -> None:
@@ -3188,7 +3191,8 @@ class MatchScreen(Screen):
             try:
                 reward = data.match_reward(self.deck_id, self.opponent,
                                            self.match.winner == "USER",
-                                           getattr(self.match, "heroines_played", 0))
+                                           getattr(self.match, "heroines_played", 0),
+                                           sp_progress=not self._skirmish)
                 self.set_currency(reward.get("balance") or data.currency())
             except Exception as exc:
                 print(f"[match] reward failed: {exc}")

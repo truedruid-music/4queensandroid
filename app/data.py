@@ -72,15 +72,20 @@ def _key_parts(key) -> tuple[str, int]:
     return set_id.upper(), _int(number)
 
 
-def decks(include_defaults: bool = True, mode: str | None = None) -> list[dict]:
+def decks(include_defaults: bool = True, mode: str | None = None,
+          include_ai: bool = False) -> list[dict]:
     """Player decks first, then the built-in ones. Read-only decks are marked.
 
     ``mode="sp"`` hides MP player decks. Built-in decks stay in the list.
+    ``include_ai=True`` also adds the built-in decks made for AI seats, so
+    Local Skirmish can use or face any deck.
     """
     _card_economy, _game_assets, loader = _engine()
     try:
         if include_defaults:
             raw = loader.load_all_decks(mode_filter=mode)
+            if include_ai:
+                raw = list(raw or []) + list(loader.load_ai_default_decks() or [])
         else:
             raw = loader.load_player_decks()
             if str(mode or "").lower() == "sp":
@@ -528,11 +533,14 @@ def _next_deck_id(root) -> str:
     return str(max(max(used, default=0), 2000) + 1)
 
 
-def match_reward(deck_id: str, opponent: dict, won: bool, heroines_played: int) -> dict:
+def match_reward(deck_id: str, opponent: dict, won: bool, heroines_played: int,
+                 sp_progress: bool = True) -> dict:
     """Pay a finished match: gold for the result, and a drop after a win.
 
     The rules decide the numbers; this only calls them in the order the desktop
-    does. Returns ``{"gold": int, "item": dict | None, "balance": int}``.
+    does. ``sp_progress=False`` keeps the gold, item and quest progress, but
+    skips the zone progress that marks an SP opponent defeated.
+    Returns ``{"gold": int, "item": dict | None, "balance": int}``.
     """
     card_economy, _game_assets, loader = _engine()
     result = "win" if won else "loss"
@@ -547,7 +555,9 @@ def match_reward(deck_id: str, opponent: dict, won: bool, heroines_played: int) 
     opponent = opponent or {}
     if won:
         try:
-            deck = next((d for d in loader.load_all_decks()
+            all_decks = list(loader.load_all_decks()) + list(
+                loader.load_ai_default_decks())
+            deck = next((d for d in all_decks
                          if str(d.get("deck_id")) == str(deck_id)), None)
             if deck:
                 rolled = card_economy.roll_match_item(deck, opponent)
@@ -557,12 +567,20 @@ def match_reward(deck_id: str, opponent: dict, won: bool, heroines_played: int) 
                     item = rolled
         except Exception as exc:
             print(f"[data] match drop failed: {exc}")
-        try:
-            opponent_id = opponent.get("id")
-            if opponent_id not in (None, ""):
-                card_economy.mark_opponent_defeated(int(opponent_id))
-        except Exception as exc:
-            print(f"[data] defeat record failed: {exc}")
+        if sp_progress:
+            try:
+                opponent_id = opponent.get("id")
+                if opponent_id not in (None, ""):
+                    card_economy.mark_opponent_defeated(int(opponent_id))
+            except Exception as exc:
+                print(f"[data] defeat record failed: {exc}")
+        else:
+            # A skirmish win still counts for defeat quests, but it does not
+            # beat a zone rival or open the next zone.
+            try:
+                card_economy.increment_quest_progress("defeat_opponents", 1)
+            except Exception as exc:
+                print(f"[data] skirmish quest progress failed: {exc}")
     return {"gold": gold, "item": item, "balance": currency()}
 
 

@@ -21,7 +21,7 @@ class HomeScreen(BaseScreen):
         grid = GridLayout(cols=2, spacing=dp(theme.GAP), size_hint_y=None)
         grid.bind(minimum_height=grid.setter("height"))
         tiles = [
-                        (">", "Play", f"{overview['opponents']} rivals", "play"),
+                        (">", "Play", f"{overview['opponents']} rivals", "play_modes"),
             ("#", "Decks", f"{overview['decks']} saved", "decks"),
             ("*", "Cards", f"{overview['owned']} of {overview['total']}", "cards"),
             ("+", "Store", f"{overview['currency']} gold", "store"),

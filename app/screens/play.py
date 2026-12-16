@@ -1,8 +1,11 @@
-"""Play: two steps, one button on every step.
+"""Play: SP campaign or Local Skirmish.
 
-Step 1 picks your deck, step 2 picks a rival, then START MATCH. The choice and
-the button sit in a footer that does not scroll, so the next step is always on
-screen and the pick is always visible.
+Step 1 picks your deck, step 2 picks a rival, then the match starts. The choice
+and the button sit in a footer that does not scroll, so the next step is always
+on screen and the pick is always visible.
+
+SP Play uses SP decks and the zone rivals. Local Skirmish uses any deck for
+your seat and lets you pick any deck as the rival deck.
 """
 
 from __future__ import annotations
@@ -15,14 +18,21 @@ from app.kit import Label, ListRow, Panel, PrimaryButton
 from app.screens.base import BaseScreen
 
 
+def _mode_name(mode: str | None) -> str:
+    text = str(mode or "").lower()
+    if text in ("skirmish", "local", "mp", "multiplayer"):
+        return "skirmish"
+    return "sp"
+
+
 class PlayScreen(BaseScreen):
     heading = "Play"
 
     def build(self) -> None:
+        self._mode = "sp"
         self._deck: dict | None = None
         self._opponent: dict | None = None
         self._step = "deck"
-        self._notice = ""
         self._rows: list[tuple[ListRow, dict]] = []
 
         # 112 = summary line, the button row and the panel padding.
@@ -43,36 +53,52 @@ class PlayScreen(BaseScreen):
         self.footer.add_widget(self._footer_panel)
         self.footer.height = dp(112)
 
+        self._set_mode("sp")
         self._show("deck")
+
+    def _set_mode(self, mode: str) -> None:
+        self._mode = _mode_name(mode)
+        self._title.text = "Local Skirmish" if self._mode == "skirmish" else "SP Play"
+
+    def _decks(self) -> list[dict]:
+        if self._mode == "skirmish":
+            return data.decks(include_ai=True)
+        return data.decks(mode="sp")
 
     # ── steps ──────────────────────────────────────────────────────────────
     def _show(self, step: str) -> None:
         """Fill the body for one step and point the footer at the next one."""
         self._step = step
-        if step != "deck":
-            self._notice = ""
         self.body.clear_widgets()
         self._rows = []
 
         if step == "deck":
-            decks = data.decks(mode="sp")
-            self.section(f"STEP 1 OF 2  ·  YOUR DECK  ·  {len(decks)} SAVED")
+            decks = self._decks()
+            title = ("STEP 1 OF 2  ·  YOUR DECK"
+                     if self._mode == "skirmish"
+                     else f"STEP 1 OF 2  ·  YOUR DECK  ·  {len(decks)} SAVED")
+            self.section(title)
             if not decks:
                 self.body.add_widget(self._empty("No decks found."))
+            if self._deck is not None and not any(self._same_deck(d) for d in decks):
+                self._deck = None
             if self._deck is None and decks:
                 self._deck = decks[0]
-            for deck in decks:
-                origin = "Built-in" if deck["readonly"] else "Your deck"
-                power = str(deck.get("power") or "").replace("_", " ").title()
-                row = ListRow(
-                    title=deck["name"],
-                    subtitle=f"{origin}  ·  {power}" if power else origin,
-                    chips=[f"{deck['cards']} cards"],
-                    on_tap=lambda _row, deck=deck: self._pick_deck(deck),
-                )
-                row.set_selected(self._same_deck(deck))
-                self._rows.append((row, deck))
-                self.body.add_widget(row)
+            self._add_deck_rows(decks, for_opponent=False)
+        elif self._mode == "skirmish":
+            decks = self._decks()
+            self.section(f"STEP 2 OF 2  ·  RIVAL DECK  ·  {len(decks)} DECKS")
+            if not decks:
+                self.body.add_widget(self._empty("No decks found."))
+            self._add_deck_rows(decks, for_opponent=True)
+            current = None
+            if self._opponent is not None:
+                wanted = str(self._opponent.get("id", ""))
+                current = next((o for _row, o in self._rows
+                                if str(o.get("id", "")) == wanted), None)
+            self._opponent = current
+            for row, other in self._rows:
+                row.set_selected(self._same_opponent(other))
         else:
             zones = data.zones()
             self.section(f"STEP 2 OF 2  ·  YOUR RIVAL  ·  {len(zones)} ZONES")
@@ -120,6 +146,56 @@ class PlayScreen(BaseScreen):
 
         self._refresh()
 
+    def _add_deck_rows(self, decks: list[dict], for_opponent: bool) -> None:
+        groups: list[tuple[str, list[dict]]]
+        if self._mode == "skirmish":
+            mine = [deck for deck in decks if not deck["readonly"]]
+            built = [deck for deck in decks if deck["readonly"]]
+            groups = [("YOUR DECKS", mine), ("BUILT-IN DECKS", built)]
+        else:
+            groups = [("", decks)]
+        for label, group in groups:
+            if not group:
+                continue
+            if label:
+                self.section(f"{label}  ·  {len(group)}")
+            for deck in group:
+                self._add_deck_row(deck, for_opponent)
+
+    def _add_deck_row(self, deck: dict, for_opponent: bool) -> None:
+        origin = "Built-in" if deck["readonly"] else "Your deck"
+        power = str(deck.get("power") or "").replace("_", " ").title()
+        subtitle = f"{origin}  ·  {power}" if power else origin
+        chips = [f"{deck['cards']} cards"]
+        if self._mode == "skirmish":
+            chips.append("MP" if deck.get("multiplayer") else "SP")
+        if for_opponent:
+            opponent = {
+                "id": f"deck:{deck['id']}",
+                "name": deck["name"],
+                "deck": deck["id"],
+                "difficulty": "local",
+                "unlocked": True,
+            }
+            row = ListRow(
+                title=deck["name"],
+                subtitle=subtitle,
+                chips=chips,
+                on_tap=lambda _row, opponent=opponent: self._pick_opponent(opponent),
+            )
+            row.set_selected(self._same_opponent(opponent))
+            self._rows.append((row, opponent))
+        else:
+            row = ListRow(
+                title=deck["name"],
+                subtitle=subtitle,
+                chips=chips,
+                on_tap=lambda _row, deck=deck: self._pick_deck(deck),
+            )
+            row.set_selected(self._same_deck(deck))
+            self._rows.append((row, deck))
+        self.body.add_widget(row)
+
     def on_enter(self, *args) -> None:
         # A win can open the next zone, so rebuild the rival list on entry.
         super().on_enter(*args)
@@ -146,29 +222,34 @@ class PlayScreen(BaseScreen):
         return bool(self._opponent) and str(opponent["id"]) == str(self._opponent["id"])
 
     # ── picks ──────────────────────────────────────────────────────────────
-    def prepare(self, deck: dict | None = None) -> None:
-        """Open Play with a deck already chosen (the Decks screen does this)."""
-        if deck and deck.get("multiplayer"):
-            # SP Play only uses SP decks. MP decks belong to Local Skirmish
-            # and Online matches, which are not on this screen.
+    def prepare(self, deck: dict | None = None, mode: str | None = None) -> None:
+        """Open Play in one mode, optionally with a deck already chosen."""
+        if mode is not None:
+            new_mode = _mode_name(mode)
+        elif deck is not None:
+            new_mode = "skirmish" if deck.get("multiplayer") else "sp"
+        else:
+            new_mode = self._mode
+
+        if new_mode != self._mode:
             self._deck = None
             self._opponent = None
-            self._notice = ("MP decks are for Local Skirmish and Online "
-                            "matches. Pick an SP deck here.")
-            self._show("deck")
-            return
-        self._notice = ""
+        self._set_mode(new_mode)
+
         if deck:
             self._deck = deck
             self._opponent = None
             self._show("opponent")
-        else:
-            self._show(self._step)
+            return
+        if mode is not None:
+            # A fresh choice from the Play mode picker starts at step 1.
+            self._deck = None
+            self._opponent = None
+        self._show("deck")
 
     def _pick_deck(self, deck: dict) -> None:
         if not self._same_deck(deck):
             self._opponent = None  # a new deck starts the rival pick fresh
-        self._notice = ""
         self._deck = deck
         for row, other in self._rows:
             row.set_selected(self._same_deck(other))
@@ -191,9 +272,9 @@ class PlayScreen(BaseScreen):
             self._button.children[0].text = "CHOOSE A RIVAL"
         else:
             self._summary.text = f"{deck}  vs  {rival}"
-            self._button.children[0].text = "START MATCH"
-        if self._notice:
-            self._summary.text = self._notice
+            self._button.children[0].text = (
+                "START SKIRMISH" if self._mode == "skirmish" else "START MATCH"
+            )
         self._change.opacity = 0 if self._step == "deck" else 1
         self._change.disabled = self._step == "deck"
 
@@ -207,7 +288,8 @@ class PlayScreen(BaseScreen):
             return
         if not self._both_picked():
             return
-        self.nav("match", deck_id=self._deck["id"], opponent=self._opponent)
+        self.nav("match", deck_id=self._deck["id"], opponent=self._opponent,
+                 skirmish=(self._mode == "skirmish"))
 
     def _both_picked(self) -> bool:
         if not self._opponent:

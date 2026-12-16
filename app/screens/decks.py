@@ -54,7 +54,7 @@ class DecksScreen(BaseScreen):
             on_tap=lambda _button: self.nav("deckbuilder", mode="mp")))
         footer.add_widget(new_row)
         footer.add_widget(PrimaryButton(text="PLAY A MATCH", accent=False,
-                                        on_tap=lambda _button: self.nav("play")))
+                                        on_tap=lambda _button: self.nav("play_modes")))
         self.body.add_widget(footer)
 
     def _row(self, deck: dict) -> ListRow:
@@ -86,7 +86,8 @@ class DecksScreen(BaseScreen):
 
     def _play(self, deck: dict) -> None:
         self._close()
-        self.nav("play", deck=deck)
+        mode = "skirmish" if deck.get("multiplayer") else "sp"
+        self.nav("play", deck=deck, mode=mode)
 
     def _edit(self, deck: dict) -> None:
         self._close()
