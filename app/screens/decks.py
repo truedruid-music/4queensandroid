@@ -17,6 +17,16 @@ from app import data, theme
 from app.kit import Chip, Label, ListRow, Panel, PrimaryButton, Title
 from app.screens.base import BaseScreen
 
+TYPE_ORDER = ("HEROINE", "ACTION", "EVENT", "ITEM", "CHARM")
+TYPE_LABELS = {
+    "HEROINE": "HEROINES",
+    "ACTION": "ACTIONS",
+    "EVENT": "EVENTS",
+    "ITEM": "ITEMS",
+    "CHARM": "CHARMS",
+    "CARD": "OTHER",
+}
+
 
 class DecksScreen(BaseScreen):
     heading = "Decks"
@@ -175,19 +185,48 @@ class DeckSheet(Widget):
             self._list.add_widget(Label(text="This deck has no cards.",
                                         size=theme.FONT_SMALL, colour=theme.DIM,
                                         size_hint_y=None, height=dp(28)))
+        grouped: dict[str, list[dict]] = {}
         for card in cards:
+            kind = str(card.get("type") or "CARD").upper()
+            grouped.setdefault(kind, []).append(card)
+        order = ([kind for kind in TYPE_ORDER if kind in grouped]
+                 + sorted(kind for kind in grouped if kind not in TYPE_ORDER))
+        for kind in order:
+            group = sorted(grouped[kind],
+                           key=lambda card: (card["name"].lower(), card["number"]))
+            total = sum(card["quantity"] for card in group)
             self._list.add_widget(Label(
-                text=f"{card['quantity']}  {card['name']}",
-                size=theme.FONT_SMALL, colour=theme.TEXT if card["quantity"] > 1 else theme.MUTED,
-                shorten=True, size_hint_y=None, height=dp(24),
+                text=f"{TYPE_LABELS.get(kind, kind.title())}  {total}",
+                size=theme.FONT_MICRO,
+                colour=theme.TYPE_COLOUR.get(kind, theme.MUTED),
+                size_hint_y=None, height=dp(22),
             ))
+            for card in group:
+                self._list.add_widget(self._card_row(card))
+        self._scroll.scroll_y = 1
         # A built-in deck is the rules' own file; only player decks are edited.
         editable = (not deck.get("readonly")) and self._on_edit is not None
         self._edit.opacity = 1 if editable else 0
         self._edit.disabled = not editable
         self._edit.height = dp(theme.TAP_PREFERRED + 8) if editable else 0
-        self._scroll.scroll_y = 1
         return self
+
+    def _card_row(self, card: dict) -> Panel:
+        """One card line with the same colour stripe as the Cards screen."""
+        colours = theme.card_colours(card.get("costs"), card.get("type"),
+                                     card.get("text"))
+        row = Panel(size_hint_y=None, height=dp(30), padding=[dp(8), dp(2)],
+                    spacing=0, colour=theme.BG_SOFT, border=theme.LINE,
+                    tint=colours)
+        line = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(24),
+                         spacing=dp(8))
+        line.add_widget(Label(text=str(card["quantity"]), size=theme.FONT_SMALL,
+                              colour=theme.GOLD, size_hint_x=None, width=dp(20),
+                              halign="right"))
+        line.add_widget(Label(text=card["name"], size=theme.FONT_SMALL,
+                              colour=theme.TEXT, shorten=True))
+        row.add_widget(line)
+        return row
 
     def _act(self):
         if self._deck:

@@ -32,8 +32,8 @@ class PlayModesScreen(BaseScreen):
 
         panel = Panel(size_hint_y=None, height=dp(72))
         panel.add_widget(Label(
-            text="SP Play follows the zones and pays rewards. "
-                 "Local Skirmish is a casual match with no rewards.",
+            text="Both modes pay gold, items and quest progress. "
+                 "Only SP Play beats zone rivals and opens new zones.",
             size=theme.FONT_SMALL, colour=theme.MUTED, wrap=True, shorten=True,
         ))
         self.body.add_widget(panel)

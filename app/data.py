@@ -111,9 +111,9 @@ def decks(include_defaults: bool = True, mode: str | None = None,
 
 
 def deck_cards(deck_id: str) -> list[dict]:
-    """The cards inside one deck: name and how many copies, sorted by name."""
+    """The cards inside one deck, with the type and colours for a preview."""
     _card_economy, _game_assets, loader = _engine()
-    names = {_card_key(row): row["name"] for row in cards(owned_only=False)}
+    catalog = {_card_key(row): row for row in cards(owned_only=False)}
     try:
         raw = loader.load_all_decks()
     except Exception as exc:
@@ -127,11 +127,15 @@ def deck_cards(deck_id: str) -> list[dict]:
         number = _int(entry.get("card_number"))
         set_id = str(entry.get("set_identifier") or "SET1").upper()
         key = f"{set_id}:{number}"
+        card = catalog.get(key, {})
         rows.append({
             "number": number,
             "set": set_id,
-            "name": names.get(key, f"Card {number}"),
+            "name": card.get("name") or f"Card {number}",
             "quantity": _int(entry.get("quantity")),
+            "type": str(card.get("type") or "ACTION").upper(),
+            "costs": card.get("costs") or {},
+            "text": card.get("text") or "",
         })
     rows.sort(key=lambda row: (row["name"].lower(), row["number"]))
     return rows

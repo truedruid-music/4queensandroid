@@ -2069,20 +2069,16 @@ class MatchScreen(Screen):
         self._journey_chip.opacity = 0
         bar.add_widget(self._journey_chip)
         bar.add_widget(Label(text="", size=theme.FONT_MICRO))
+        self._opp_diff = Chip(text="AI", colour=theme.BLUE)
+        bar.add_widget(self._opp_diff)
         self._turn_chip = Chip(text="T1", colour=theme.GOLD, filled=True)
         self._turn_chip.bind(on_touch_down=self._open_phases)
         bar.add_widget(self._turn_chip)
         root.add_widget(bar)
 
-        # Opponent
-        self._opponent_panel = Panel(size_hint_y=None, height=dp(128),
+        # Opponent: the name stays off the board, so the timeline gets the room.
+        self._opponent_panel = Panel(size_hint_y=None, height=dp(100),
                                      padding=[dp(12), dp(8)], spacing=dp(3))
-        top = BoxLayout(size_hint_y=None, height=dp(24), spacing=dp(8))
-        self._opp_name = Title(text="Opponent", size=theme.FONT_HEADING, shorten=True)
-        top.add_widget(self._opp_name)
-        self._opp_diff = Chip(text="", colour=theme.BLUE)
-        top.add_widget(self._opp_diff)
-        self._opponent_panel.add_widget(top)
         # The counts, then the rival's used pile as a pill that opens it.
         counts_line = BoxLayout(size_hint_y=None, height=dp(20), spacing=dp(8))
         self._opp_counts = Label(text="", size=theme.FONT_MICRO, colour=theme.MUTED,
@@ -2203,7 +2199,8 @@ class MatchScreen(Screen):
                             size_hint_y=None, height=dp(16))
         left.add_widget(self._power)
         line.add_widget(left)
-        self._end_button = PrimaryButton(text="END PHASE", on_tap=lambda _b: self._end())
+        self._end_button = PrimaryButton(text="END PHASE", height=dp(48),
+                                         on_tap=lambda _b: self._end())
         self._end_button.size_hint_x = None
         self._end_button.width = dp(140)
         line.add_widget(self._end_button)
@@ -2516,7 +2513,6 @@ class MatchScreen(Screen):
         if self._phase_sheet is not None and self._phase_sheet.parent is self:
             self._phase_sheet.show(state.get("phase", ""), state.get("turn", 0),
                                    state.get("active_seat") == "PLAYER_TURN")
-        self._opp_name.text = self.opponent.get("name", "Opponent")
         difficulty = self.opponent.get("difficulty", "")
         self._opp_diff.text = difficulty.title() if difficulty else "AI"
         self._opp_counts.text = (
