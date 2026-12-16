@@ -137,7 +137,20 @@ class HeadlessModals:
     # The real helper is a single shared object; the rules read this flag.
     IsModalOpen = False
 
+    # The rules create their own ``Modal_Helper()`` in a few places (player.py
+    # cost prompts, for example). One shared instance makes those prompts reach
+    # the same answer hook the match uses.
+    _shared: "HeadlessModals | None" = None
+
+    def __new__(cls):
+        if cls._shared is None:
+            cls._shared = super().__new__(cls)
+        return cls._shared
+
     def __init__(self) -> None:
+        if getattr(self, "_ready", False):
+            return
+        self._ready = True
         self.log: list[str] = []
         self.prompts: list[dict[str, Any]] = []
         # Set to True when a prompt arrives that the policy cannot answer. The
@@ -148,6 +161,14 @@ class HeadlessModals:
         # the phone shows the sheet on another thread and returns the answer
         # from here. The desktop and the tests leave it as None.
         self.answer_hook: Callable[[str, dict[str, Any]], Any] | None = None
+
+    def reset(self) -> None:
+        """Start a new match with clean prompt state."""
+        self.log = []
+        self.prompts = []
+        self.unanswered = 0
+        self.choice_policy = None
+        self.answer_hook = None
 
     # ── helpers ────────────────────────────────────────────────────────────
     def _note(self, kind: str, text: Any, options: Iterable[Any] | None = None) -> None:
@@ -447,6 +468,7 @@ def install() -> HeadlessModals:
     Call this before importing any rule module.
     """
     modals = HeadlessModals()
+    modals.reset()
 
     # The rules do: from modal_example import Modal_Helper
     sys.modules["modal_example"] = _module("modal_example", Modal_Helper=HeadlessModals)

@@ -302,8 +302,9 @@ class Match:
             return False
         me = self.context.current_player
         try:
-            costs = dict(getattr(card, "mana_cost", {}) or {})
-            if not me.can_afford_cost(costs, int(getattr(card, "girl_cost", 0) or 0)):
+            girl_cost = int(getattr(card, "girl_cost", 0) or 0)
+            if not any(me.can_afford_cost(costs, girl_cost)
+                       for costs in _cost_variants(me, card)):
                 return False
         except Exception:
             return False
@@ -694,6 +695,30 @@ def _zone(context, player, state_name: str) -> list:
         return list(getter(getattr(CurrentState, state_name)) or [])
     except Exception:
         return []
+
+
+def _cost_variants(player, card) -> list[dict[str, int]]:
+    """Mana costs the card may have now, after a next-cost reduction.
+
+    A reduction of N can come off any one colour the card costs. Each variant
+    is one possible choice, so the UI can mark the card playable when any
+    choice can be paid.
+    """
+    base = dict(getattr(card, "mana_cost", {}) or {})
+    kind = getattr(getattr(card, "card_type", None), "name", "")
+    try:
+        adjustment = int((getattr(player, "next_cost_adjustments", {}) or {}).get(kind, 0) or 0)
+    except Exception:
+        adjustment = 0
+    if adjustment <= 0:
+        return [base]
+    variants = []
+    for color, amount in base.items():
+        if amount > 0:
+            preview = base.copy()
+            preview[color] = max(0, amount - adjustment)
+            variants.append(preview)
+    return variants or [base]
 
 
 def _card_row(card, playable: bool = False, activatable: bool = False) -> dict[str, Any]:
