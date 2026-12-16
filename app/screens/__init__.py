@@ -12,7 +12,9 @@ from app.screens.play_modes import PlayModesScreen
 from app.screens.quests import QuestsScreen
 from app.screens.settings import SettingsScreen
 from app.screens.store import StoreScreen
+from app.screens.tutorial import TutorialScreen
 
 __all__ = ["BaseScreen", "CardsScreen", "CupScreen", "DeckBuilderScreen",
            "DecksScreen", "HeroinesScreen", "HomeScreen", "PlayModesScreen",
-           "PlayScreen", "QuestsScreen", "SettingsScreen", "StoreScreen"]
+           "PlayScreen", "QuestsScreen", "SettingsScreen", "StoreScreen",
+           "TutorialScreen"]

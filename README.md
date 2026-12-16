@@ -169,6 +169,10 @@ large bold serif type: gold `YOUR TURN`, blue `RIVAL'S TURN`, and red
 Rules that ask a question (pick a mana colour, pick two cards, pick from a card
 list) show a sheet, and the game waits for the tap.
 
+Learn to Play, the first row under MORE on Home, is a scrolling page for new
+players: the goal, how a turn runs, the five card types, the deckbuilding
+rules, core words and a keyword glossary.
+
 The Store sells card packs for gold: a tap arms the row and a second tap buys
 one. Your unopened packs sit under it: a tap opens one and reveals its 7 cards
 one at a time (REVEAL NEXT, or SKIP for the full list of NEW or DUPLICATE

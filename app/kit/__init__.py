@@ -269,6 +269,10 @@ class Tappable(ButtonBehavior, Panel):
 
     def __init__(self, **kwargs):
         self._tap_touch = None
+        # Extra touches held on the same widget while the first one is down.
+        # A phone can send two copies of one tap (the finger and a synthetic
+        # mouse touch); both must count as the same press.
+        self._tap_others = []
         self._tap_start = (0.0, 0.0)
         self._tap_moved = False
         super().__init__(**kwargs)
@@ -307,13 +311,18 @@ class Tappable(ButtonBehavior, Panel):
     def on_touch_down(self, touch):
         handled = super().on_touch_down(touch)
         if handled:
-            self._tap_touch = touch
-            self._tap_start = touch.pos
-            self._tap_moved = False
+            if self._tap_touch is None:
+                self._tap_touch = touch
+                self._tap_start = touch.pos
+                self._tap_moved = False
+            elif touch not in self._tap_others:
+                self._tap_others.append(touch)
         return handled
 
     def on_touch_move(self, touch):
         if touch is not self._tap_touch:
+            if touch in self._tap_others:
+                return True
             return super().on_touch_move(touch)
         if not self._tap_moved:
             if (abs(touch.x - self._tap_start[0]) > dp(16)
@@ -325,14 +334,20 @@ class Tappable(ButtonBehavior, Panel):
         return True
 
     def on_touch_up(self, touch):
-        if touch is self._tap_touch:
-            moved = self._tap_moved
-            self._tap_touch = None
-            self._tap_moved = False
-            if moved:
-                # A drag is not a tap. The look is already back.
+        if touch is not self._tap_touch:
+            if touch in self._tap_others:
+                # The second copy of the press ends: drop it with no tap.
+                self._tap_others.remove(touch)
                 touch.ungrab(self)
                 return True
+            return super().on_touch_up(touch)
+        moved = self._tap_moved
+        self._tap_touch = None
+        self._tap_moved = False
+        if moved:
+            # A drag is not a tap. The look is already back.
+            touch.ungrab(self)
+            return True
         return super().on_touch_up(touch)
 
     def _scroll_by(self, touch) -> None:

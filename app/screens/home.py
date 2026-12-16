@@ -47,6 +47,10 @@ class HomeScreen(BaseScreen):
 
         self.section("MORE")
         self.body.add_widget(ListRow(
+            title="Learn to Play", subtitle="Goal, deck rules and keywords",
+            on_tap=lambda _row: self.nav("tutorial"),
+        ))
+        self.body.add_widget(ListRow(
             title="Court Cup", subtitle="Beat four rivals in a row",
             on_tap=lambda _row: self.nav("cup"),
         ))

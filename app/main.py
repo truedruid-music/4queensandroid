@@ -40,6 +40,7 @@ from app.match import MatchScreen  # noqa: E402
 from app.screens import (  # noqa: E402
     CardsScreen, CupScreen, DeckBuilderScreen, DecksScreen, HeroinesScreen, HomeScreen,
     PlayModesScreen, PlayScreen, QuestsScreen, SettingsScreen, StoreScreen,
+    TutorialScreen,
 )
 
 
@@ -75,6 +76,7 @@ class QueensApp(App):
             ("store", StoreScreen),
             ("heroines", HeroinesScreen),
             ("cup", CupScreen),
+            ("tutorial", TutorialScreen),
             ("match", MatchScreen),
         ):
             self.manager.add_widget(factory(name=name, nav=self.go))

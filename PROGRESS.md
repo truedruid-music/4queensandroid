@@ -1,9 +1,26 @@
 # Progress note
 
-Last updated: 2026-12-14.
+Last updated: 2026-12-15.
 
 ## Done
 
+- **Phase 9ac (Learn to Play)**: a new `TutorialScreen` opens from a "Learn to
+  Play" row at the top of the Home screen's MORE list. It is one scrolling
+  page: the goal (control 4 Heroines at the end of your turn), how a turn runs
+  (draw, mana refill, 7-card hand limit, girl cost), the five card types, the
+  deckbuilding rules (40 cards, 4 unique Heroines, Heroine mana total of 13 or
+  more not counting girl mana, 4 copies max, SP owned-only), core words (Deck,
+  Hand, Field, Used Pile, Mana, Capacity) and an alphabetical glossary of the
+  13 keywords in the current card pool. The wording follows the rules that
+  `data.deck_issues` and the engine validator enforce. Check: `--shot tutorial`
+  and `--shot home` render, and the screen compiles.
+- **Phase 9ab (one tap is one press)**: a pack reveal advanced two cards per
+  tap on the phone. A tap can reach the app as two overlapping touches (the
+  finger and a synthetic mouse copy), and `kit.Tappable` let each touch end
+  fire its own `on_tap`. `Tappable` now holds one primary touch and swallows
+  any other touch on the same widget while it is down, so the press acts
+  once. Check: two touches on REVEAL NEXT move the card counter 0 -> 1, and two
+  single taps move it 1 -> 2 -> 3.
 - **Phase 0**: fork, `tools/sync_engine.py`, an AI-vs-AI match. Commit `e54cdcd`.
 - **Phase 1**: `engine/facade.py` and `engine/headless_modals.py`. A full match
   runs with no Kivy widgets. Check: `KIVY_NO_ARGS=1 PYTHONPATH=engine python tests/phase1_no_widgets.py`.
