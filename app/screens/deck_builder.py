@@ -56,7 +56,7 @@ class StepperRow(Panel):
         kwargs.setdefault("padding", [dp(10), dp(6)])
         kwargs.setdefault("spacing", dp(8))
         kwargs.setdefault("colour", theme.BG_SOFT)
-        # The same stripe the Cards screen gives the card.
+        # The same stripe the collection screen gives the card.
         kwargs.setdefault("tint", theme.card_colours(card.get("costs"), card.get("type"),
                                                    card.get("text")))
         super().__init__(**kwargs)

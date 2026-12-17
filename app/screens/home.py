@@ -23,7 +23,7 @@ class HomeScreen(BaseScreen):
         tiles = [
                         (">", "Play", f"{overview['opponents']} rivals", "play"),
             ("#", "Decks", f"{overview['decks']} saved", "decks"),
-            ("*", "Cards", f"{overview['owned']} of {overview['total']}", "cards"),
+            ("*", "Card Collection", f"{overview['owned']} of {overview['total']}", "cards"),
             ("+", "Store", f"{overview['currency']} gold", "store"),
         ]
         for glyph, title, status, target in tiles:
@@ -49,6 +49,10 @@ class HomeScreen(BaseScreen):
         self.body.add_widget(ListRow(
             title="Court Cup", subtitle="Beat four rivals in a row",
             on_tap=lambda _row: self.nav("cup"),
+        ))
+        self.body.add_widget(ListRow(
+            title="Card Glossary", subtitle="Search every card in the legal sets",
+            on_tap=lambda _row: self.nav("glossary"),
         ))
         self.body.add_widget(ListRow(
             title="Heroines", subtitle="Affection, colour and their cards",

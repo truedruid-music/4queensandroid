@@ -38,8 +38,8 @@ from kivy.uix.screenmanager import NoTransition, ScreenManager  # noqa: E402
 from app import audio, data, fonts, storage, theme  # noqa: E402
 from app.match import MatchScreen  # noqa: E402
 from app.screens import (  # noqa: E402
-    CardsScreen, CupScreen, DeckBuilderScreen, DecksScreen, HeroinesScreen, HomeScreen,
-    PlayScreen, QuestsScreen, SettingsScreen, StoreScreen,
+    CardGlossaryScreen, CardsScreen, CupScreen, DeckBuilderScreen, DecksScreen,
+    HeroinesScreen, HomeScreen, PlayScreen, QuestsScreen, SettingsScreen, StoreScreen,
 )
 
 
@@ -68,6 +68,7 @@ class QueensApp(App):
             ("play", PlayScreen),
             ("settings", SettingsScreen),
             ("cards", CardsScreen),
+            ("glossary", CardGlossaryScreen),
             ("decks", DecksScreen),
             ("deckbuilder", DeckBuilderScreen),
             ("quests", QuestsScreen),

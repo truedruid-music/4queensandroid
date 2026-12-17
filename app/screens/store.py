@@ -1,11 +1,11 @@
-"""Store: gold buys card packs, and a pack opens into cards.
+"""Store: gold buys card packs and Silver Keys.
 
-One row per pack, with its price and how many cards are inside. The first tap
-arms the row and the second tap buys, so a slow scroll never costs gold by
-accident. Your unopened packs sit under it: a tap opens one and the cards are
-revealed one at a time, face first. S and S+ cards throw a burst of sparks.
-After the last card (or SKIP) they are listed with their name, type and rarity.
-Tap a card to see its face.
+A tap arms an offer and a second tap buys, so a slow scroll never costs gold
+by accident. A Silver Key runs the Silver Spin for packs or gifts. Your
+unopened packs sit below: a tap opens one and the cards are revealed one at a
+time, face first. S and S+ cards throw a burst of sparks. After the last card
+(or SKIP) they are listed with their name, type and rarity. Tap a card to see
+its face.
 """
 
 from __future__ import annotations
@@ -25,15 +25,26 @@ from app.screens.base import BaseScreen
 # The revealed card face keeps its own 360 x 640 ratio.
 REVEAL_CARD_WIDTH = 216
 
+# One label and colour for each Silver Spin reel symbol.
+SPIN_SYMBOLS = {
+    "P": ("PACK", theme.BLUE),
+    "G": ("GIFT", theme.MANA["PINK"]),
+    "K": ("KEY", theme.SILVER),
+    "M": ("MIXER", theme.MANA["VIOLET"]),
+    "H": ("HERO", theme.GOLD),
+    "C": ("FX", theme.MUTED),
+}
+
 
 class StoreScreen(BaseScreen):
     heading = "Store"
 
     def __init__(self, nav=None, **kwargs):
         # build() runs inside BaseScreen.__init__, so set the state first.
-        self._armed = False
+        self._armed = ""
         self._status = ""
         self._pack = None
+        self._spin = None
         self._reveal_index = 0
         self._reveal_face = None
         self._shield = None
@@ -69,7 +80,9 @@ class StoreScreen(BaseScreen):
 
     # ── what is on screen ───────────────────────────────────────────────────
     def build(self) -> None:
-        if self._pack is None:
+        if self._spin is not None:
+            self._build_spin()
+        elif self._pack is None:
             self._build_store()
         elif self._reveal_index < len(self._cards()):
             self._build_reveal()
@@ -81,10 +94,31 @@ class StoreScreen(BaseScreen):
 
     def _build_store(self) -> None:
         offer = data.pack_offer()
+        key_offer = data.silver_key_offer()
         held = data.pack_count()
+        keys = data.silver_key_count()
 
         self.section("PACKS FOR SALE")
         self.body.add_widget(self._pack_row(offer))
+
+        self.section(f"SILVER KEYS  \u00b7  {keys} HELD")
+        self.body.add_widget(self._key_row(key_offer))
+        if keys:
+            self.body.add_widget(ListRow(
+                title="Silver Spin",
+                subtitle="Use 1 key for a chance at packs and gifts",
+                chips=["SPIN"],
+                tint=[theme.SILVER],
+                colour=theme.PANEL_2,
+                border=theme.SILVER,
+                on_tap=lambda _row: self._do_spin(),
+            ))
+        else:
+            self.body.add_widget(Label(
+                text="No Silver Keys. Buy one above.",
+                size=theme.FONT_SMALL, colour=theme.DIM,
+                size_hint_y=None, height=dp(24),
+            ))
 
         if self._status:
             self.body.add_widget(self._status_panel(self._status))
@@ -106,7 +140,7 @@ class StoreScreen(BaseScreen):
                 size_hint_y=None, height=dp(24),
             ))
 
-        note = Panel(size_hint_y=None, height=dp(64),
+        note = Panel(size_hint_y=None, height=dp(86),
                      colour=theme.BG_SOFT, border=theme.LINE)
         note.add_widget(Label(
             text=f"A pack holds {offer['count']} cards. The last one is A or better.",
@@ -115,6 +149,10 @@ class StoreScreen(BaseScreen):
         note.add_widget(Label(
             text="A card stops at 4 copies; a heroine stops at 1.",
             size=theme.FONT_SMALL, colour=theme.MUTED,
+            size_hint_y=None, height=dp(20), shorten=True))
+        note.add_widget(Label(
+            text="A Silver Spin wins packs or gifts for your heroines.",
+            size=theme.FONT_SMALL, colour=theme.SILVER,
             size_hint_y=None, height=dp(20), shorten=True))
         self.body.add_widget(note)
 
@@ -198,7 +236,7 @@ class StoreScreen(BaseScreen):
     def _pack_row(self, offer: dict) -> ListRow:
         balance = data.currency()
         short = offer["price"] - balance
-        if self._armed:
+        if self._armed == "pack":
             chips, colour, border = [f"Buy {offer['price']}"], theme.PANEL_2, theme.GOLD
             subtitle = "Tap again to buy"
         elif short > 0:
@@ -216,6 +254,28 @@ class StoreScreen(BaseScreen):
             on_tap=lambda _row, offer=offer: self._tap_pack(offer),
         )
 
+    def _key_row(self, offer: dict) -> ListRow:
+        balance = data.currency()
+        short = offer["price"] - balance
+        if self._armed == "key":
+            chips, colour, border = [f"Buy {offer['price']}"], theme.PANEL_2, theme.GOLD
+            subtitle = "Tap again to buy"
+        elif short > 0:
+            chips, colour, border = [str(offer["price"])], theme.BG_SOFT, theme.LINE
+            subtitle = f"1 Silver Spin  \u00b7  need {short} more gold"
+        else:
+            chips, colour, border = [str(offer["price"])], theme.BG_SOFT, theme.LINE
+            subtitle = "1 Silver Spin  \u00b7  win packs and gifts"
+        return ListRow(
+            title=offer["name"],
+            subtitle=subtitle,
+            chips=chips,
+            tint=[theme.SILVER],
+            colour=colour,
+            border=border,
+            on_tap=lambda _row, offer=offer: self._tap_key(offer),
+        )
+
     def _status_panel(self, text: str) -> Panel:
         note = Panel(size_hint_y=None, height=dp(44),
                      colour=theme.PANEL_2, border=theme.GOLD)
@@ -227,12 +287,12 @@ class StoreScreen(BaseScreen):
     # ── buying ──────────────────────────────────────────────────────────────
     def _tap_pack(self, offer: dict) -> None:
         """First tap arms the row. The second tap buys the pack."""
-        if not self._armed:
-            self._armed = True
+        if self._armed != "pack":
+            self._armed = "pack"
             self._status = ""
             self._refresh()
             return
-        self._armed = False
+        self._armed = ""
         answer = data.buy_pack()
         if answer.get("error"):
             self._status = answer["error"]
@@ -241,6 +301,112 @@ class StoreScreen(BaseScreen):
                             f"{answer['balance']} gold left.")
         self._refresh()
 
+    def _tap_key(self, offer: dict) -> None:
+        """First tap arms the row. The second tap buys a Silver Key."""
+        if self._armed != "key":
+            self._armed = "key"
+            self._status = ""
+            self._refresh()
+            return
+        self._armed = ""
+        answer = data.buy_silver_key()
+        if answer.get("error"):
+            self._status = answer["error"]
+        else:
+            self._status = (f"Bought 1 {answer['name']} for {answer['price']} gold. "
+                            f"{answer['balance']} gold left. You hold {answer['held']}.")
+        self._refresh()
+
+    # ── the silver spin ────────────────────────────────────────────────────
+    def _do_spin(self) -> None:
+        answer = data.silver_spin()
+        if answer.get("error"):
+            self._status = str(answer["error"])
+            self._spin = None
+            self._refresh()
+            return
+        self._pack = None
+        self._reveal_index = 0
+        self._reveal_face = None
+        self._spin = answer
+        self._status = ""
+        self._refresh()
+
+    def _build_spin(self) -> None:
+        spin = self._spin or {}
+        self.section("SILVER SPIN RESULT")
+        reels = [str(s) for s in (spin.get("reels") or [])]
+        if reels:
+            row = BoxLayout(orientation="horizontal", size_hint_y=None,
+                            height=dp(64), spacing=dp(8))
+            for symbol in reels[:3]:
+                row.add_widget(self._reel_box(symbol))
+            self.body.add_widget(row)
+
+        won = bool(spin.get("is_win"))
+        name = str(spin.get("item_name") or "Nothing")
+        self.body.add_widget(Title(
+            text=name if won else "No Match",
+            size=theme.FONT_TITLE,
+            colour=theme.SILVER if won else theme.MUTED,
+            size_hint_y=None, height=dp(34), shorten=True,
+        ))
+        lines = self._spin_lines(spin)
+        if lines:
+            panel = Panel(size_hint_y=None, height=dp(20 + 24 * len(lines)),
+                          padding=[dp(12), dp(8)], spacing=dp(4),
+                          colour=theme.BG_SOFT, border=theme.LINE)
+            for line in lines:
+                panel.add_widget(Label(text=line, size=theme.FONT_SMALL,
+                                       colour=theme.MUTED, size_hint_y=None,
+                                       height=dp(20), shorten=True))
+            self.body.add_widget(panel)
+        self.body.add_widget(Label(
+            text=f"Silver Keys: {spin.get('keys_left', 0)}   \u00b7   "
+                 f"Packs: {spin.get('packs_left', 0)}",
+            size=theme.FONT_SMALL, colour=theme.SILVER,
+            size_hint_y=None, height=dp(24),
+        ))
+
+    def _reel_box(self, symbol: str) -> Panel:
+        label, colour = SPIN_SYMBOLS.get(symbol, ("?", theme.MUTED))
+        box = Panel(size_hint=(1, 1), colour=theme.PANEL_2, border=colour,
+                    padding=[dp(4), dp(6)])
+        box.add_widget(Label(text=label, size=theme.FONT_SMALL, colour=colour,
+                             halign="center"))
+        return box
+
+    def _spin_lines(self, spin: dict) -> list[str]:
+        item_id = str(spin.get("item_id") or "")
+        if not spin.get("is_win"):
+            return ["The reels did not match. Try another key."]
+        if item_id == data.PACK_ITEM:
+            return ["The pack is under YOUR PACKS, ready to open."]
+        if item_id.startswith("gift_"):
+            gift = spin.get("gift") or {}
+            bits = []
+            if gift.get("tier"):
+                bits.append(f"Tier {gift['tier']}")
+            if gift.get("vibe"):
+                bits.append(f"{gift['vibe']} gift")
+            if gift.get("affection"):
+                bits.append(f"+{gift['affection']}% affection")
+            lines = ["  \u00b7  ".join(bits)] if bits else []
+            lines.append("Give it to a heroine from the Heroines screen.")
+            return lines
+        if spin.get("heroine"):
+            hero = spin["heroine"]
+            lines = []
+            if hero.get("added"):
+                lines.append(f"{hero['name']} joined your collection.")
+            lines.append(f"{hero['name']} gained {data.SPIN_HEROINE_AFFECTION}% affection.")
+            return lines
+        if item_id == data.SILVER_KEY_ITEM:
+            return ["Your key came back. Spin again."]
+        if item_id == "golden_key":
+            return ["A Golden Key is now in your inventory."]
+        return ["Added to your inventory."]
+
     # ── opening ─────────────────────────────────────────────────────────────
     def _open_pack(self) -> None:
         answer = data.open_pack()
@@ -248,6 +414,7 @@ class StoreScreen(BaseScreen):
             self._status = answer["error"]
             self._refresh()
             return
+        self._spin = None
         self._pack = answer
         self._reveal_index = 0
         self._status = ""
@@ -270,6 +437,12 @@ class StoreScreen(BaseScreen):
         self._refresh()
 
     def _tap_main(self) -> None:
+        if self._spin is not None:
+            if data.silver_key_count() > 0:
+                self._do_spin()
+            else:
+                self._back_to_store()
+            return
         if self._pack is None:
             self._back_to_store()
             return
@@ -282,6 +455,9 @@ class StoreScreen(BaseScreen):
             self._back_to_store()
 
     def _tap_second(self) -> None:
+        if self._spin is not None:
+            self._back_to_store()
+            return
         cards = self._cards()
         if self._pack is not None and self._reveal_index < len(cards):
             self._skip_reveal()
@@ -290,6 +466,8 @@ class StoreScreen(BaseScreen):
 
     def _back_to_store(self) -> None:
         self._pack = None
+        self._spin = None
+        self._armed = ""
         self._reveal_index = 0
         self._reveal_face = None
         self._status = ""
@@ -314,6 +492,22 @@ class StoreScreen(BaseScreen):
 
     # ── the footer ──────────────────────────────────────────────────────────
     def _paint_footer(self) -> None:
+        if self._spin is not None:
+            left = data.silver_key_count()
+            self._note.text = (f"{left} silver key{'s' if left != 1 else ''} left."
+                               if left else "No Silver Keys left.")
+            self._main.set_text("SPIN AGAIN" if left else "BACK TO STORE")
+            if left:
+                self._store_button.set_text("STORE")
+                self._store_button.width = dp(96)
+                self._store_button.opacity = 1
+            else:
+                self._store_button.width = 0
+                self._store_button.opacity = 0
+            self._footer_panel.opacity = 1
+            self._footer_panel.height = dp(112)
+            self.footer.height = dp(112)
+            return
         if self._pack is None:
             # A zero-height panel still draws its children, so hide the panel.
             self._footer_panel.height = 0
@@ -380,3 +574,9 @@ class StoreScreen(BaseScreen):
         if data.pack_count() <= 0:
             data.buy_pack()
         self._open_pack()
+
+    def demo_spin(self) -> None:
+        """Run one Silver Spin for the screenshot runner."""
+        if data.silver_key_count() <= 0:
+            data.buy_silver_key()
+        self._do_spin()

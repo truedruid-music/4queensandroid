@@ -390,7 +390,7 @@ class CardRow(Tappable):
         self._usable = bool(card.get("playable") or card.get("activatable"))
         kwargs.setdefault("colour", theme.PANEL_2 if self._usable else theme.BG_SOFT)
         kwargs.setdefault("border", theme.GOLD_DIM if self._usable else theme.LINE)
-        # A hand card wears the same colours as its row on the Cards screen.
+        # A hand card wears the same colours as its row on the collection screen.
         kwargs.setdefault("tint", theme.card_colours(card.get("cost"), card.get("type"),
                                                    card.get("text")))
         super().__init__(**kwargs)
@@ -1866,7 +1866,7 @@ class MatchScreen(Screen):
         root.add_widget(bar)
 
         # Opponent
-        self._opponent_panel = Panel(size_hint_y=None, height=dp(128),
+        self._opponent_panel = Panel(size_hint_y=None, height=dp(132),
                                      padding=[dp(12), dp(8)], spacing=dp(3))
         top = BoxLayout(size_hint_y=None, height=dp(24), spacing=dp(8))
         self._opp_name = Title(text="Opponent", size=theme.FONT_HEADING, shorten=True)
@@ -1896,14 +1896,21 @@ class MatchScreen(Screen):
         girls_scroll.add_widget(self._opp_girls)
         girls_line.add_widget(girls_scroll)
         self._opponent_panel.add_widget(girls_line)
+        # The rival's events and charms: blue pills, one tap each to read.
+        field_line = BoxLayout(size_hint_y=None, height=dp(20))
+        field_scroll = ScrollView(do_scroll_x=True, do_scroll_y=False,
+                                  bar_width=0, size_hint_y=None, height=dp(20))
+        self._opp_cards = BoxLayout(orientation="horizontal", size_hint=(None, 1),
+                                    spacing=dp(4))
+        self._opp_cards.bind(minimum_width=self._opp_cards.setter("width"))
+        field_scroll.add_widget(self._opp_cards)
+        field_line.add_widget(field_scroll)
+        self._opponent_panel.add_widget(field_line)
         # The rival's mana, colour by colour, on the same lines as your own.
         opp_mana_line = BoxLayout(size_hint_y=None, height=dp(18))
         self._opp_mana = ManaRow()
         opp_mana_line.add_widget(self._opp_mana)
         self._opponent_panel.add_widget(opp_mana_line)
-        self._opp_field = Label(text="", size=theme.FONT_MICRO, colour=theme.DIM,
-                                shorten=True, size_hint_y=None, height=dp(16))
-        self._opponent_panel.add_widget(self._opp_field)
         root.add_widget(self._opponent_panel)
 
         # Timeline
@@ -2311,10 +2318,7 @@ class MatchScreen(Screen):
         self._paint_used(me, op)
         rival_field = actions.get("opponent_field", [])
         self._paint_opp_girls(rival_field)
-        others = [c.get("name", "") for c in rival_field
-                  if str(c.get("type", "")).upper() != "HEROINE"]
-        self._opp_field.text = ("FIELD  " + "  ·  ".join(others) if others
-                                else "No other cards on the field.")
+        self._paint_opp_cards(rival_field)
 
         # A mana step gets a small signed number that floats down from the pip.
         mine_steps = self._pool_change("me", me.get("pool", {}))
@@ -2624,7 +2628,7 @@ class MatchScreen(Screen):
                                            if tag.parent is self else None))
         drift.start(tag)
 
-    # ── the rival's heroines ───────────────────────────────────────────────
+    # ── the rival's field ──────────────────────────────────────────────────
     def _paint_opp_girls(self, field) -> None:
         """Gold pills, one per heroine the rival controls. Each answers a tap."""
         girls = [c for c in (field or [])
@@ -2641,11 +2645,30 @@ class MatchScreen(Screen):
         for card in girls:
             chip = Chip(text=card.get("name", "Heroine"), colour=theme.GOLD,
                         filled=True, min_height=dp(18))
-            chip.bind(on_touch_down=lambda c, touch, data=card: self._tap_girl(data, c, touch))
+            chip.bind(on_touch_down=lambda c, touch, data=card: self._tap_rival_card(data, c, touch))
             self._opp_girls.add_widget(chip)
 
-    def _tap_girl(self, card, chip, touch):
-        """Read one of the rival's heroines. The card is read-only here."""
+    def _paint_opp_cards(self, field) -> None:
+        """Blue pills, one per event or charm the rival controls. Each answers a tap."""
+        cards = [c for c in (field or [])
+                 if str(c.get("type", "")).upper() != "HEROINE"]
+        self._opp_cards.clear_widgets()
+        if not cards:
+            self._opp_cards.add_widget(Label(text="No events or charms on the field.",
+                                             size=theme.FONT_MICRO, colour=theme.DIM,
+                                             size_hint_x=None, width=dp(230)))
+            return
+        self._opp_cards.add_widget(Label(text="EVENTS & CHARMS", size=theme.FONT_MICRO,
+                                         colour=theme.BLUE, size_hint_x=None,
+                                         width=dp(116)))
+        for card in cards:
+            chip = Chip(text=card.get("name", "Card"), colour=theme.BLUE,
+                        filled=True, min_height=dp(18))
+            chip.bind(on_touch_down=lambda c, touch, data=card: self._tap_rival_card(data, c, touch))
+            self._opp_cards.add_widget(chip)
+
+    def _tap_rival_card(self, card, chip, touch):
+        """Read one of the rival's field cards. The card is read-only here."""
         if not chip.collide_point(*touch.pos) or touch.button != "left":
             return False
         self._inspect(card)

@@ -1,4 +1,4 @@
-"""Cards: the collection, one text row per card.
+"""Card Collection: the cards the player owns, one text row per card.
 
 No art here. A row says the card's name, its type, its cost and how many copies
 the player has. Tap a row to read the full text in place.
@@ -21,7 +21,7 @@ def _cost_text(costs: dict) -> str:
 
 
 class CardsScreen(BaseScreen):
-    heading = "Cards"
+    heading = "Card Collection"
 
     def build(self) -> None:
         counts = data.collection()
