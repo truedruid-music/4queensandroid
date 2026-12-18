@@ -789,6 +789,19 @@ class RelayClient:
         except requests.RequestException as exc:
             print(f"[RelayClient] send_match_end failed: {exc}")
 
+    def poll_mulligan_complete(self, match_id: str) -> bool:
+        """Ask the relay if both players kept their hand (HTTP fallback)."""
+        try:
+            resp = requests.get(
+                f"{self.server_url}/poll_mulligan/{match_id}",
+                timeout=3,
+            )
+            if resp.ok:
+                return bool(resp.json().get("complete"))
+        except (requests.RequestException, ValueError):
+            pass
+        return False
+
     def send_mulligan_response(self, match_id: str, keep_hand: bool) -> None:
         """Send mulligan decision to the relay."""
         try:

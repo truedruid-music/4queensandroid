@@ -12,6 +12,7 @@ pushes a snapshot when a phase or turn hands over.
 
 from __future__ import annotations
 
+import queue
 import random
 import time
 import traceback
@@ -78,6 +79,14 @@ class NetworkSession:
         self._pending_pushes: list[tuple[int, dict, dict | None]] = []
         self._result_pending = False
         self._pending_counter_complete = False
+
+        # Mulligan HTTP fallback + held snapshots (see tick / poll_messages).
+        self._mulligan_sent = False
+        self._mulligan_poll_at = 0.0
+        self._mulligan_poll_inflight = False
+        self._extra: "queue.Queue[dict]" = queue.Queue()
+        self._pending_snapshot = None
+        self._pending_initial_push = False
 
         self._pending_decision: dict | None = None
         self._resolved_decision_ids: set[str] = set()
@@ -206,6 +215,7 @@ class NetworkSession:
     def send_mulligan(self, keep_hand: bool) -> None:
         if self.net_client is None or not self.match_id:
             return
+        self._mulligan_sent = True
         try:
             self.net_client.send_mulligan_response(self.match_id, bool(keep_hand))
         except Exception as exc:
@@ -549,12 +559,54 @@ class NetworkSession:
                 messages.extend(self.net_client.pop_messages())
             except Exception as exc:
                 print(f"[net] HTTP pop failed: {exc}")
+        while True:
+            try:
+                messages.append(self._extra.get_nowait())
+            except queue.Empty:
+                break
         mulligan = [m for m in messages if m.get("type") == "mulligan_complete"]
         rest = [m for m in messages if m.get("type") != "mulligan_complete"]
         return mulligan + rest
 
     def tick(self) -> None:
         self.flush_pending()
+        ctx = self.context
+        phase = getattr(getattr(ctx, "CurrentGameState", None), "name", "") if ctx else ""
+        if phase == "PRE_GAME" and self.net_client is not None and self.match_id and self._mulligan_sent:
+            # Fallback for a missed WebSocket mulligan_complete: ask the relay
+            # over HTTP so a late socket cannot leave us in PRE_GAME forever.
+            now = time.time()
+            if not self._mulligan_poll_inflight and now - self._mulligan_poll_at >= 1.0:
+                self._mulligan_poll_at = now
+                self._mulligan_poll_inflight = True
+                client, match_id = self.net_client, self.match_id
+
+                def _poll():
+                    try:
+                        found = bool(client.poll_mulligan_complete(match_id))
+                    except Exception:
+                        found = False
+                    if found:
+                        self._extra.put({
+                            "type": "mulligan_complete",
+                            "payload": {"ready": True, "keep_hand": True},
+                        })
+                    self._mulligan_poll_inflight = False
+
+                import threading
+                threading.Thread(target=_poll, daemon=True).start()
+        # A snapshot that arrived in PRE_GAME was held back; apply it now.
+        if phase != "PRE_GAME" and ctx is not None and self._pending_snapshot is not None:
+            payload, self._pending_snapshot = self._pending_snapshot, None
+            self._extra.put({"type": "snapshot", "payload": payload})
+        # Only the active player pushes the first state, after turn 1 has
+        # auto-progressed past TURN_START (as the desktop client does).
+        if (self._pending_initial_push and ctx is not None
+                and phase not in ("", "PRE_GAME", "TURN_START")
+                and not getattr(ctx, "_timed_effects_in_progress", False)
+                and not getattr(getattr(ctx, "modals", None), "IsModalOpen", False)):
+            self._pending_initial_push = False
+            self._push_stable_snapshot()
 
     def _push_stable_snapshot(self) -> None:
         ctx = self.context
@@ -585,6 +637,8 @@ class NetworkSession:
         ctx = self.context
         if ctx is None:
             return
+        if getattr(getattr(ctx, "CurrentGameState", None), "name", "") != "PRE_GAME":
+            return  # Already started (WS push and HTTP fallback can both fire).
         keep_hand = payload.get("keep_hand", True)
         if not keep_hand:
             # The server says this player chose to redraw and the local loop
@@ -608,7 +662,7 @@ class NetworkSession:
             )
         ctx._finalize_game_start()
         if ctx.WhosTurnIsIt.name == "PLAYER_TURN":
-            self._push_stable_snapshot()
+            self._pending_initial_push = True
 
     def _handle_remote_decision_response(self, response: dict) -> None:
         decision_id = str(response.get("decision_id", ""))
@@ -725,7 +779,8 @@ class NetworkSession:
             snapshot["victory_winner"] = "USER"
 
         if getattr(ctx.CurrentGameState, "name", "") == "PRE_GAME":
-            print("[net] ignoring snapshot before mulligan finished")
+            print("[net] holding snapshot until mulligan finishes")
+            self._pending_snapshot = payload
             return
 
         try:
