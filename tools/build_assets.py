@@ -14,6 +14,8 @@ What it makes, and why:
 - ``assets/presplash.jpg``: the launch loading screen, with the Classical Sages
   logo on the app's dark background (#12100f). Buildozer wears it as the
   presplash image.
+- ``assets/title_logo.png``: the 4Queens title logo, trimmed and sized for the
+  in-app title screen shown after the presplash.
 - ``assets/icon.png``: the 4Q mark at 512 x 512, the launcher icon.
 
 Holo patterns are not copied (plan D10).
@@ -36,12 +38,14 @@ OUT_CARDS = ROOT / "assets" / "cards"
 OUT_FONTS = ROOT / "assets" / "fonts"
 OUT_CARDBACK = ROOT / "assets" / "cardback.jpg"
 OUT_SPLASH = ROOT / "assets" / "presplash.jpg"
+OUT_TITLE_LOGO = ROOT / "assets" / "title_logo.png"
 OUT_ICON = ROOT / "assets" / "icon.png"
 
 WIDTH = 360
 QUALITY = 82
 CARDBACK_WIDTH = 180
 SPLASH_WIDTH = 720
+TITLE_LOGO_WIDTH = 720
 # The same colour as android.presplash_color in buildozer.spec.
 SPLASH_BG = (18, 16, 15)
 ICON_SIZE = 512
@@ -112,6 +116,24 @@ def build_splash() -> bool:
     return True
 
 
+def build_title_logo() -> bool:
+    """The in-app title logo: trim the transparent margins and size for phones."""
+    source = SOURCE_ART / "banners" / "Logo1.png"
+    if not source.exists():
+        return False
+    with Image.open(source) as image:
+        image = image.convert("RGBA")
+        alpha = image.getchannel("A").point(lambda value: 255 if value > 24 else 0)
+        box = alpha.getbbox()
+        if box:
+            image = image.crop(box)
+        if image.width > TITLE_LOGO_WIDTH:
+            height = round(image.height * TITLE_LOGO_WIDTH / image.width)
+            image = image.resize((TITLE_LOGO_WIDTH, height), Image.LANCZOS)
+        image.save(OUT_TITLE_LOGO, "PNG", optimize=True)
+    return True
+
+
 def build_icon() -> bool:
     """The 4Q launcher icon at the 512 px square buildozer asks for."""
     source = SOURCE_ART / "flats" / "pngs" / "4Q_Icon.png"
@@ -143,12 +165,14 @@ def main() -> None:
     fonts = build_fonts()
     cardback = build_cardback()
     splash = build_splash()
+    title_logo = build_title_logo()
     icon = build_icon()
     size = sum(f.stat().st_size for f in OUT_CARDS.glob("*.jpg")) / (1024 * 1024)
     print(f"cards: {made} written, {missing} without art, {size:.1f} MB")
     print(f"fonts: {fonts} copied")
     print(f"cardback: {'written' if cardback else 'no art found'}")
     print(f"presplash: {'written' if splash else 'no art found'}")
+    print(f"title logo: {'written' if title_logo else 'no art found'}")
     print(f"icon: {'written' if icon else 'no art found'}")
     if missing:
         print("cards with no art will show a text-only sheet")

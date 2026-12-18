@@ -40,7 +40,7 @@ from app.match import MatchScreen  # noqa: E402
 from app.screens import (  # noqa: E402
     CardGlossaryScreen, CardsScreen, CupScreen, DeckBuilderScreen, DecksScreen,
     HeroinesScreen, HomeScreen, MultiplayerScreen, PlayScreen, QuestsScreen,
-    SettingsScreen, StoreScreen,
+    SettingsScreen, StoreScreen, TitleScreen,
 )
 
 
@@ -65,6 +65,7 @@ class QueensApp(App):
 
         self.manager = ScreenManager(transition=NoTransition())
         for name, factory in (
+            ("title", TitleScreen),
             ("home", HomeScreen),
             ("multiplayer", MultiplayerScreen),
             ("play", PlayScreen),
@@ -81,6 +82,7 @@ class QueensApp(App):
         ):
             self.manager.add_widget(factory(name=name, nav=self.go))
 
+        self.manager.current = "title"
         if self.shot:
             match_shots = ("match", "sheet", "result", "after", "prompt", "answered",
                            "journey")
