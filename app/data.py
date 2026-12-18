@@ -661,6 +661,63 @@ def match_reward(deck_id: str, opponent: dict, won: bool, heroines_played: int) 
     return {"gold": gold, "item": item, "balance": currency()}
 
 
+def deck_cards_for_network(deck_id: str) -> list[dict]:
+    """Cards in one deck in the shape the relay sends to an opponent: number, count, set."""
+    _card_economy, game_assets, _loader = _engine()
+    blobs = []
+    try:
+        blobs.append(game_assets.read_player_decks_xml())
+    except Exception:
+        pass
+    try:
+        blobs.append(game_assets.default_decks_bytes())
+    except Exception:
+        pass
+    for blob in blobs:
+        try:
+            root = ET.fromstring(blob)
+        except Exception:
+            continue
+        for node in root.iter("deck"):
+            if str(node.get("deck_id", "")) != str(deck_id):
+                continue
+            rows = []
+            for card in node.findall("card"):
+                number = _int(card.get("card_number"))
+                quantity = _int(card.get("quantity")) or 1
+                if number > 0:
+                    rows.append({
+                        "card_number": number,
+                        "quantity": max(1, quantity),
+                        "set_identifier": str(card.get("set_identifier") or "SET1").upper(),
+                    })
+            if rows:
+                return rows
+    return []
+
+
+def current_icon() -> str:
+    """The equipped player icon id, or empty if none is set."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        return str(card_economy.load_player_progress().get("current_icon", "") or "")
+    except Exception:
+        return ""
+
+
+def network_match_reward(won: bool, heroines_played: int) -> dict:
+    """Pay gold for an online match. No item drops or rival records are touched."""
+    card_economy, _game_assets, _loader = _engine()
+    gold = 0
+    try:
+        gold = int(card_economy.calculate_match_reward(
+            "win" if won else "loss", max(0, int(heroines_played))))
+        card_economy.add_currency(gold)
+    except Exception as exc:
+        print(f"[data] network match gold failed: {exc}")
+    return {"gold": gold, "balance": currency()}
+
+
 def heroines() -> list[dict]:
     """The 35 heroines: name, vibe and how far their affection has come."""
     card_economy, game_assets, _loader = _engine()

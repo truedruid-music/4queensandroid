@@ -95,6 +95,9 @@ class Match:
         self._db: dict | None = None
         # Heroines the player put on the field: the match reward pays per one.
         self.heroines_played = 0
+        # Set by the mobile network layer when this is an online match.
+        self.network = None
+        self._pending_counter_complete = False
 
     # ── setup ──────────────────────────────────────────────────────────────
     def begin(self) -> "Match":
@@ -130,6 +133,40 @@ class Match:
         # The coin flip can give the AI the first turn.
         if self._ai_can_act():
             self.run_ai()
+        return self
+
+    def begin_network(self, deck_id: str, opponent_deck_id: str, *, seed: int | None = None,
+                      opponent_deck_cards: list | None = None) -> "Match":
+        """Deal a deterministic online match and stop before the mulligan."""
+        from ingame_deck import InGameDeck
+
+        ctx = self.context
+        ctx.game_mode = "multiplayer"
+        db = card_database()
+
+        original = InGameDeck.load_deck
+
+        def patched(deck, deck_id="0", card_db=None, player_owner=None, deck_player_id="1"):
+            result = original(deck, deck_id, card_db, player_owner, deck_player_id)
+            if deck_player_id == "1" and not result.cards:
+                deck.cards = []
+                result = original(deck, deck_id, card_db, player_owner, "2")
+            return result
+
+        InGameDeck.load_deck = patched
+        try:
+            ctx.setup_game_state_network(
+                deck_id=str(deck_id), db_dict=db, opponent_deck_id=str(opponent_deck_id),
+                seed=seed, opponent_deck_cards=opponent_deck_cards or None,
+            )
+        finally:
+            InGameDeck.load_deck = original
+        ctx.game_mode = "multiplayer"
+        try:
+            ctx.add_game_log_listener(self._on_log)
+        except Exception:
+            pass
+        self._pull_events()
         return self
 
     def _on_log(self, logger) -> None:
@@ -255,8 +292,16 @@ class Match:
             ))
 
         opponent_field = [_card_row(card) for card in _zone(ctx, ctx.opposing_player, "FIELD")]
-        can_end = (not self.finished and my_turn
-                   and phase in ("MAIN_ONE", "MAIN_TWO", "COUNTER_OP"))
+        if self.network is not None:
+            # Online: the turn owner ends a main phase, and only the inactive
+            # player passes the counter window.
+            can_end = (not self.finished and (
+                (my_turn and phase in ("MAIN_ONE", "MAIN_TWO"))
+                or (not my_turn and phase == "COUNTER_OP")
+            ))
+        else:
+            can_end = (not self.finished and my_turn
+                       and phase in ("MAIN_ONE", "MAIN_TWO", "COUNTER_OP"))
         can_power, power_reason = False, ""
         if not self.finished and getattr(me, "deck_power", None):
             try:
@@ -282,6 +327,7 @@ class Match:
         if self.finished or getattr(card, "is_frozen", False):
             return False
         kind = getattr(getattr(card, "card_type", None), "name", "")
+        in_counter = in_counter and (self.network is None or not my_turn)
         if not (in_main or (in_counter and kind == "ACTION")):
             return False
         me = self.context.current_player
@@ -296,8 +342,16 @@ class Match:
                 return False
         return True
 
+    def _network_blocked(self) -> dict[str, Any] | None:
+        if self.network is not None and getattr(self.context, "effect_resolution_pending", False):
+            return {"ok": False, "message": "Wait for the current effect to finish."}
+        return None
+
     def play(self, card_id: str) -> dict[str, Any]:
         """Play one card from hand. Returns {ok, message}."""
+        blocked = self._network_blocked()
+        if blocked:
+            return blocked
         card = self._card(card_id)
         if card is None:
             return {"ok": False, "message": "That card has moved."}
@@ -319,6 +373,9 @@ class Match:
 
     def activate(self, card_id: str) -> dict[str, Any]:
         """Activate a charm on the field."""
+        blocked = self._network_blocked()
+        if blocked:
+            return blocked
         card = self._card(card_id)
         if card is None:
             return {"ok": False, "message": "That card has moved."}
@@ -335,6 +392,9 @@ class Match:
 
     def use_power(self) -> dict[str, Any]:
         """Use the deck power once this turn."""
+        blocked = self._network_blocked()
+        if blocked:
+            return blocked
         before = len(self.modals.prompts)
         try:
             accepted = self.context.use_deck_power()
@@ -350,14 +410,64 @@ class Match:
         """Advance one phase, then hand the turn to the AI when it is theirs."""
         if self.finished:
             return {"ok": False, "message": "The match is over."}
+        blocked = self._network_blocked()
+        if blocked:
+            return blocked
         if not self.actions()["can_end"]:
             return {"ok": False, "message": "Not your move."}
+        if self.network is not None:
+            return self._network_end_phase()
         before = len(self.modals.prompts)
         self.context.goto_next_game_phase(caller="player_button")
         if self._ai_can_act():
             self.run_ai()
         self._pull_events()
         return {"ok": True, "message": self._new_message(before)}
+
+    def _set_pending_counter(self, value: bool) -> None:
+        self._pending_counter_complete = bool(value)
+        if self.network is not None:
+            self.network._pending_counter_complete = bool(value)
+        screen = getattr(self.context, "screen_ref", None)
+        if screen is not None:
+            try:
+                setattr(screen, "_pending_counter_complete", bool(value))
+            except Exception:
+                pass
+
+    def _network_end_phase(self) -> dict[str, Any]:
+        """Push the phase handoff over the network instead of advancing past the opponent's window."""
+        ctx = self.context
+        phase = getattr(getattr(ctx, "CurrentGameState", None), "name", "")
+        my_turn = self._my_turn()
+        if self.network is None:
+            return {"ok": False, "message": "Not connected."}
+        if phase == "COUNTER_OP" and not my_turn:
+            # Inactive player passes the counter window: notify the active player,
+            # who resolves TURN_END (or MAIN_TWO) on their own engine.
+            ctx.effect_resolution_pending = True
+            self._set_pending_counter(True)
+            snapshot = ctx.to_snapshot()
+            snapshot["counter_complete"] = True
+            if self.network.push_state(snapshot, opponent_action=None):
+                self._pull_events()
+                return {"ok": True, "message": ""}
+            ctx.effect_resolution_pending = False
+            self._set_pending_counter(False)
+            return {"ok": False, "message": "Could not reach the opponent."}
+        # Turn owner ends MAIN_ONE (into COUNTER_OP) or MAIN_TWO (end turn).
+        prior_pending = bool(getattr(ctx, "effect_resolution_pending", False))
+        ctx.effect_resolution_pending = True
+        before = len(self.modals.prompts)
+        ctx.goto_next_game_phase(caller="network")
+        self._pull_events()
+        snapshot = ctx.to_snapshot()
+        snapshot["effect_resolution_pending"] = False
+        if self.network.push_state(snapshot, opponent_action=None):
+            ctx.effect_resolution_pending = False
+            return {"ok": True, "message": self._new_message(before)}
+        ctx.effect_resolution_pending = prior_pending
+        return {"ok": False, "message": "Could not reach the opponent."}
 
     def _new_message(self, before: int) -> str:
         """Only messages raised by the action just taken, never an old one."""
@@ -377,7 +487,7 @@ class Match:
         return self.ai
 
     def _ai_can_act(self) -> bool:
-        if self.finished:
+        if self.finished or self.network is not None:
             return False
         ctx = self.context
         op_turn = getattr(getattr(ctx, "WhosTurnIsIt", None), "name", "") == "OP_TURN"

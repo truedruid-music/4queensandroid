@@ -8,6 +8,7 @@ from app.screens.deck_builder import DeckBuilderScreen
 from app.screens.decks import DecksScreen
 from app.screens.heroines import HeroinesScreen
 from app.screens.home import HomeScreen
+from app.screens.multiplayer import MultiplayerScreen
 from app.screens.play import PlayScreen
 from app.screens.quests import QuestsScreen
 from app.screens.settings import SettingsScreen
@@ -15,4 +16,5 @@ from app.screens.store import StoreScreen
 
 __all__ = ["BaseScreen", "CardGlossaryScreen", "CardsScreen", "CupScreen",
            "DeckBuilderScreen", "DecksScreen", "HeroinesScreen", "HomeScreen",
-           "PlayScreen", "QuestsScreen", "SettingsScreen", "StoreScreen"]
+           "MultiplayerScreen", "PlayScreen", "QuestsScreen", "SettingsScreen",
+           "StoreScreen"]

@@ -2034,6 +2034,17 @@ class MatchScreen(Screen):
         self._pending_reward = None
         self._paid = False
         self._cup = False
+        self._pending_counter_complete = False
+        self._network = None
+        self._network_session = None
+        self.mp = None
+        self._network_queue = []
+        self._network_tick_ev = None
+        self._network_end_reported = False
+        self._network_result_shown = False
+        self._network_result_seen = None
+        self._network_result_fallback = None
+        self._network_fallback_win = False
 
         # Sparks for a completed Journey draw over the whole screen.
         self._fx = BurstOverlay()
@@ -2054,11 +2065,20 @@ class MatchScreen(Screen):
             child.pos = self.pos
             child.size = self.size
 
-    def prepare(self, deck_id: str, opponent: dict, cup: bool = False) -> None:
+    def prepare(self, deck_id: str, opponent: dict, cup: bool = False,
+                network: dict | None = None) -> None:
         """Set the two seats going, then paint them."""
+        self._cleanup_network()
         self.deck_id = deck_id
         self.opponent = opponent or {}
         self._cup = bool(cup)
+        self._network = dict(network) if network else None
+        self._network_end_reported = False
+        self._network_result_shown = False
+        self._network_result_seen = None
+        self._network_result_fallback = None
+        self._network_fallback_win = False
+        self._pending_counter_complete = False
         # This match is new. Any worker or rule question left from the last
         # one is stale: its callbacks see a different number and do nothing.
         self._job_id = getattr(self, "_job_id", 0) + 1
@@ -2091,10 +2111,376 @@ class MatchScreen(Screen):
         if self._fx is not None:
             self._fx.stop()
         self._ai_start_hold = True
-        self._feed.text = "Dealing the decks…"
+        self._feed.text = ("Joining the online match…" if self._network is not None
+                           else "Dealing the decks…")
         self._hand_box.clear_widgets()
         gen = self._job_id
-        Clock.schedule_once(lambda *_: self._deal(gen), 0.05)
+        if self._network is not None:
+            Clock.schedule_once(lambda *_: self._deal_network(gen), 0.05)
+        else:
+            Clock.schedule_once(lambda *_: self._deal(gen), 0.05)
+
+    def set_currency(self, value: int) -> None:
+        """MatchScreen has no currency chip; the menu re-reads gold on entry."""
+        pass
+
+    # ── online match ───────────────────────────────────────────────────────
+    def _cleanup_network(self) -> None:
+        """Stop the socket, the tick clock and any result timer for the old match."""
+        session = getattr(self, "_network_session", None)
+        self._network_session = None
+        self.mp = None
+        if session is not None:
+            try:
+                session.disconnect(stop_http=True)
+            except Exception:
+                pass
+        ev = getattr(self, "_network_tick_ev", None)
+        if ev is not None:
+            try:
+                ev.cancel()
+            except Exception:
+                pass
+            self._network_tick_ev = None
+        fallback = getattr(self, "_network_result_fallback", None)
+        if fallback is not None:
+            try:
+                fallback.cancel()
+            except Exception:
+                pass
+            self._network_result_fallback = None
+        self._network_queue = []
+        self._network = None
+        self._pending_counter_complete = False
+
+    def on_leave(self, *args):
+        self._cleanup_network()
+
+    def _deal_network(self, gen=None) -> None:
+        from app.net_play import NetworkSession
+        from engine import facade
+
+        if gen is not None and gen != self._job_id:
+            return
+        if gen is None:
+            gen = self._job_id
+        params = dict(self._network or {})
+        try:
+            session = NetworkSession(screen=self, **params)
+        except Exception as exc:
+            traceback.print_exc()
+            self._feed.text = (f"[color={_hex(theme.DANGER)}]The online match could not start: "
+                               f"{exc}[/color]")
+            self.match = None
+            return
+        self._network_session = session
+        self.mp = session
+        self._network_queue = []
+        try:
+            match = facade.start_match(
+                self.deck_id, self.opponent.get("deck", ""), seed=session.rng_seed)
+            match.answer_with(lambda kind, payload, g=gen: self._ask(kind, payload, g))
+            match.network = session
+            session.match = match
+            self.match = match
+            match.context.screen_ref = self
+        except Exception as exc:
+            traceback.print_exc()
+            self._feed.text = (f"[color={_hex(theme.DANGER)}]The online match could not start: "
+                               f"{exc}[/color]")
+            self.match = None
+            self._cleanup_network()
+            return
+        if self._network_tick_ev is None:
+            self._network_tick_ev = Clock.schedule_interval(self._network_tick, 1 / 15)
+
+        def work():
+            try:
+                match.begin_network(
+                    self.deck_id, session.opponent_deck_id,
+                    seed=session.rng_seed,
+                    opponent_deck_cards=session.opponent_deck_cards,
+                )
+            except Exception as exc:
+                traceback.print_exc()
+                Clock.schedule_once(
+                    lambda *_: setattr(
+                        self._feed, "text",
+                        f"[color={_hex(theme.DANGER)}]The online match could not start: "
+                        f"{exc}[/color]"), 0)
+                return None
+            return self._network_mulligan_loop(session, gen)
+
+        self._run(work, gen)
+
+    def _network_mulligan_loop(self, session, gen):
+        """Ask the player to keep or redraw the opening hand."""
+        from card import CurrentState
+
+        match = self.match
+        if match is None:
+            return None
+        ctx = match.context
+        while gen == self._job_id and self._network is not None and self.match is match:
+            hand = list(ctx.current_player.deck.get_cards_in_state(CurrentState.HAND))
+            count = int(getattr(ctx, "mulligan_count", 0) or 0)
+            choice = self._ask("card_list_question", {
+                "message": f"Starting Hand (redraws used: {count})",
+                "options": ["Keep", "Mulligan"],
+                "cards": hand,
+            }, gen)
+            if gen != self._job_id or self.match is not match:
+                return None
+            if not choice:
+                keep = True
+            else:
+                keep = str(choice).strip().lower() in ("keep", "yes", "true", "1")
+            session.send_mulligan(keep)
+            if keep:
+                break
+            ctx.resolve_mulligan("USER", False)
+        return None
+
+    def _network_tick(self, _dt=None) -> None:
+        session = self._network_session
+        if session is None or self._network is None:
+            return
+        try:
+            session.tick()
+        except Exception:
+            traceback.print_exc()
+        try:
+            messages = session.poll_messages()
+        except Exception:
+            traceback.print_exc()
+            messages = []
+        if messages:
+            self._network_queue.extend(messages)
+        self._pump_network()
+
+    def _pump_network(self) -> None:
+        if (self._network_session is None or self._busy or self.match is None
+                or not self._network_queue):
+            return
+        session = self._network_session
+        msg = self._network_queue.pop(0)
+        self._run(lambda: session.handle_message(msg), self._job_id)
+
+    def _network_do(self, kind: str, card: dict | None = None):
+        """Run one online action on the job thread and tell the opponent about card plays."""
+        session = self._network_session
+        match = self.match
+        if session is None or match is None:
+            return {"ok": False, "message": "Not connected."}
+        if kind == "play":
+            result = match.play(str((card or {}).get("id") or ""))
+        elif kind == "activate":
+            result = match.activate(str((card or {}).get("id") or ""))
+        elif kind == "power":
+            result = match.use_power()
+        elif kind == "end":
+            result = match.end_phase()
+        else:
+            result = {"ok": False, "message": "Unknown action."}
+        if result.get("ok") and kind in ("play", "activate", "power"):
+            event = self._build_action_event(kind, card)
+            if event:
+                session.send_action_event(event)
+        return result
+
+    def _build_action_event(self, kind: str, card: dict | None) -> dict | None:
+        session = self._network_session
+        if session is None:
+            return None
+        actor = "USER" if session.seat == 1 else "OP"
+        if kind == "play":
+            return {
+                "actor": actor, "action_type": "play_card",
+                "card_id": str((card or {}).get("id") or ""),
+                "card_number": int((card or {}).get("number") or 0),
+                "card_name": str((card or {}).get("name") or ""),
+            }
+        if kind == "activate":
+            return {
+                "actor": actor, "action_type": "activate_card",
+                "card_id": str((card or {}).get("id") or ""),
+                "card_number": int((card or {}).get("number") or 0),
+                "card_name": str((card or {}).get("name") or ""),
+            }
+        power = ""
+        try:
+            power = str((self.match.state().get("me") or {}).get("power") or "")
+        except Exception:
+            pass
+        return {"actor": actor, "action_type": "use_deck_power", "deck_power": power}
+
+    def _network_show_action_event(self, action_event: dict) -> None:
+        session = self._network_session
+        if session is None or not isinstance(action_event, dict):
+            return
+        actor = action_event.get("actor")
+        seat = session.seat
+        actor_is_opponent = ((seat == 1 and actor == "OP")
+                             or (seat == 2 and actor == "USER"))
+        if not actor_is_opponent:
+            return
+        if action_event.get("action_type") in ("play_card", "activate_card"):
+            name = str(action_event.get("card_name") or "a card")
+            self._flash_play("OP", name)
+
+    def _network_show_hint(self, text: str) -> None:
+        if text:
+            self._hint.text = str(text)
+
+    def _network_send_end(self, session, winner: str, loser: str, reason: str) -> None:
+        def send():
+            try:
+                session.send_match_end(winner, loser, reason)
+            except Exception:
+                traceback.print_exc()
+
+        threading.Thread(target=send, daemon=True).start()
+
+    def _schedule_network_result_fallback(self, winner_hint: str) -> None:
+        if self._network_result_shown or self._network_result_fallback is not None:
+            return
+        self._network_fallback_win = (winner_hint == "USER")
+        self._network_result_fallback = Clock.schedule_once(
+            self._network_result_timeout, 8.0)
+
+    def _network_result_timeout(self, *_args) -> None:
+        self._network_result_fallback = None
+        if self._network_result_shown:
+            return
+        payload = self._network_result_seen or {
+            "you_win": bool(self._network_fallback_win),
+            "elo_delta": None,
+            "reason": "",
+        }
+        self._show_network_result_sheet(payload)
+
+    def _network_show_result(self) -> None:
+        """Called from refresh when the local engine sees the match finish."""
+        if self._network is None or self._network_result_shown:
+            return
+        session = self._network_session
+        match = self.match
+        if session is None or match is None:
+            return
+        if self._network_result_seen is not None:
+            self._show_network_result_sheet(self._network_result_seen)
+            return
+        if not self._network_end_reported and match.winner == "USER":
+            self._network_end_reported = True
+            self._network_send_end(
+                session, session.player_id, session.opponent_player_id or "",
+                "standard_victory")
+        self._schedule_network_result_fallback(match.winner or "OP")
+
+    def _network_on_match_result(self, payload: dict) -> None:
+        if payload:
+            self._network_result_seen = dict(payload)
+            you_win = bool(payload.get("you_win", False))
+            if self.match is not None:
+                try:
+                    self.match.context.victory_winner = "USER" if you_win else "OP"
+                    self.match.context.game_flow_stopped = True
+                except Exception:
+                    pass
+        self._show_network_result_sheet(self._network_result_seen or {})
+
+    def _network_on_peer_disconnected(self) -> None:
+        session = self._network_session
+        if session is None or self._network_result_shown:
+            return
+        if not self._network_end_reported:
+            self._network_end_reported = True
+            self._network_send_end(
+                session, session.player_id, session.opponent_player_id or "",
+                "opponent_disconnect")
+        self._schedule_network_result_fallback("USER")
+
+    def _network_on_disconnect_loss(self) -> None:
+        if self._network_result_shown:
+            return
+        if self._network_result_fallback is not None:
+            try:
+                self._network_result_fallback.cancel()
+            except Exception:
+                pass
+            self._network_result_fallback = None
+        self._show_network_result_sheet({
+            "you_win": False, "elo_delta": None, "reason": "disconnect",
+        })
+
+    def _show_network_result_sheet(self, payload: dict) -> None:
+        if self._network_result_shown:
+            return
+        if self._result.parent is self:
+            return
+        self._network_result_shown = True
+        fallback = self._network_result_fallback
+        if fallback is not None:
+            try:
+                fallback.cancel()
+            except Exception:
+                pass
+            self._network_result_fallback = None
+        session = self._network_session
+        payload = dict(payload or {})
+        if "you_win" in payload:
+            you_win = bool(payload.get("you_win"))
+        else:
+            you_win = bool(self.match is not None and self.match.winner == "USER")
+        reason = str(payload.get("reason") or "")
+        direct = bool(payload.get("direct_match")) or (
+            session is not None and session.match_type == "direct")
+        elo_delta = payload.get("elo_delta")
+        gold = 0
+        if not self._paid:
+            self._paid = True
+            try:
+                reward = data.network_match_reward(
+                    you_win,
+                    getattr(self.match, "heroines_played", 0) if self.match else 0,
+                )
+                gold = int(reward.get("gold") or 0)
+                self.set_currency(reward.get("balance") or data.currency())
+            except Exception as exc:
+                print(f"[match] online reward failed: {exc}")
+        bits = []
+        if gold:
+            bits.append(f"+{gold} gold")
+        if direct:
+            bits.append("Direct match  ·  no ELO")
+        elif elo_delta is not None:
+            try:
+                delta = int(elo_delta)
+                bits.append(f"ELO {delta:+d}")
+            except (TypeError, ValueError):
+                pass
+        if reason == "opponent_disconnect":
+            bits.append("Opponent disconnected")
+        elif reason == "disconnect":
+            bits.append("Connection lost")
+        elif reason == "concede":
+            bits.append("Conceded")
+        note = "  ·  ".join(bits) or "No reward this time."
+        turns = 0
+        if self.match is not None:
+            try:
+                turns = int(self.match.state().get("turn") or 0)
+            except Exception:
+                pass
+        self._result.show("USER" if you_win else "OP", turns, {"note": note, "gold": gold})
+        self._result.set_first_button("MULTIPLAYER")
+        self._result.pos = self.pos
+        self._result.size = self.size
+        self.add_widget(self._result)
+
+    def _network_show_notice(self, text: str) -> None:
+        Clock.schedule_once(lambda *_: self._network_show_hint(text), 0)
+
 
     def _deal(self, gen=None) -> None:
         from engine import facade
@@ -2287,6 +2673,9 @@ class MatchScreen(Screen):
         self._hide_prompt()
 
     def _rematch(self) -> None:
+        if self._network is not None:
+            self.nav("multiplayer")
+            return
         if self._cup:
             # A Cup match has no rematch: the bracket is waiting.
             self._cup = False
@@ -2396,6 +2785,22 @@ class MatchScreen(Screen):
     def _hint_text(self, actions) -> str:
         if actions["finished"]:
             return "The match is over."
+        if self._network is not None:
+            if self.match is not None and getattr(
+                    self.match.context, "effect_resolution_pending", False):
+                return "Resolving the effect…"
+            if actions["phase"] in ("", "PRE_GAME"):
+                return "Waiting for the opponent to keep their hand…"
+            if actions["phase"] == "COUNTER_OP":
+                if actions["my_turn"]:
+                    return "Counter window. Waiting for the opponent's response…"
+                return "Counter window. Play an Action, or pass."
+            if not actions["my_turn"]:
+                return "The opponent is thinking…"
+            playable = sum(1 for c in actions["hand"] if c["playable"])
+            if playable:
+                return f"{playable} card{'s' if playable != 1 else ''} ready. Tap one, or end the phase."
+            return "No playable cards. End the phase."
         if not actions["my_turn"]:
             return "The opponent is thinking…"
         if actions["phase"] == "COUNTER_OP":
@@ -2917,6 +3322,16 @@ class MatchScreen(Screen):
         if self._busy or self.match is None:
             return
         self._close_sheet()
+        if self._network is not None:
+            if card.get("activatable") and not card.get("playable"):
+                self._sound("charm")
+                self._run(lambda: self._network_do("activate", card))
+            else:
+                kind = str(card.get("type") or "")
+                self._sound({"HEROINE": "heroine", "CHARM": "charm",
+                             "EVENT": "event"}.get(kind, "card"))
+                self._run(lambda: self._network_do("play", card))
+            return
         if card.get("activatable") and not card.get("playable"):
             self._sound("charm")
             self._run(lambda: self.match.activate(card["id"]))
@@ -2939,17 +3354,26 @@ class MatchScreen(Screen):
                                or "The deck power is not ready.")
             return True
         self._sound("mana")
-        self._run(self.match.use_power)
+        if self._network is not None:
+            self._run(lambda: self._network_do("power", None))
+        else:
+            self._run(self.match.use_power)
         return True
 
     def _end(self) -> None:
         if self._busy or self.match is None:
             return
         self._sound("phase")
-        self._run(self.match.end_phase)
+        if self._network is not None:
+            self._run(lambda: self._network_do("end", None))
+        else:
+            self._run(self.match.end_phase)
 
     def _show_result(self) -> None:
         if self.match is None or not self.match.finished:
+            return
+        if self._network is not None:
+            self._network_show_result()
             return
         if self._result.parent is self:
             return
@@ -3002,8 +3426,15 @@ class MatchScreen(Screen):
             self.remove_widget(self._confirm)
 
     def _leave_match(self) -> None:
-        """Give the match up and go home. No reward is paid for this."""
+        """Give the match up and go back. No reward is paid for this."""
         self._close_confirm()
         self._close_used()
         self._release_prompt()
-        self.nav("home")
+        was_network = self._network is not None
+        session = self._network_session
+        if (was_network and session is not None and self.match is not None
+                and not self.match.finished):
+            self._network_send_end(
+                session, session.opponent_player_id or "", session.player_id, "concede")
+        self._cleanup_network()
+        self.nav("multiplayer" if was_network else "home")

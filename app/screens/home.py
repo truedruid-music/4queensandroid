@@ -47,6 +47,10 @@ class HomeScreen(BaseScreen):
 
         self.section("MORE")
         self.body.add_widget(ListRow(
+            title="Multiplayer", subtitle="Ranked matches, ELO and direct challenges",
+            on_tap=lambda _row: self.nav("multiplayer"),
+        ))
+        self.body.add_widget(ListRow(
             title="Court Cup", subtitle="Beat four rivals in a row",
             on_tap=lambda _row: self.nav("cup"),
         ))

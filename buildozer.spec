@@ -21,7 +21,7 @@ version = 0.1.13
 # what a 2020 phone gives us. lxml is not built: its C code fails against the
 # Python 3.14 the packer now uses. app/xmlcompat.py covers the calls the rules
 # make, so the build has no native XML dependency.
-requirements = python3,kivy==2.3.0
+requirements = python3,kivy==2.3.0,requests,websockets,openssl
 
 # Pin the Android packer. Newer releases build Python 3.14, and Kivy 2.3.0's C
 # code does not compile against it ("call to undeclared function
