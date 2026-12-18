@@ -318,7 +318,7 @@ class RelayClient:
             self.pending_match_id = ""
             self._pending_offer_notified = False
             # Still in queue — only emit queue_ack once
-            if not hasattr(self, "_queued_notified"):
+            if not self._queued_notified:
                 self._queued_notified = True
                 self._inbound.put({
                     "type": "queue_ack",
@@ -410,6 +410,15 @@ class RelayClient:
                             "recoverable": True,
                         },
                     })
+        except requests.Timeout:
+            self._inbound.put({
+                "type": "error",
+                "payload": {
+                    "code": "connection_failure",
+                    "message": "The server did not respond. Please try again.",
+                    "recoverable": True,
+                },
+            })
         except requests.RequestException as exc:
             self._inbound.put({
                 "type": "error",
@@ -552,6 +561,15 @@ class RelayClient:
                         "recoverable": True,
                     },
                 })
+        except requests.Timeout:
+            self._inbound.put({
+                "type": "error",
+                "payload": {
+                    "code": "connection_failure",
+                    "message": "The server did not respond. Please try again.",
+                    "recoverable": True,
+                },
+            })
         except requests.RequestException as exc:
             self._inbound.put({
                 "type": "error",

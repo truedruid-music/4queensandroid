@@ -26,6 +26,18 @@ from app.kit import Chip, Label, ListRow, Panel, PrimaryButton, Title
 from app.screens.base import BaseScreen
 
 
+def _game_version() -> str:
+    """Return the shared GAME_VERSION so the phone matches desktop queues."""
+    try:
+        from engine.version import GAME_VERSION
+    except Exception:
+        try:
+            from version import GAME_VERSION
+        except Exception:
+            GAME_VERSION = "0.0.0"
+    return GAME_VERSION
+
+
 def _bg(fn) -> None:
     """Run a blocking network call away from the UI thread."""
     def run():
@@ -553,7 +565,7 @@ class MultiplayerScreen(BaseScreen):
         _bg(lambda: client.enqueue(
             self.player_id, self.auth_token, str(deck.get("id", "")),
             current_icon=data.current_icon(), deck_cards=cards,
-            display_name=self.display_name, version="",
+            display_name=self.display_name, version=_game_version(),
         ))
 
     def _cancel_search(self) -> None:
@@ -613,7 +625,7 @@ class MultiplayerScreen(BaseScreen):
         self._set_status(f"Challenging {opponent_id}…")
         _bg(lambda: client.send_challenge(
             opponent_id, str(deck.get("id", "")), deck_cards=cards,
-            current_icon=data.current_icon(), version="",
+            current_icon=data.current_icon(), version=_game_version(),
             display_name=self.display_name,
         ))
 
