@@ -189,7 +189,10 @@ class DeckBuilderScreen(BaseScreen):
                                      background_color=(0, 0, 0, 0),
                                      foreground_color=theme.TEXT,
                                      cursor_color=theme.GOLD,
-                                     font_size=dp(theme.FONT_BODY), padding=[dp(6), dp(8)])
+                                     font_size=dp(theme.FONT_BODY), padding=[dp(6), dp(8)],
+                                     # Keep focus when Android sends a stray
+                                     # touch as the keyboard opens.
+                                     unfocus_on_touch=False)
         name_panel.add_widget(self._name_input)
         self.body.add_widget(name_panel)
 

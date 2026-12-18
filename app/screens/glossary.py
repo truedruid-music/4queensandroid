@@ -39,6 +39,9 @@ class CardGlossaryScreen(BaseScreen):
             cursor_color=theme.GOLD,
             font_size=dp(theme.FONT_BODY),
             padding=[dp(6), dp(8)],
+            # On Android a tap can send a second touch after the keyboard
+            # resizes the window; do not let it drop focus and close the IME.
+            unfocus_on_touch=False,
         )
         self._search.bind(text=self._on_search)
         search_panel.add_widget(self._search)

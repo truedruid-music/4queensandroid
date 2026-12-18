@@ -176,6 +176,9 @@ class DirectMatchSheet(_Overlay):
             foreground_color=theme.TEXT, cursor_color=theme.GOLD,
             hint_text_color=theme.MUTED, font_size=dp(theme.FONT_BODY),
             padding=[dp(10), dp(10)], size_hint_y=None, height=dp(46),
+            # On Android a tap can send a second touch after the keyboard
+            # resizes the window; do not let it drop focus and close the IME.
+            unfocus_on_touch=False,
         )
         self._panel.add_widget(self._input)
         self._error = Label(text="", size=theme.FONT_SMALL, colour=theme.DANGER,
