@@ -21,7 +21,7 @@ class HomeScreen(BaseScreen):
         grid = GridLayout(cols=2, spacing=dp(theme.GAP), size_hint_y=None)
         grid.bind(minimum_height=grid.setter("height"))
         tiles = [
-                        (">", "Play", f"{overview['opponents']} rivals", "play"),
+            (">", "Play", f"{overview['opponents']} rivals", "play_modes"),
             ("#", "Decks", f"{overview['decks']} saved", "decks"),
             ("*", "Card Collection", f"{overview['owned']} of {overview['total']}", "cards"),
             ("+", "Store", f"{overview['currency']} gold", "store"),
@@ -49,6 +49,10 @@ class HomeScreen(BaseScreen):
         self.body.add_widget(ListRow(
             title="Multiplayer", subtitle="Ranked matches, ELO and direct challenges",
             on_tap=lambda _row: self.nav("multiplayer"),
+        ))
+        self.body.add_widget(ListRow(
+            title="Learn to Play", subtitle="Goal, deck rules and keywords",
+            on_tap=lambda _row: self.nav("tutorial"),
         ))
         self.body.add_widget(ListRow(
             title="Court Cup", subtitle="Beat four rivals in a row",

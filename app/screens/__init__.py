@@ -10,12 +10,14 @@ from app.screens.heroines import HeroinesScreen
 from app.screens.home import HomeScreen
 from app.screens.multiplayer import MultiplayerScreen
 from app.screens.play import PlayScreen
+from app.screens.play_modes import PlayModesScreen
 from app.screens.quests import QuestsScreen
 from app.screens.settings import SettingsScreen
 from app.screens.store import StoreScreen
 from app.screens.title import TitleScreen
+from app.screens.tutorial import TutorialScreen
 
 __all__ = ["BaseScreen", "CardGlossaryScreen", "CardsScreen", "CupScreen",
            "DeckBuilderScreen", "DecksScreen", "HeroinesScreen", "HomeScreen",
-           "MultiplayerScreen", "PlayScreen", "QuestsScreen", "SettingsScreen",
-           "StoreScreen", "TitleScreen"]
+           "MultiplayerScreen", "PlayModesScreen", "PlayScreen", "QuestsScreen",
+           "SettingsScreen", "StoreScreen", "TitleScreen", "TutorialScreen"]

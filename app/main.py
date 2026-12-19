@@ -39,8 +39,8 @@ from app import audio, data, fonts, storage, theme  # noqa: E402
 from app.match import MatchScreen  # noqa: E402
 from app.screens import (  # noqa: E402
     CardGlossaryScreen, CardsScreen, CupScreen, DeckBuilderScreen, DecksScreen,
-    HeroinesScreen, HomeScreen, MultiplayerScreen, PlayScreen, QuestsScreen,
-    SettingsScreen, StoreScreen, TitleScreen,
+    HeroinesScreen, HomeScreen, MultiplayerScreen, PlayModesScreen, PlayScreen,
+    QuestsScreen, SettingsScreen, StoreScreen, TitleScreen, TutorialScreen,
 )
 
 
@@ -68,6 +68,7 @@ class QueensApp(App):
             ("title", TitleScreen),
             ("home", HomeScreen),
             ("multiplayer", MultiplayerScreen),
+            ("play_modes", PlayModesScreen),
             ("play", PlayScreen),
             ("settings", SettingsScreen),
             ("cards", CardsScreen),
@@ -78,6 +79,7 @@ class QueensApp(App):
             ("store", StoreScreen),
             ("heroines", HeroinesScreen),
             ("cup", CupScreen),
+            ("tutorial", TutorialScreen),
             ("match", MatchScreen),
         ):
             self.manager.add_widget(factory(name=name, nav=self.go))

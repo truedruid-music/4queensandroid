@@ -126,6 +126,16 @@ PHASE_LABEL = {
     "TURN_END": "Turn end",
 }
 
+# The order of a turn, one row each in the phase sheet.
+TURN_PHASES = (
+    ("TURN_START", "Turn start", "Start-of-turn effects."),
+    ("DRAW", "Draw", "Draw a card for the turn."),
+    ("MAIN_ONE", "Main one", "Play cards and activate charms."),
+    ("COUNTER_OP", "Counter Op", "The other seat may respond."),
+    ("MAIN_TWO", "Main two", "A second main step after a counter play."),
+    ("TURN_END", "Turn end", "End-of-turn effects, then the turn passes."),
+)
+
 
 def _hex(colour) -> str:
     """A theme tuple as the #rrggbb string Kivy markup wants."""
@@ -139,13 +149,25 @@ def _safe(text: str) -> str:
     return str(text).replace("&", "&amp;").replace("[", "&#91;").replace("]", "&#93;")
 
 
+def _owner_name(card) -> str:
+    """The seat that owns a card: ``USER`` or ``OP``. Empty when unknown."""
+    owner = getattr(card, "owner", None)
+    if owner is None and isinstance(card, dict):
+        owner = card.get("owner")
+    if isinstance(owner, str):
+        return owner
+    return str(getattr(owner, "name", "") or "")
+
+
 def _card_dict(card) -> dict:
     """A rule card object as the row widgets read it. The object rides along."""
+    owner = _owner_name(card)
     if isinstance(card, dict):
         # A card that is already plain data only needs a ref to answer with.
         data = dict(card)
         data.setdefault("id", data.get("number", ""))
         data.setdefault("ref", card)
+        data.setdefault("owner", owner)
         return data
     costs = {key: value for key, value in (getattr(card, "mana_cost", {}) or {}).items()
              if value}
@@ -161,6 +183,7 @@ def _card_dict(card) -> dict:
         "silenced": bool(getattr(card, "is_silenced", False)),
         "playable": False,
         "activatable": False,
+        "owner": owner,
         "ref": card,
     }
 
@@ -468,6 +491,12 @@ class CardRow(Tappable):
             bits.append("silenced")
         if not costs and kind_name == "ITEM":
             bits.append("free")
+        if card.get("show_owner"):
+            owner = str(card.get("owner") or "").upper()
+            if owner in ("USER", "OP"):
+                tag = "YOURS" if owner == "USER" else "RIVAL'S"
+                colour = _hex(theme.GOLD if owner == "USER" else theme.BLUE)
+                bits.append(f"[color={colour}]{tag}[/color]")
         return "  ·  ".join(bits)
 
     def set_order(self, number) -> None:
@@ -632,6 +661,9 @@ class CardSheet(Widget):
         number = card.get("number") or 0
         if number:
             bits.append(f"Card {number}")
+        note = str(card.get("note") or "").strip()
+        if note:
+            bits.append(note)
         self._cost.text = ("  ·  ".join(bits) if bits else "No cost")
         text = card.get("text") or "No text on this card."
         self._text.halign = "left"
@@ -783,6 +815,7 @@ class PromptSheet(Widget):
         self._on_answer = None
         self._picked: list = []
         self._want = 0
+        self._optional = False
         self._kind = ""
         self._rows: dict = {}
         self._options: list = []
@@ -808,6 +841,13 @@ class PromptSheet(Widget):
         self._hide_chip.bind(on_touch_down=self._tap_minimise)
         head.add_widget(self._hide_chip)
         self._panel.add_widget(head)
+
+        # Which card or deck power raised this question. In a chain of effects
+        # this line says where the current question came from.
+        self._source = Label(text="", size=theme.FONT_MICRO, colour=theme.GOLD_DIM,
+                             markup=True, shorten=True, size_hint_y=None,
+                             height=0, opacity=0)
+        self._panel.add_widget(self._source)
 
         self._title = Title(text="", size=theme.FONT_HEADING, halign="left",
                             size_hint_y=None, height=dp(48), valign="top")
@@ -934,6 +974,7 @@ class PromptSheet(Widget):
         self._kind = kind
         self._on_answer = on_answer
         self._picked = []
+        self._optional = False
         self._rows = {}
         self._options = []
         self._list.clear_widgets()
@@ -946,7 +987,27 @@ class PromptSheet(Widget):
         self._explain.text = explain
         self._explain.height = dp(34) if explain else 0
         self._explain.opacity = 1 if explain else 0
-        extra = dp(34) if explain else 0
+        source = payload.get("source") or {}
+        source_name = str(source.get("name") or "").strip() if isinstance(source, dict) else ""
+        if source_name:
+            bits = [f"[color={_hex(theme.DIM)}]FROM[/color]"]
+            bits.append(f"[color={_hex(theme.GOLD)}]{_safe(source_name)}[/color]")
+            kind_name = str(source.get("type") or "").strip().title()
+            if kind_name:
+                bits.append(f"[color={_hex(theme.DIM)}]{_safe(kind_name)}[/color]")
+            owner = str(source.get("owner") or "").upper()
+            if owner == "USER":
+                bits.append(f"[color={_hex(theme.GOLD_DIM)}]YOUR CARD[/color]")
+            elif owner == "OP":
+                bits.append(f"[color={_hex(theme.BLUE)}]RIVAL'S CARD[/color]")
+            self._source.text = "  ·  ".join(bits)
+            self._source.height = dp(18)
+            self._source.opacity = 1
+        else:
+            self._source.text = ""
+            self._source.height = 0
+            self._source.opacity = 0
+        extra = (dp(34) if explain else 0) + (dp(20) if source_name else 0)
 
         if options:
             self._want = 0
@@ -978,6 +1039,7 @@ class PromptSheet(Widget):
             return self
 
         self._want = int(payload.get("num_cards") or len(cards))
+        self._optional = bool(payload.get("optional"))
         self._title.text = message or f"Choose {self._want} card(s)."
         # Pluck is a blind pick: the row shows the card's colours only, never
         # its name or its cost. Reading it would defeat the rule.
@@ -985,20 +1047,61 @@ class PromptSheet(Widget):
         if kind != "pick_cards":
             self._hint.text = "Tap the cards in the order you want."
         elif blind:
-            self._hint.text = f"Choose {self._want} blind. Only the colours show."
+            if self._optional:
+                self._hint.text = f"Choose up to {self._want} blind. You may skip."
+            else:
+                self._hint.text = f"Choose {self._want} blind. Only the colours show."
+        elif self._optional:
+            self._hint.text = f"Choose up to {self._want}. Tap SKIP for none."
         else:
             self._hint.text = f"Tap to choose. {self._want} needed."
-        for card in cards:
-            data = _card_dict(card)
-            row = (BlindRow(data, on_tap=self._toggle) if blind
-                   else CardRow(data, on_tap=self._toggle))
-            self._rows[data["id"]] = row
-            self._list.add_widget(row)
+
+        # Target picks can mix both seats' cards. Group them under clear
+        # ownership headers and mark every row with who owns it.
+        rows = [(card, _card_dict(card)) for card in cards]
+        owners = {str(data.get("owner") or "").upper() for _card, data in rows}
+        show_owner = bool(owners & {"USER", "OP"})
+        header_count = 0
+        if show_owner:
+            groups = []
+            for owner, label, colour in (
+                ("USER", "YOUR CARDS", theme.GOLD),
+                ("OP", "RIVAL'S CARDS", theme.BLUE),
+            ):
+                group = [(c, d) for c, d in rows
+                         if str(d.get("owner") or "").upper() == owner]
+                if group:
+                    groups.append((label, colour, group))
+            rest = [(c, d) for c, d in rows
+                    if str(d.get("owner") or "").upper() not in ("USER", "OP")]
+            if rest:
+                groups.append(("OTHER CARDS", theme.MUTED, rest))
+        else:
+            groups = [(None, theme.GOLD, rows)] if rows else []
+        for label, colour, group in groups:
+            if label:
+                header_count += 1
+                self._list.add_widget(Label(
+                    text=label, size=theme.FONT_MICRO, colour=colour,
+                    size_hint_y=None, height=dp(20)))
+            for _card, data in group:
+                if show_owner and str(data.get("owner") or "").upper() in ("USER", "OP"):
+                    data["show_owner"] = True
+                row = (BlindRow(data, on_tap=self._toggle) if blind
+                       else CardRow(data, on_tap=self._toggle))
+                self._rows[data["id"]] = row
+                self._list.add_widget(row)
         self._confirm.opacity = 1
         self._confirm.disabled = False
-        self._confirm.children[0].text = (f"TAKE {self._want}" if kind == "pick_cards"
-                                         else "KEEP THIS ORDER")
-        self._need = dp(246 + len(cards) * 50 + max(0, len(cards) - 1) * 6) + extra
+        if kind == "pick_cards":
+            self._confirm.children[0].text = (
+                ("SKIP" if not self._picked else f"TAKE {len(self._picked)}")
+                if self._optional else f"TAKE {self._want}")
+        else:
+            self._confirm.children[0].text = "KEEP THIS ORDER"
+        lines = len(cards) + header_count
+        self._need = (dp(246) + dp(50) * len(cards) + dp(20) * header_count
+                      + dp(6) * max(0, lines - 1) + extra)
         self._sync()
         self._settle()
         self._update_hint()
@@ -1027,6 +1130,7 @@ class PromptSheet(Widget):
     def hide(self) -> None:
         self._on_answer = None
         self._picked = []
+        self._optional = False
         self._rows = {}
         self._list.clear_widgets()
         self._fill_faces([])
@@ -1087,7 +1191,15 @@ class PromptSheet(Widget):
 
     def _update_hint(self) -> None:
         if self._kind == "pick_cards":
-            self._hint.text = f"{len(self._picked)} of {self._want} chosen."
+            picked = len(self._picked)
+            if self._optional:
+                self._hint.text = (f"{picked} of up to {self._want} chosen. Tap TAKE, or SKIP for none."
+                                   if picked else
+                                   f"Choose up to {self._want}. Tap SKIP to choose none.")
+                if self._confirm.children:
+                    self._confirm.children[0].text = f"TAKE {picked}" if picked else "SKIP"
+            else:
+                self._hint.text = f"{picked} of {self._want} chosen."
         elif self._kind == "order_cards":
             placed = len(self._picked)
             if not placed:
@@ -1099,6 +1211,11 @@ class PromptSheet(Widget):
 
     def _submit(self) -> None:
         if self._kind == "pick_cards":
+            if self._optional:
+                if len(self._picked) > self._want:
+                    return
+                self._answer(list(self._picked))
+                return
             if len(self._picked) < self._want:
                 return
             self._answer(list(self._picked))
@@ -1817,6 +1934,96 @@ class FeedSheet(Widget):
         return True
 
 
+class PhaseSheet(Widget):
+    """The phase order for one turn, with the current phase lit in gold."""
+
+    def __init__(self, on_close, **kwargs):
+        super().__init__(**kwargs)
+        self._on_close = on_close
+        with self.canvas.before:
+            self._dim = Color(0, 0, 0, 0.9)
+            self._scrim = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync, size=self._sync)
+
+        self._panel = Panel(padding=[dp(14), dp(12)], spacing=dp(6))
+        self.add_widget(self._panel)
+
+        head = BoxLayout(size_hint_y=None, height=dp(26), spacing=dp(8))
+        head.add_widget(Chip(text="PHASE ORDER", colour=theme.GOLD))
+        head.add_widget(Label(text="", size=theme.FONT_MICRO))
+        close = Chip(text="Close", colour=theme.MUTED)
+        close.bind(on_touch_down=self._tap_close)
+        head.add_widget(close)
+        self._panel.add_widget(head)
+
+        self._title = Title(text="", size=theme.FONT_HEADING, size_hint_y=None,
+                            height=dp(28), shorten=True)
+        self._panel.add_widget(self._title)
+        self._status = Label(text="", size=theme.FONT_MICRO, colour=theme.MUTED,
+                             size_hint_y=None, height=dp(18), shorten=True)
+        self._panel.add_widget(self._status)
+
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
+                            bar_color=(*theme.GOLD_DIM[:3], 0.5))
+        self._list = BoxLayout(orientation="vertical", size_hint_y=None,
+                               spacing=dp(4))
+        self._list.bind(minimum_height=self._list.setter("height"))
+        scroll.add_widget(self._list)
+        self._panel.add_widget(scroll)
+
+    def _sync(self, *_):
+        self._scrim.pos = self.pos
+        self._scrim.size = self.size
+        height = min(self.height * 0.72, dp(510))
+        self._panel.pos = (self.x, self.y)
+        self._panel.size = (self.width, height)
+
+    def show(self, phase: str, turn: int = 0, my_turn: bool = True) -> "PhaseSheet":
+        phase = str(phase or "").upper()
+        self._list.clear_widgets()
+        if phase == "PRE_GAME":
+            self._title.text = "Dealing"
+            self._status.text = "The match is not in a turn yet."
+        else:
+            self._title.text = f"Turn {int(turn or 0)}"
+            seat = "Your turn" if my_turn else "Rival's turn"
+            label = PHASE_LABEL.get(phase, phase.title())
+            self._status.text = f"{seat}  ·  {label}"
+        for index, (key, name, note) in enumerate(TURN_PHASES, start=1):
+            current = key == phase
+            row = Panel(size_hint_y=None, height=dp(46),
+                        padding=[dp(10), dp(4)], spacing=dp(1),
+                        colour=theme.PANEL_2 if current else theme.BG_SOFT,
+                        border=theme.GOLD if current else theme.LINE)
+            line = BoxLayout(size_hint_y=None, height=dp(20), spacing=dp(6))
+            line.add_widget(Label(text=str(index), size=theme.FONT_MICRO,
+                                  colour=theme.GOLD if current else theme.DIM,
+                                  size_hint_x=None, width=dp(16)))
+            line.add_widget(Label(text=name, size=theme.FONT_BODY,
+                                  colour=theme.GOLD if current else theme.DIM,
+                                  shorten=True))
+            if current:
+                line.add_widget(Chip(text="NOW", colour=theme.GOLD, filled=True,
+                                     min_height=dp(16)))
+            row.add_widget(line)
+            row.add_widget(Label(text=note, size=theme.FONT_MICRO,
+                                 colour=theme.TEXT if current else theme.DIM,
+                                 shorten=True))
+            self._list.add_widget(row)
+        self._sync()
+        return self
+
+    def _tap_close(self, chip, touch):
+        if chip.collide_point(*touch.pos) and touch.button == "left":
+            self._on_close()
+        return True
+
+    def on_touch_down(self, touch):
+        # Swallow the touch so the board below cannot take it.
+        super().on_touch_down(touch)
+        return True
+
+
 class MatchScreen(Screen):
     """A live match. One board, one feed, one hand."""
 
@@ -1826,6 +2033,7 @@ class MatchScreen(Screen):
         self.match = None
         self.deck_id = ""
         self.opponent = {}
+        self._skirmish = False
         self._busy = False
         # One number per match. A finished worker thread carries the number it
         # started with, so it cannot hide or paint over the next match.
@@ -1861,19 +2069,16 @@ class MatchScreen(Screen):
         self._journey_chip.opacity = 0
         bar.add_widget(self._journey_chip)
         bar.add_widget(Label(text="", size=theme.FONT_MICRO))
+        self._opp_diff = Chip(text="AI", colour=theme.BLUE)
+        bar.add_widget(self._opp_diff)
         self._turn_chip = Chip(text="T1", colour=theme.GOLD, filled=True)
+        self._turn_chip.bind(on_touch_down=self._open_phases)
         bar.add_widget(self._turn_chip)
         root.add_widget(bar)
 
-        # Opponent
-        self._opponent_panel = Panel(size_hint_y=None, height=dp(132),
+        # Opponent: the name stays off the board, so the timeline gets the room.
+        self._opponent_panel = Panel(size_hint_y=None, height=dp(100),
                                      padding=[dp(12), dp(8)], spacing=dp(3))
-        top = BoxLayout(size_hint_y=None, height=dp(24), spacing=dp(8))
-        self._opp_name = Title(text="Opponent", size=theme.FONT_HEADING, shorten=True)
-        top.add_widget(self._opp_name)
-        self._opp_diff = Chip(text="", colour=theme.BLUE)
-        top.add_widget(self._opp_diff)
-        self._opponent_panel.add_widget(top)
         # The counts, then the rival's used pile as a pill that opens it.
         counts_line = BoxLayout(size_hint_y=None, height=dp(20), spacing=dp(8))
         self._opp_counts = Label(text="", size=theme.FONT_MICRO, colour=theme.MUTED,
@@ -2001,7 +2206,8 @@ class MatchScreen(Screen):
                             size_hint_y=None, height=dp(16))
         left.add_widget(self._power)
         line.add_widget(left)
-        self._end_button = PrimaryButton(text="END PHASE", on_tap=lambda _b: self._end())
+        self._end_button = PrimaryButton(text="END PHASE", height=dp(48),
+                                         on_tap=lambda _b: self._end())
         self._end_button.size_hint_x = None
         self._end_button.width = dp(140)
         line.add_widget(self._end_button)
@@ -2020,6 +2226,7 @@ class MatchScreen(Screen):
         self._play_index = 0
         self._used_sheet = None
         self._timeline_sheet = None
+        self._phase_sheet = None
         self._deck_sheet = None
         self._power_sheet = None
         self._confirm = None
@@ -2066,7 +2273,7 @@ class MatchScreen(Screen):
             child.size = self.size
 
     def prepare(self, deck_id: str, opponent: dict, cup: bool = False,
-                network: dict | None = None) -> None:
+                network: dict | None = None, skirmish: bool = False) -> None:
         """Set the two seats going, then paint them."""
         self._cleanup_network()
         self.deck_id = deck_id
@@ -2079,6 +2286,7 @@ class MatchScreen(Screen):
         self._network_result_fallback = None
         self._network_fallback_win = False
         self._pending_counter_complete = False
+        self._skirmish = bool(skirmish)
         # This match is new. Any worker or rule question left from the last
         # one is stale: its callbacks see a different number and do nothing.
         self._job_id = getattr(self, "_job_id", 0) + 1
@@ -2094,7 +2302,7 @@ class MatchScreen(Screen):
         self._busy = False
         for child in (self._sheet, self._result, self._prompt, self._used_sheet,
                       self._journey_sheet, self._reward_sheet, self._timeline_sheet,
-                      self._deck_sheet, self._power_sheet):
+                      self._deck_sheet, self._power_sheet, self._phase_sheet):
             if child is not None and child.parent is self:
                 self.remove_widget(child)
         self._prompt.hide()
@@ -2681,7 +2889,7 @@ class MatchScreen(Screen):
             self._cup = False
             self.nav("cup")
             return
-        self.prepare(self.deck_id, self.opponent)
+        self.prepare(self.deck_id, self.opponent, skirmish=self._skirmish)
 
     # ── painting ───────────────────────────────────────────────────────────
     def refresh(self) -> None:
@@ -2697,7 +2905,9 @@ class MatchScreen(Screen):
         self._paint_turn_banner(state, actions)
 
         self._turn_chip.text = f"T{state.get('turn', 0)} {PHASE_LABEL.get(actions['phase'], actions['phase'])}"
-        self._opp_name.text = self.opponent.get("name", "Opponent")
+        if self._phase_sheet is not None and self._phase_sheet.parent is self:
+            self._phase_sheet.show(state.get("phase", ""), state.get("turn", 0),
+                                   state.get("active_seat") == "PLAYER_TURN")
         difficulty = self.opponent.get("difficulty", "")
         self._opp_diff.text = difficulty.title() if difficulty else "AI"
         self._opp_counts.text = (
@@ -2801,6 +3011,8 @@ class MatchScreen(Screen):
             if playable:
                 return f"{playable} card{'s' if playable != 1 else ''} ready. Tap one, or end the phase."
             return "No playable cards. End the phase."
+        if actions.get("counter_window"):
+            return "Counter window. Play actions or use power or charms, then end the phase."
         if not actions["my_turn"]:
             return "The opponent is thinking…"
         if actions["phase"] == "COUNTER_OP":
@@ -2938,8 +3150,17 @@ class MatchScreen(Screen):
     def _fill_hand(self, actions) -> None:
         field = actions.get("field", [])
         hand = actions.get("hand", [])
+        heroines = [c for c in field
+                    if str(c.get("type", "")).upper() == "HEROINE"]
+        others = [c for c in field
+                  if str(c.get("type", "")).upper() != "HEROINE"]
+        groups = []
+        if heroines:
+            groups.append(("YOUR HEROINES", theme.GOLD, heroines))
+        if others:
+            groups.append(("YOUR CHARMS & EVENTS", theme.MANA["VIOLET"], others))
         # Every line the panel must show, headers included.
-        count = len(field) + len(hand) + (1 if field else 0) + 1
+        count = len(field) + len(hand) + len(groups) + (1 if hand else 0)
         if not hand:
             count += 1
         row_h, header_h, panel_h = self._hand_metrics(count)
@@ -2947,20 +3168,26 @@ class MatchScreen(Screen):
         self._hand_box.spacing = dp(4)
         compact = row_h < dp(44)
 
-        def header(text):
+        def header(text, colour=theme.GOLD):
             self._hand_box.add_widget(Label(text=text, size=theme.FONT_MICRO,
-                                            colour=theme.GOLD, size_hint_y=None,
+                                            colour=colour, size_hint_y=None,
                                             height=header_h))
 
         self._hand_box.clear_widgets()
         self._hand_title.text = f"IN YOUR HAND {len(hand)}"
         if field:
-            header("ON YOUR FIELD")
-            for card in field:
-                word = "ACTIVATE" if card.get("activatable") else ""
-                self._hand_box.add_widget(CardRow(card, action_word=word,
-                                                  compact=compact, height=row_h,
-                                                  on_tap=self._open_card))
+            for label, colour, cards in groups:
+                header(f"{label}  {len(cards)}", colour)
+                for card in cards:
+                    word = "ACTIVATE" if card.get("activatable") else ""
+                    is_heroine = str(card.get("type", "")).upper() == "HEROINE"
+                    row_kwargs = {"border": theme.GOLD_DIM if is_heroine
+                                  else (theme.GOLD if card.get("activatable")
+                                        else theme.rgba(theme.MANA["VIOLET"], 0.55)),
+                                  "tint": [theme.GOLD if is_heroine else theme.MANA["VIOLET"]]}
+                    self._hand_box.add_widget(CardRow(
+                        card, action_word=word, compact=compact, height=row_h,
+                        on_tap=self._open_card, **row_kwargs))
         # The hand line is built once, so its used pile pill keeps its place.
         self._hand_head.height = header_h
         self._hand_box.add_widget(self._hand_head)
@@ -3241,6 +3468,28 @@ class MatchScreen(Screen):
         return True
 
     # ── the timeline, full screen ─────────────────────────────────────────
+    def _open_phases(self, chip, touch):
+        """The top-right turn chip opens the phase order for this turn."""
+        if not chip.collide_point(*touch.pos) or touch.button != "left":
+            return False
+        if self.match is None:
+            return True
+        state = self.match.state()
+        if self._phase_sheet is None:
+            self._phase_sheet = PhaseSheet(on_close=self._close_phases)
+        self._phase_sheet.show(state.get("phase", ""), state.get("turn", 0),
+                                state.get("active_seat") == "PLAYER_TURN")
+        self._phase_sheet.pos = self.pos
+        self._phase_sheet.size = self.size
+        if self._phase_sheet.parent is not self:
+            self.add_widget(self._phase_sheet)
+        return True
+
+    def _close_phases(self) -> None:
+        sheet = self._phase_sheet
+        if sheet is not None and sheet.parent is self:
+            self.remove_widget(sheet)
+
     def _open_feed(self, chip, touch):
         """Open the timeline over the whole screen, so the lines are easy to read."""
         if not chip.collide_point(*touch.pos) or touch.button != "left":
@@ -3384,7 +3633,8 @@ class MatchScreen(Screen):
             try:
                 reward = data.match_reward(self.deck_id, self.opponent,
                                            self.match.winner == "USER",
-                                           getattr(self.match, "heroines_played", 0))
+                                           getattr(self.match, "heroines_played", 0),
+                                           sp_progress=not self._skirmish)
                 self.set_currency(reward.get("balance") or data.currency())
             except Exception as exc:
                 print(f"[match] reward failed: {exc}")
@@ -3429,6 +3679,7 @@ class MatchScreen(Screen):
         """Give the match up and go back. No reward is paid for this."""
         self._close_confirm()
         self._close_used()
+        self._close_phases()
         self._release_prompt()
         was_network = self._network is not None
         session = self._network_session

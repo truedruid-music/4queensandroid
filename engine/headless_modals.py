@@ -23,9 +23,112 @@ repo, which is what keeps ``tools/sync_engine.py`` useful.
 
 from __future__ import annotations
 
+import re
 import sys
+import threading
 import types
 from typing import Any, Callable, Iterable
+
+
+# The card or deck power whose effect is running right now. Every prompt sent
+# to the app carries its source, so the sheet can say which card asked.
+_SOURCE_STATE = threading.local()
+
+
+def _source_stack() -> list:
+    stack = getattr(_SOURCE_STATE, "stack", None)
+    if stack is None:
+        stack = []
+        _SOURCE_STATE.stack = stack
+    return stack
+
+
+def current_source() -> dict[str, Any] | None:
+    stack = getattr(_SOURCE_STATE, "stack", None)
+    return dict(stack[-1]) if stack else None
+
+
+def _owner_name(card) -> str:
+    owner = getattr(card, "owner", None)
+    if owner is None and isinstance(card, dict):
+        owner = card.get("owner")
+    if isinstance(owner, str):
+        return owner
+    return str(getattr(owner, "name", "") or "")
+
+
+def _card_source(card=None, *_args, **_kwargs) -> dict[str, Any] | None:
+    if card is None:
+        return None
+    kind = getattr(getattr(card, "card_type", None), "name", "")
+    if isinstance(card, dict):
+        kind = kind or str(card.get("type") or "")
+    return {
+        "name": str(getattr(card, "name", "") or (card.get("name", "") if isinstance(card, dict) else "") or "Card"),
+        "number": int(getattr(card, "card_number", 0) or 0),
+        "type": str(kind or ""),
+        "owner": _owner_name(card),
+    }
+
+
+def _deck_power_source(ctx=None, player=None, opponent=None, effect=None, *_args, **_kwargs) -> dict[str, Any] | None:
+    effect = effect or {}
+    kind = str(effect.get("kind") or "deck_power")
+    name = (effect.get("name") or effect.get("display_name")
+            or effect.get("title") or getattr(player, "deck_power", "") or kind)
+    return {
+        "name": str(name).replace("_", " ").title(),
+        "number": 0,
+        "type": "DECK POWER",
+        "owner": str(getattr(player, "name", "") or ""),
+    }
+
+
+def _wrap_source(module, attr: str, source_fn) -> None:
+    fn = getattr(module, attr, None)
+    if fn is None or getattr(fn, "_fq_source_tracked", False):
+        return
+
+    def tracked(*args, **kwargs):
+        source = source_fn(*args, **kwargs)
+        stack = _source_stack()
+        pushed = source is not None
+        if pushed:
+            stack.append(source)
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            if pushed:
+                if stack and stack[-1] is source:
+                    stack.pop()
+                elif source in stack:
+                    stack.remove(source)
+
+    tracked._fq_source_tracked = True
+    tracked.__name__ = getattr(fn, "__name__", attr)
+    setattr(module, attr, tracked)
+
+
+def install_source_tracking() -> None:
+    """Wrap the rule entry points so each prompt knows its card.
+
+    The rule files stay untouched; the wrappers live here and only add a
+    stack frame around the existing functions.
+    """
+    import game.effects.dispatcher as dispatcher
+    import ai_dispatcher
+    from game.effects import deck_power_effects
+
+    _wrap_source(dispatcher, "process_card_logic", _card_source)
+    _wrap_source(dispatcher, "process_activation_logic", _card_source)
+    _wrap_source(ai_dispatcher, "run_ai_card_logic", _card_source)
+    _wrap_source(deck_power_effects, "resolve_deck_power", _deck_power_source)
+
+
+def _optional_pick(kwargs: dict[str, Any], message: Any) -> bool:
+    if kwargs.get("mayDecision") or kwargs.get("may_choice") or kwargs.get("mayChoice"):
+        return True
+    return bool(re.search(r"\bup\s+to\b", str(message or ""), re.IGNORECASE))
 
 
 class HeadlessModals:
@@ -34,7 +137,20 @@ class HeadlessModals:
     # The real helper is a single shared object; the rules read this flag.
     IsModalOpen = False
 
+    # The rules create their own ``Modal_Helper()`` in a few places (player.py
+    # cost prompts, for example). One shared instance makes those prompts reach
+    # the same answer hook the match uses.
+    _shared: "HeadlessModals | None" = None
+
+    def __new__(cls):
+        if cls._shared is None:
+            cls._shared = super().__new__(cls)
+        return cls._shared
+
     def __init__(self) -> None:
+        if getattr(self, "_ready", False):
+            return
+        self._ready = True
         self.log: list[str] = []
         self.prompts: list[dict[str, Any]] = []
         # Set to True when a prompt arrives that the policy cannot answer. The
@@ -46,6 +162,14 @@ class HeadlessModals:
         # from here. The desktop and the tests leave it as None.
         self.answer_hook: Callable[[str, dict[str, Any]], Any] | None = None
 
+    def reset(self) -> None:
+        """Start a new match with clean prompt state."""
+        self.log = []
+        self.prompts = []
+        self.unanswered = 0
+        self.choice_policy = None
+        self.answer_hook = None
+
     # ── helpers ────────────────────────────────────────────────────────────
     def _note(self, kind: str, text: Any, options: Iterable[Any] | None = None) -> None:
         entry = {"kind": kind, "text": str(text), "options": list(options or [])}
@@ -54,6 +178,10 @@ class HeadlessModals:
 
     def _ask(self, kind: str, payload: dict[str, Any]) -> Any:
         """Ask the app. A failure here must never stop the rules."""
+        payload = dict(payload)
+        source = current_source()
+        if source:
+            payload["source"] = source
         try:
             return self.answer_hook(kind, payload)
         except Exception as exc:
@@ -175,24 +303,27 @@ class HeadlessModals:
         # made every card-pick effect crash with "'int' object is not iterable".
         cards = list(card_list or [])
         want = max(0, int(num_cards or 0))
+        message = str(kwargs.get("title") or kwargs.get("message")
+                      or f"Choose {want} card(s).")
+        optional = _optional_pick(kwargs, message)
         picked = cards[:want]
         if self.answer_hook is not None:
             answer = self._ask("pick_cards", {
                 # The rules word the question in ``title=``; the app shows it.
-                "message": str(kwargs.get("title") or kwargs.get("message")
-                               or f"Choose {want} card(s)."),
+                "message": message,
                 "num_cards": want,
                 "cards": cards,
+                "optional": optional,
             })
             if isinstance(answer, (list, tuple)):
                 chosen = [c for c in answer if c in cards]
-                if len(chosen) >= want:
+                if (optional and len(chosen) <= want) or (not optional and len(chosen) >= want):
                     picked = chosen[:want]
                     self._note("pick_cards", f"picked {len(picked)} of {len(cards)}")
                     self._call(callback, picked)
                     return
         self._note("pick_cards", f"picked {len(picked)} of {len(cards)}")
-        if len(picked) < want and not kwargs.get("mayDecision"):
+        if len(picked) < want and not optional:
             picked = cards
         self._call(callback, picked)
 
@@ -337,6 +468,7 @@ def install() -> HeadlessModals:
     Call this before importing any rule module.
     """
     modals = HeadlessModals()
+    modals.reset()
 
     # The rules do: from modal_example import Modal_Helper
     sys.modules["modal_example"] = _module("modal_example", Modal_Helper=HeadlessModals)

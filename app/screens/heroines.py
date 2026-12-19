@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 
+from kivy.clock import Clock
 from kivy.graphics import Color, Rectangle
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
@@ -198,7 +199,10 @@ class HeroineSheet(Widget):
         self._art.size = self._face.size
 
     def show(self, heroine: dict, milestones: list[dict], gifts_held: int) -> "HeroineSheet":
+        changed = str(self._heroine.get("number")) != str(heroine.get("number"))
         self._heroine = heroine
+        if changed:
+            self._note.text = ""
         progress = int(heroine.get("progress") or 0)
         self._name.text = heroine["name"]
         self._line.text = f"{heroine.get('vibe', '')}  ·  {heroine.get('type', '').title()}"
@@ -254,6 +258,7 @@ class HeroinesScreen(BaseScreen):
     def build(self) -> None:
         self._sheet = None
         self._gift_sheet = None
+        self._gift_heroine = None
         rows = data.heroines()
         gifts = data.gift_count()
         started = sum(1 for row in rows if row["progress"] > 0)
@@ -288,6 +293,8 @@ class HeroinesScreen(BaseScreen):
             self._sheet = HeroineSheet(on_close=self._close_card,
                                        on_gift=self._open_gifts,
                                        on_claim=self._claim)
+        if str(self._sheet._heroine.get("number")) != str(heroine.get("number")):
+            self._sheet._note.text = ""
         self.show_sheet(self._sheet)
         self._refresh_sheet(heroine)
 
@@ -310,14 +317,22 @@ class HeroinesScreen(BaseScreen):
 
     # ── gifts ──────────────────────────────────────────────────────────────
     def _open_gifts(self, heroine: dict) -> None:
+        self._gift_heroine = dict(heroine)
         if self._gift_sheet is None:
             self._gift_sheet = GiftSheet(on_close=self._close_gifts,
-                                         on_pick=lambda gift_id: self._give(heroine, gift_id))
+                                         on_pick=self._pick_gift)
         self._gift_sheet.pos = self.pos
         self._gift_sheet.size = self.size
         self._gift_sheet.show(data.gifts(), heroine)
         if self._gift_sheet.parent is not self:
             self.add_widget(self._gift_sheet)
+
+    def _pick_gift(self, gift_id: str) -> None:
+        """Give on the next frame, so closing the sheet is not done mid-touch."""
+        heroine = dict(getattr(self, "_gift_heroine", {}) or {})
+        if not heroine:
+            return
+        Clock.schedule_once(lambda *_args: self._give(heroine, gift_id), 0)
 
     def _close_gifts(self) -> None:
         sheet = self._gift_sheet

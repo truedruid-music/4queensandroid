@@ -56,11 +56,41 @@ def _count_cards(xml_bytes: bytes | None) -> int:
     return len(root.findall("card"))
 
 
-def decks(include_defaults: bool = True) -> list[dict]:
-    """Player decks first, then the built-in ones. Read-only decks are marked."""
+def _card_key(card: dict) -> str:
+    """A card's identity across sets: SET1 and SET2 share card numbers."""
+    set_id = str(card.get("set") or "SET1").upper()
+    return f"{set_id}:{_int(card.get('number'))}"
+
+
+def _key_parts(key) -> tuple[str, int]:
+    """Split a card key. A bare number is a SET1 card from an old deck."""
+    text = str(key)
+    if ":" in text:
+        set_id, number = text.split(":", 1)
+    else:
+        set_id, number = "SET1", text
+    return set_id.upper(), _int(number)
+
+
+def decks(include_defaults: bool = True, mode: str | None = None,
+          include_ai: bool = False) -> list[dict]:
+    """Player decks first, then the built-in ones. Read-only decks are marked.
+
+    ``mode="sp"`` hides MP player decks. Built-in decks stay in the list.
+    ``include_ai=True`` also adds the built-in decks made for AI seats, so
+    Local Skirmish can use or face any deck.
+    """
     _card_economy, _game_assets, loader = _engine()
     try:
-        raw = loader.load_all_decks() if include_defaults else loader.load_player_decks()
+        if include_defaults:
+            raw = loader.load_all_decks(mode_filter=mode)
+            if include_ai:
+                raw = list(raw or []) + list(loader.load_ai_default_decks() or [])
+        else:
+            raw = loader.load_player_decks()
+            if str(mode or "").lower() == "sp":
+                raw = [deck for deck in raw
+                       if str(deck.get("is_Multiplayer", "No")).lower() != "yes"]
     except Exception as exc:
         print(f"[data] deck load failed: {exc}")
         return []
@@ -81,9 +111,9 @@ def decks(include_defaults: bool = True) -> list[dict]:
 
 
 def deck_cards(deck_id: str) -> list[dict]:
-    """The cards inside one deck: name and how many copies, sorted by name."""
+    """The cards inside one deck, with the type and colours for a preview."""
     _card_economy, _game_assets, loader = _engine()
-    names = {row["number"]: row["name"] for row in cards(owned_only=False)}
+    catalog = {_card_key(row): row for row in cards(owned_only=False)}
     try:
         raw = loader.load_all_decks()
     except Exception as exc:
@@ -95,10 +125,17 @@ def deck_cards(deck_id: str) -> list[dict]:
     rows = []
     for entry in deck.get("cards") or []:
         number = _int(entry.get("card_number"))
+        set_id = str(entry.get("set_identifier") or "SET1").upper()
+        key = f"{set_id}:{number}"
+        card = catalog.get(key, {})
         rows.append({
             "number": number,
-            "name": names.get(number, f"Card {number}"),
+            "set": set_id,
+            "name": card.get("name") or f"Card {number}",
             "quantity": _int(entry.get("quantity")),
+            "type": str(card.get("type") or "ACTION").upper(),
+            "costs": card.get("costs") or {},
+            "text": card.get("text") or "",
         })
     rows.sort(key=lambda row: (row["name"].lower(), row["number"]))
     return rows
@@ -128,39 +165,70 @@ def _card_from_node(node, default_set: str = "") -> dict | None:
 
 
 def cards(owned_only: bool = True) -> list[dict]:
-    """The card pool with the player's copy counts, sorted by name."""
+    """The card pool from every enabled set, with the player's copy counts."""
     _card_economy, game_assets, _loader = _engine()
-    pool: dict[int, dict] = {}
+    pool: dict[str, dict] = {}
     try:
-        root = ET.fromstring(game_assets.card_db_bytes())
-        for node in root.findall("card"):
-            card = _card_from_node(node)
-            if card is not None:
-                pool[card["number"]] = card
+        from net.card_db_loader import SET_DB_FILES, is_set_enabled
     except Exception as exc:
-        print(f"[data] card pool read failed: {exc}")
-        return []
+        print(f"[data] set gate read failed: {exc}")
+        SET_DB_FILES = [("SET1", "card_db.xml")]
 
-    owned: dict[int, int] = {}
+        def is_set_enabled(_set_id):
+            return True
+
+    for set_id, file_name in SET_DB_FILES:
+        if not is_set_enabled(set_id):
+            continue
+        try:
+            root = ET.fromstring(game_assets.card_db_bytes(file_name))
+        except Exception as exc:
+            print(f"[data] card pool read failed for {file_name}: {exc}")
+            continue
+        for node in root.findall("card"):
+            number = _int(_text(node, "card_number"))
+            if not number:
+                continue
+            costs = {}
+            for key in ("white", "black", "pink", "green", "blue", "yellow"):
+                amount = _int(_text(node, f"{key}_cost"))
+                if amount:
+                    costs[key.upper()] = amount
+            key = f"{set_id}:{number}"
+            pool[key] = {
+                "number": number,
+                "name": _text(node, "name") or f"Card {number}",
+                "type": _text(node, "card_type") or "ACTION",
+                "rarity": _text(node, "rarity"),
+                "text": " ".join(_text(node, "text").split()),
+                "costs": costs,
+                "girl_cost": _int(_text(node, "girl_cost")),
+                "set": set_id.upper(),
+                "owned": 0,
+            }
+
+    owned: dict[tuple[str, int], int] = {}
     try:
         root = ET.fromstring(game_assets.read_collection_xml())
         for node in root.findall("card"):
             number = _int(node.get("card_number"))
             quantity = _int(node.get("quantity"))
+            set_id = (node.get("set_identifier") or "SET1").upper()
             if number and quantity > 0:
-                owned[number] = quantity
+                key = (set_id, number)
+                owned[key] = owned.get(key, 0) + quantity
     except Exception as exc:
         print(f"[data] collection read failed: {exc}")
 
     rows = []
-    for number, card in pool.items():
-        count = owned.get(number, 0)
+    for key, card in pool.items():
+        count = owned.get((card.get("set") or "SET1", card["number"]), 0)
         if owned_only and not count:
             continue
         row = dict(card)
         row["owned"] = count
         rows.append(row)
-    rows.sort(key=lambda row: row["name"].lower())
+    rows.sort(key=lambda row: (row["name"].lower(), row["set"], row["number"]))
     return rows
 
 
@@ -236,9 +304,10 @@ def quests() -> dict:
         for quest in items:
             qid = str(quest.get("id", ""))
             target = max(1, _int(quest.get("target")))
+            claimed = kind != "repeatable" and qid in done
             if kind == "repeatable":
                 current = _int(quest.get("progress"))
-            elif qid in done:
+            elif claimed:
                 current = target
             else:
                 current = _int(counters.get(qid, 0))
@@ -250,8 +319,10 @@ def quests() -> dict:
                 "target": target,
                 "current": min(current, target),
                 "reward": _int(quest.get("reward")),
+                "reward_type": quest.get("reward_type") or "currency",
                 "kind": kind,
                 "done": current >= target,
+                "claimed": claimed,
             })
         return out
 
@@ -554,24 +625,74 @@ def deck_detail(deck_id: str) -> dict:
     for deck in decks or []:
         if str(deck.get("deck_id")) != str(deck_id):
             continue
-        cards: dict[int, int] = {}
+        cards: dict[str, int] = {}
         for entry in deck.get("cards") or []:
             number = _int(entry.get("card_number"))
             quantity = _int(entry.get("quantity"))
+            set_id = str(entry.get("set_identifier") or "SET1").upper()
             if number and quantity:
-                cards[number] = cards.get(number, 0) + quantity
+                key = f"{set_id}:{number}"
+                cards[key] = cards.get(key, 0) + quantity
         return {
             "id": str(deck.get("deck_id")),
             "name": deck.get("deck_name") or "",
             "power": deck.get("deck_fx") or "",
             "readonly": bool(deck.get("is_readonly")),
+            "multiplayer": str(deck.get("is_Multiplayer", "No")).lower() == "yes",
             "cards": cards,
         }
     return {}
 
 
+def deck_issues(card_counts: dict, mode: str = "sp",
+                pool: list[dict] | None = None) -> list[str]:
+    """Rule problems with a deck list. SP lists also need owned copies."""
+    rows = pool if pool is not None else cards(owned_only=False)
+    by_key = {_card_key(row): row for row in rows}
+    mp = str(mode or "sp").lower() in ("mp", "multiplayer")
+    issues: list[str] = []
+    total = sum(max(0, int(qty)) for qty in card_counts.values())
+    if total != 40:
+        issues.append(f"A deck needs exactly 40 cards. This one has {total}.")
+    heroine_count = 0
+    heroine_cost = 0
+    for key, qty in sorted(card_counts.items(), key=lambda item: str(item[0])):
+        qty = int(qty)
+        if qty <= 0:
+            continue
+        set_id, number = _key_parts(key)
+        card = by_key.get(f"{set_id}:{number}")
+        if card is None:
+            issues.append(f"Card {set_id}:{number} is not in the card pool.")
+            continue
+        name = str(card.get("name") or f"Card {number}")
+        kind = str(card.get("type") or "").upper()
+        cap = 1 if kind == "HEROINE" else 4
+        if qty > cap:
+            if cap == 1:
+                issues.append(f"{name}: a Heroine can only have 1 copy.")
+            else:
+                issues.append(f"{name}: at most 4 copies of a card.")
+        if not mp:
+            owned = int(card.get("owned") or 0)
+            if owned <= 0:
+                issues.append(f"{name} is not owned in SP.")
+            elif qty > owned:
+                issues.append(f"{name}: only {owned} owned in SP.")
+        if kind == "HEROINE":
+            heroine_count += qty
+            heroine_cost += sum(int(value or 0)
+                                for value in (card.get("costs") or {}).values())
+    if heroine_count != 4:
+        issues.append(f"Need exactly 4 Heroines. This deck has {heroine_count}.")
+    elif heroine_cost < 13:
+        issues.append(f"Heroines need at least 13 mana cost in total "
+                      f"(this deck has {heroine_cost}).")
+    return issues
+
+
 def save_deck(deck_id: str | None, name: str, power: str,
-              cards: dict[int, int]) -> dict:
+              cards: dict[int, int], multiplayer: bool = False) -> dict:
     """Write one player deck. Returns ``{"ok": True, "id": ...}`` or an error."""
     _card_economy, game_assets, _loader = _engine()
     total = sum(int(qty) for qty in cards.values())
@@ -579,6 +700,9 @@ def save_deck(deck_id: str | None, name: str, power: str,
         return {"error": f"A deck needs exactly 40 cards. This one has {total}."}
     if not str(name or "").strip():
         return {"error": "Give the deck a name first."}
+    issues = deck_issues(cards, "mp" if multiplayer else "sp")
+    if issues:
+        return {"error": issues[0]}
     try:
         import deck_power_loader
 
@@ -595,15 +719,18 @@ def save_deck(deck_id: str | None, name: str, power: str,
         node.set("deck_id", wanted)
         node.set("player_id", "1")
         node.set("deck_name", str(name).strip()[:24])
-        node.set("is_Multiplayer", "No")
+        node.set("is_Multiplayer", "Yes" if multiplayer else "No")
         for child in list(node):
             node.remove(child)
         ET.SubElement(node, "deck_fx", {"name": power_name})
-        for number in sorted(cards):
-            quantity = int(cards[number])
-            if quantity > 0:
-                ET.SubElement(node, "card", {"card_number": str(number),
-                                             "quantity": str(quantity)})
+        for key in sorted(cards, key=str):
+            quantity = int(cards[key])
+            if quantity <= 0:
+                continue
+            set_id, number = _key_parts(key)
+            ET.SubElement(node, "card", {"card_number": str(number),
+                                         "quantity": str(quantity),
+                                         "set_identifier": set_id})
         game_assets.write_player_decks_xml(
             ET.tostring(root, encoding="utf-8", xml_declaration=True))
     except Exception as exc:
@@ -623,11 +750,14 @@ def _next_deck_id(root) -> str:
     return str(max(max(used, default=0), 2000) + 1)
 
 
-def match_reward(deck_id: str, opponent: dict, won: bool, heroines_played: int) -> dict:
+def match_reward(deck_id: str, opponent: dict, won: bool, heroines_played: int,
+                 sp_progress: bool = True) -> dict:
     """Pay a finished match: gold for the result, and a drop after a win.
 
     The rules decide the numbers; this only calls them in the order the desktop
-    does. Returns ``{"gold": int, "item": dict | None, "balance": int}``.
+    does. ``sp_progress=False`` keeps the gold, item and quest progress, but
+    skips the zone progress that marks an SP opponent defeated.
+    Returns ``{"gold": int, "item": dict | None, "balance": int}``.
     """
     card_economy, _game_assets, loader = _engine()
     result = "win" if won else "loss"
@@ -642,7 +772,9 @@ def match_reward(deck_id: str, opponent: dict, won: bool, heroines_played: int) 
     opponent = opponent or {}
     if won:
         try:
-            deck = next((d for d in loader.load_all_decks()
+            all_decks = list(loader.load_all_decks()) + list(
+                loader.load_ai_default_decks())
+            deck = next((d for d in all_decks
                          if str(d.get("deck_id")) == str(deck_id)), None)
             if deck:
                 rolled = card_economy.roll_match_item(deck, opponent)
@@ -652,12 +784,20 @@ def match_reward(deck_id: str, opponent: dict, won: bool, heroines_played: int) 
                     item = rolled
         except Exception as exc:
             print(f"[data] match drop failed: {exc}")
-        try:
-            opponent_id = opponent.get("id")
-            if opponent_id not in (None, ""):
-                card_economy.mark_opponent_defeated(int(opponent_id))
-        except Exception as exc:
-            print(f"[data] defeat record failed: {exc}")
+        if sp_progress:
+            try:
+                opponent_id = opponent.get("id")
+                if opponent_id not in (None, ""):
+                    card_economy.mark_opponent_defeated(int(opponent_id))
+            except Exception as exc:
+                print(f"[data] defeat record failed: {exc}")
+        else:
+            # A skirmish win still counts for defeat quests, but it does not
+            # beat a zone rival or open the next zone.
+            try:
+                card_economy.increment_quest_progress("defeat_opponents", 1)
+            except Exception as exc:
+                print(f"[data] skirmish quest progress failed: {exc}")
     return {"gold": gold, "item": item, "balance": currency()}
 
 
@@ -870,24 +1010,10 @@ def currency() -> int:
 
 def collection() -> dict:
     """Owned card kinds, copies, and the size of the full card pool."""
-    _card_economy, game_assets, _loader = _engine()
-    owned_kinds = 0
-    copies = 0
-    try:
-        root = ET.fromstring(game_assets.read_collection_xml())
-        for node in root.findall("card"):
-            try:
-                quantity = int(node.get("quantity", "0"))
-            except (TypeError, ValueError):
-                continue
-            if quantity > 0:
-                owned_kinds += 1
-                copies += quantity
-    except Exception as exc:
-        print(f"[data] collection read failed: {exc}")
-
-    total = _count_cards(game_assets.card_db_bytes())
-    return {"owned": owned_kinds, "copies": copies, "total": total}
+    rows = cards(owned_only=False)
+    owned = [row for row in rows if int(row.get("owned") or 0) > 0]
+    copies = sum(int(row.get("owned") or 0) for row in owned)
+    return {"owned": len(owned), "copies": copies, "total": len(rows)}
 
 
 def _opponent_data() -> tuple[list[dict], list[dict]]:

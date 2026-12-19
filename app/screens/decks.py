@@ -17,6 +17,16 @@ from app import data, theme
 from app.kit import Chip, Label, ListRow, Panel, PrimaryButton, Title
 from app.screens.base import BaseScreen
 
+TYPE_ORDER = ("HEROINE", "ACTION", "EVENT", "ITEM", "CHARM")
+TYPE_LABELS = {
+    "HEROINE": "HEROINES",
+    "ACTION": "ACTIONS",
+    "EVENT": "EVENTS",
+    "ITEM": "ITEMS",
+    "CHARM": "CHARMS",
+    "CARD": "OTHER",
+}
+
 
 class DecksScreen(BaseScreen):
     heading = "Decks"
@@ -42,21 +52,26 @@ class DecksScreen(BaseScreen):
         # 188 = the line plus two buttons plus spacing and padding; a shorter
         # panel lets its children spill over the deck row above it.
         footer = Panel(size_hint_y=None, height=dp(188))
-        footer.add_widget(Label(text="Tap a deck to see its cards, edit it, or play it.",
+        footer.add_widget(Label(text="SP uses owned cards. MP uses every card.",
                                 size=theme.FONT_SMALL, colour=theme.MUTED,
                                 size_hint_y=None, height=dp(20)))
-        footer.add_widget(PrimaryButton(text="NEW DECK",
-                                        on_tap=lambda _button: self.nav("deckbuilder")))
+        new_row = BoxLayout(size_hint_y=None, height=dp(56), spacing=dp(8))
+        new_row.add_widget(PrimaryButton(
+            text="NEW SP DECK",
+            on_tap=lambda _button: self.nav("deckbuilder", mode="sp")))
+        new_row.add_widget(PrimaryButton(
+            text="NEW MP DECK", accent=False,
+            on_tap=lambda _button: self.nav("deckbuilder", mode="mp")))
+        footer.add_widget(new_row)
         footer.add_widget(PrimaryButton(text="PLAY A MATCH", accent=False,
-                                        on_tap=lambda _button: self.nav("play")))
+                                        on_tap=lambda _button: self.nav("play_modes")))
         self.body.add_widget(footer)
 
     def _row(self, deck: dict) -> ListRow:
         chips = [f"{deck['cards']} cards"]
         if deck["readonly"]:
             chips.append("Built-in")
-        if deck["multiplayer"]:
-            chips.append("Multiplayer")
+        chips.append("MP" if deck["multiplayer"] else "SP")
         power = str(deck.get("power") or "").replace("_", " ").title()
         return ListRow(
             title=deck["name"],
@@ -81,7 +96,8 @@ class DecksScreen(BaseScreen):
 
     def _play(self, deck: dict) -> None:
         self._close()
-        self.nav("play", deck=deck)
+        mode = "skirmish" if deck.get("multiplayer") else "sp"
+        self.nav("play", deck=deck, mode=mode)
 
     def _edit(self, deck: dict) -> None:
         self._close()
@@ -169,19 +185,48 @@ class DeckSheet(Widget):
             self._list.add_widget(Label(text="This deck has no cards.",
                                         size=theme.FONT_SMALL, colour=theme.DIM,
                                         size_hint_y=None, height=dp(28)))
+        grouped: dict[str, list[dict]] = {}
         for card in cards:
+            kind = str(card.get("type") or "CARD").upper()
+            grouped.setdefault(kind, []).append(card)
+        order = ([kind for kind in TYPE_ORDER if kind in grouped]
+                 + sorted(kind for kind in grouped if kind not in TYPE_ORDER))
+        for kind in order:
+            group = sorted(grouped[kind],
+                           key=lambda card: (card["name"].lower(), card["number"]))
+            total = sum(card["quantity"] for card in group)
             self._list.add_widget(Label(
-                text=f"{card['quantity']}  {card['name']}",
-                size=theme.FONT_SMALL, colour=theme.TEXT if card["quantity"] > 1 else theme.MUTED,
-                shorten=True, size_hint_y=None, height=dp(24),
+                text=f"{TYPE_LABELS.get(kind, kind.title())}  {total}",
+                size=theme.FONT_MICRO,
+                colour=theme.TYPE_COLOUR.get(kind, theme.MUTED),
+                size_hint_y=None, height=dp(22),
             ))
+            for card in group:
+                self._list.add_widget(self._card_row(card))
+        self._scroll.scroll_y = 1
         # A built-in deck is the rules' own file; only player decks are edited.
         editable = (not deck.get("readonly")) and self._on_edit is not None
         self._edit.opacity = 1 if editable else 0
         self._edit.disabled = not editable
         self._edit.height = dp(theme.TAP_PREFERRED + 8) if editable else 0
-        self._scroll.scroll_y = 1
         return self
+
+    def _card_row(self, card: dict) -> Panel:
+        """One card line with the same colour stripe as the Cards screen."""
+        colours = theme.card_colours(card.get("costs"), card.get("type"),
+                                     card.get("text"))
+        row = Panel(size_hint_y=None, height=dp(30), padding=[dp(8), dp(2)],
+                    spacing=0, colour=theme.BG_SOFT, border=theme.LINE,
+                    tint=colours)
+        line = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(24),
+                         spacing=dp(8))
+        line.add_widget(Label(text=str(card["quantity"]), size=theme.FONT_SMALL,
+                              colour=theme.GOLD, size_hint_x=None, width=dp(20),
+                              halign="right"))
+        line.add_widget(Label(text=card["name"], size=theme.FONT_SMALL,
+                              colour=theme.TEXT, shorten=True))
+        row.add_widget(line)
+        return row
 
     def _act(self):
         if self._deck:
