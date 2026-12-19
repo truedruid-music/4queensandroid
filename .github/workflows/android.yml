@@ -122,7 +122,22 @@ jobs:
           ls "$SDK/build-tools"
 
       - name: Build the APK
-        run: buildozer -v android debug
+        run: |
+          set -o pipefail
+          buildozer -v android debug 2>&1 | tee buildozer.log
+
+      # The job log needs a GitHub sign-in to read. Put the end of the build
+      # log into a check annotation, which anyone can read, when the build fails.
+      - name: Show build log on failure
+        if: failure()
+        run: |
+          if [ -f buildozer.log ]; then
+            tail -n 120 buildozer.log | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          else
+            echo "::error::buildozer.log was not written"
+          fi
 
       # If a future build stops using the repository key, the phone will refuse
       # its APK, so stop the job here instead.
