@@ -593,12 +593,14 @@ class CardSheet(Widget):
         self._panel = Panel(padding=[dp(14), dp(10)], spacing=dp(6))
         self.add_widget(self._panel)
 
-        head = BoxLayout(size_hint_y=None, height=dp(26), spacing=dp(8))
+        head = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
         self._kind = Chip(text="CARD", colour=theme.GOLD)
         head.add_widget(self._kind)
         self._name = Title(text="", size=theme.FONT_HEADING, shorten=True)
         head.add_widget(self._name)
-        close = Chip(text="Close", colour=theme.MUTED)
+        # A full finger target: the small pill itself was easy to miss.
+        close = Chip(text="Close", colour=theme.MUTED,
+                     min_width=dp(76), min_height=dp(44))
         close.bind(on_touch_down=self._tap_close)
         head.add_widget(close)
         self._panel.add_widget(head)

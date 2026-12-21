@@ -232,6 +232,7 @@ class Chip(KivyLabel):
     def __init__(self, text="", colour=None, filled=False, **kwargs):
         # A pill in a tight line may ask for less than its usual height.
         self._min_height = kwargs.pop("min_height", dp(20))
+        self._min_width = kwargs.pop("min_width", dp(24))
         self._tint = colour or theme.GOLD
         self._filled = filled
         kwargs.setdefault("size_hint", (None, None))
@@ -248,7 +249,7 @@ class Chip(KivyLabel):
         self._resize()
 
     def _resize(self, *_):
-        width = max(dp(24), self.texture_size[0] + dp(18))
+        width = max(self._min_width, self.texture_size[0] + dp(18))
         height = max(self._min_height, self.texture_size[1] + dp(4))
         self.size = (width, height)
 
