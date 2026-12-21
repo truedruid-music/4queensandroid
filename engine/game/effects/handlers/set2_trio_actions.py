@@ -894,11 +894,14 @@ def set2_trio_59_solstice_voyage(card, ctx, on_complete=None):
                     if on_complete:
                         on_complete()
 
-            ctx.modals.prompt_modal_choice(
-                message="Solstice Voyage: the caster passed — you may take one of the same options.",
-                options=options,
-                callback=_apply,
-                target_player=opponent,
+            helpers.remote_choice_prompt(
+                ctx,
+                opponent,
+                "Solstice Voyage: the caster passed — you may take one of the same options.",
+                options,
+                _apply,
+                fallback_option="Decline",
+                decision_timeout_seconds=90,
             )
 
     def _caster_choice(choice):

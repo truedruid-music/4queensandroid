@@ -5086,6 +5086,67 @@ def flip_from_used_to_position(ctx, position, **kwargs):
     return True
 
 
+def remote_choice_prompt(ctx, target_player, message, options, on_complete, **kwargs):
+    """Ask *target_player* to choose one option, routing to their client in MP."""
+    options = [str(option) for option in (options or []) if str(option)]
+    if not options:
+        if on_complete:
+            on_complete()
+        return False
+    fallback = kwargs.get("fallback_option")
+    if fallback not in options:
+        fallback = options[-1]
+    is_multiplayer = getattr(ctx, "game_mode", "") == "multiplayer"
+    target_is_remote = (
+        target_player is not None
+        and target_player is not ctx.get_active_player()
+    )
+    if not (is_multiplayer and target_is_remote):
+        ctx.modals.prompt_modal_choice(
+            message=message,
+            options=options,
+            callback=on_complete,
+            target_player=target_player,
+        )
+        return True
+
+    screen = getattr(ctx, "screen_ref", None)
+    network = getattr(screen, "mp", None) if screen is not None else None
+    network_begin = getattr(network, "begin_remote_decision", None)
+    opponent_id = getattr(network, "opponent_player_id", "") if network is not None else ""
+    if not callable(network_begin) or not opponent_id:
+        debug("[DEBUG] Remote choice unavailable; using fallback option")
+        if on_complete:
+            on_complete(fallback)
+        return False
+
+    decision_id = uuid.uuid4().hex
+    request = {
+        "decision_id": decision_id,
+        "decision_type": "choice",
+        "decision_player_id": opponent_id,
+        "options": list(options),
+        "fallback_option": fallback,
+        "requesting_player_id": getattr(network, "player_id", ""),
+        "question": str(message or "Choose an option."),
+        "timeout_seconds": int(kwargs.get("decision_timeout_seconds", 90)),
+    }
+
+    def _remote_response(response):
+        choice = response.get("selected_option")
+        if choice not in options:
+            choice = fallback
+        if on_complete:
+            on_complete(choice)
+
+    if network_begin(request, _remote_response):
+        return True
+    debug("[DEBUG] Remote choice request rejected; using fallback option")
+    if on_complete:
+        on_complete(fallback)
+    return False
+
+
 def reduce_mana_capacity_choice(ctx, player=None, **kwargs):
     """Prompt *player* to choose one color and reduce that Mana Capacity by 1."""
     if player is None:
@@ -5094,16 +5155,21 @@ def reduce_mana_capacity_choice(ctx, player=None, **kwargs):
     colors = ["WHITE", "BLACK", "PINK", "GREEN", "BLUE", "YELLOW"]
 
     def _apply(color):
+        if color not in colors:
+            color = colors[0]
         player.adjust_mana_capacity(color, -1)
         ctx.notification_manager.show("center", f"{getattr(player, 'name', '?')} reduced their {color} Mana Capacity by 1.")
         if on_complete:
             on_complete()
 
-    ctx.modals.prompt_modal_choice(
-        message=f"{getattr(player, 'name', 'Player')}: choose a Mana Capacity to reduce by 1.",
-        options=colors,
-        callback=_apply,
-        target_player=player,
+    remote_choice_prompt(
+        ctx,
+        player,
+        f"{getattr(player, 'name', 'Player')}: choose a Mana Capacity to reduce by 1.",
+        colors,
+        _apply,
+        fallback_option=colors[0],
+        decision_timeout_seconds=kwargs.get("decision_timeout_seconds", 90),
     )
     return True
 
@@ -5156,6 +5222,64 @@ def discard_exactly_n_items(ctx, player=None, n=3, **kwargs):
         ctx.notification_manager.show("used", f"Discarded exactly {int(n)} Item(s):", card_list=chosen_cards)
         if on_complete:
             on_complete()
+
+    is_multiplayer = getattr(ctx, "game_mode", "") == "multiplayer"
+    remote_choice = is_multiplayer and player is not ctx.get_active_player()
+    if remote_choice:
+        screen = getattr(ctx, "screen_ref", None)
+        network = getattr(screen, "mp", None) if screen is not None else None
+        network_begin = getattr(network, "begin_remote_decision", None)
+        opponent_id = getattr(network, "opponent_player_id", "") if network is not None else ""
+        if callable(network_begin) and opponent_id:
+            card_data = [
+                {
+                    "card_number": int(getattr(card, "card_number", 0) or 0),
+                    "card_ingame_identifier": getattr(card, "card_ingame_identifier", ""),
+                    "owner_id": opponent_id,
+                }
+                for card in items
+            ]
+            decision_id = uuid.uuid4().hex
+            request = {
+                "decision_id": decision_id,
+                "decision_type": "select_cards",
+                "decision_player_id": opponent_id,
+                "selection_count": int(n),
+                "card_list": card_data,
+                "requesting_player_id": getattr(network, "player_id", ""),
+                "question": f"Discard exactly {int(n)} Item cards.",
+                "timeout_seconds": 90,
+            }
+
+            def _remote_finish(chosen_cards):
+                _on_pick(chosen_cards)
+                _send_remote_decision_resolution(
+                    ctx, decision_id, player, chosen_cards, "DESTROY"
+                )
+
+            def _remote_fallback():
+                chosen_cards = random.sample(items, min(int(n), len(items)))
+                _remote_finish(chosen_cards)
+
+            def _remote_response(response):
+                selected_ids = set(response.get("selected_cards", []) or [])
+                selected = [
+                    card for card in items
+                    if getattr(card, "card_ingame_identifier", "") in selected_ids
+                ]
+                if response.get("cancelled") and not selected_ids:
+                    _remote_fallback()
+                    return
+                if len(selected) != int(n):
+                    _remote_fallback()
+                    return
+                _remote_finish(selected)
+
+            if network_begin(request, _remote_response):
+                return True
+        debug("[DEBUG] Remote item discard unavailable; discarding at random")
+        _on_pick(random.sample(items, min(int(n), len(items))))
+        return True
 
     ctx.modals.pick_x_cards_from_card_list_modal(
         card_list=items,

@@ -2373,6 +2373,9 @@ class MatchScreen(Screen):
         self._prompt = PromptSheet()
         self._prompt.on_inspect = self._inspect
         self._flash_event = None
+        # Overlays play one at a time: card plays and turn banners queue up.
+        self._overlay_queue = []
+        self._overlay_active = None
         self._turn_seen = None
         self._counter_seen = False
         self._turn_banner_event = None
@@ -2461,7 +2464,7 @@ class MatchScreen(Screen):
             if child is not None and child.parent is self:
                 self.remove_widget(child)
         self._prompt.hide()
-        self._hide_flash()
+        self._reset_overlays()
         self._play_index = 0
         self._hand_seen = set()
         self._pool_seen = {}
@@ -2470,7 +2473,6 @@ class MatchScreen(Screen):
         self._journey_done = ""
         self._turn_seen = None
         self._counter_seen = False
-        self._hide_turn_banner()
         if self._fx is not None:
             self._fx.stop()
         self._ai_start_hold = True
@@ -3117,9 +3119,43 @@ class MatchScreen(Screen):
             else:
                 self._show_turn_banner("RIVAL'S TURN", theme.BLUE)
 
+    def _queue_overlay(self, kind: str, payload) -> None:
+        """Queue one overlay after any overlay already on screen."""
+        self._overlay_queue.append((kind, payload))
+        self._start_next_overlay()
+
+    def _start_next_overlay(self) -> None:
+        if self._overlay_active is not None or not self._overlay_queue:
+            return
+        kind, payload = self._overlay_queue.pop(0)
+        self._overlay_active = kind
+        if kind == "flash":
+            self._present_flash(*payload)
+        elif kind == "banner":
+            self._present_banner(*payload)
+
+    def _finish_overlay(self, kind: str) -> None:
+        if self._overlay_active != kind:
+            return
+        self._overlay_active = None
+        self._start_next_overlay()
+
+    def _reset_overlays(self) -> None:
+        """Drop pending overlays and hide both overlay widgets."""
+        self._overlay_queue = []
+        self._overlay_active = None
+        self._hide_flash()
+        self._hide_turn_banner()
+
     def _show_turn_banner(self, text: str, colour) -> None:
+        if self._turn_banner is None:
+            return
+        self._queue_overlay("banner", (text, colour))
+
+    def _present_banner(self, text: str, colour) -> None:
         banner = self._turn_banner
         if banner is None:
+            self._finish_overlay("banner")
             return
         self._turn_label.text = text
         self._turn_label.color = colour
@@ -3135,8 +3171,11 @@ class MatchScreen(Screen):
         self._turn_banner_event = None
         banner = self._turn_banner
         if banner is None or banner.opacity <= 0:
+            self._finish_overlay("banner")
             return
-        Animation(opacity=0, d=0.25).start(banner)
+        anim = Animation(opacity=0, d=0.25)
+        anim.bind(on_complete=lambda *_a: self._finish_overlay("banner"))
+        anim.start(banner)
 
     def _hide_turn_banner(self) -> None:
         if self._turn_banner_event is not None:
@@ -3217,19 +3256,29 @@ class MatchScreen(Screen):
         except Exception:
             return 0
 
+    def _overlay_blocked_by_sheet(self) -> bool:
+        """A rule sheet is the player's to read: leave the board alone under it."""
+        return any(child is not None and child.parent is self
+                   for child in (self._sheet, self._prompt, self._result,
+                                 self._used_sheet, self._journey_sheet,
+                                 self._timeline_sheet, self._deck_sheet,
+                                 self._power_sheet))
+
     def _flash_play(self, actor: str, name: str) -> None:
-        """Throw the card just played over the rival's panel and the timeline."""
-        # A rule sheet is the player's to read: leave the board alone under it.
-        if any(child is not None and child.parent is self
-               for child in (self._sheet, self._prompt, self._result,
-                             self._used_sheet, self._journey_sheet,
-                             self._timeline_sheet, self._deck_sheet,
-                             self._power_sheet)):
+        """Queue the card just played over the rival's panel and timeline."""
+        if self._overlay_blocked_by_sheet():
             return
         mine = actor == "USER"
         art = _art_path(self._number_for(name))
         text = f"You played {name}." if mine else f"Opponent played {name}."
-        self._flash.show(art, text, theme.GOLD if mine else theme.BLUE)
+        colour = theme.GOLD if mine else theme.BLUE
+        self._queue_overlay("flash", (art, text, colour))
+
+    def _present_flash(self, art: str, text: str, colour) -> None:
+        if self._overlay_blocked_by_sheet():
+            self._finish_overlay("flash")
+            return
+        self._flash.show(art, text, colour)
         # From the bottom of the rival's panel down to the foot of the timeline.
         top = self._opponent_panel.top
         foot = self._timeline_panel.y
@@ -3239,12 +3288,18 @@ class MatchScreen(Screen):
             self.add_widget(self._flash)
         if self._flash_event is not None:
             self._flash_event.cancel()
-        self._flash_event = Clock.schedule_once(lambda *_: self._hide_flash(),
-                                                PLAY_FLASH_SECONDS)
+        self._flash_event = Clock.schedule_once(
+            lambda *_: self._finish_flash(), PLAY_FLASH_SECONDS)
+
+    def _finish_flash(self, _dt=None) -> None:
+        self._hide_flash()
+        self._finish_overlay("flash")
 
     def _hide_flash(self) -> None:
-        self._flash_event = None
-        if self._flash.parent is self:
+        if self._flash_event is not None:
+            self._flash_event.cancel()
+            self._flash_event = None
+        if self._flash is not None and self._flash.parent is self:
             self.remove_widget(self._flash)
 
     def _feed_text(self, whole: bool = False) -> str:

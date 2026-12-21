@@ -269,20 +269,37 @@ class NetworkSession:
         if not decision_id:
             return False
         request = dict(request)
-        card_list = request.get("card_list", []) or []
-        eligible = [
-            str(entry.get("card_ingame_identifier", ""))
-            for entry in card_list
-            if isinstance(entry, dict) and entry.get("card_ingame_identifier")
-        ]
-        request["selection_count"] = min(
-            max(0, int(request.get("selection_count", 0) or 0)), len(eligible)
-        )
+        decision_type = str(request.get("decision_type") or "select_cards").strip().lower()
+        request["decision_type"] = decision_type
+        if decision_type == "choice":
+            options = request.get("options")
+            if (
+                not isinstance(options, list)
+                or not options
+                or any(not isinstance(opt, str) or not opt for opt in options)
+            ):
+                return False
+            request["options"] = list(options)
+            fallback = request.get("fallback_option")
+            if fallback not in options:
+                fallback = options[-1]
+            request["fallback_option"] = fallback
+            request["eligible_card_ids"] = []
+        else:
+            card_list = request.get("card_list", []) or []
+            eligible = [
+                str(entry.get("card_ingame_identifier", ""))
+                for entry in card_list
+                if isinstance(entry, dict) and entry.get("card_ingame_identifier")
+            ]
+            request["selection_count"] = min(
+                max(0, int(request.get("selection_count", 0) or 0)), len(eligible)
+            )
+            request["eligible_card_ids"] = eligible
         request["on_resolved"] = on_resolved
         request["prior_effect_resolution_pending"] = bool(
             getattr(self.context, "effect_resolution_pending", False)
         )
-        request["eligible_card_ids"] = eligible
         self._pending_decision = request
         ctx = self.context
         if ctx is not None:
@@ -301,6 +318,29 @@ class NetworkSession:
         expected_player = pending.get("decision_player_id")
         sender_id = response.get("player_id")
         if expected_player and sender_id != expected_player:
+            return
+        decision_type = str(pending.get("decision_type") or "select_cards").strip().lower()
+        if decision_type == "choice":
+            options = list(pending.get("options", []) or [])
+            choice = response.get("selected_option")
+            if response.get("cancelled"):
+                choice = pending.get("fallback_option")
+                if choice not in options:
+                    choice = options[-1] if options else None
+            if choice not in options:
+                return
+            callback = pending.get("on_resolved")
+            prior_barrier = bool(pending.get("prior_effect_resolution_pending", False))
+            self._resolved_decision_ids.add(decision_id)
+            self._pending_decision = None
+            resolved = dict(response)
+            resolved["selected_option"] = choice
+            if callable(callback):
+                callback(resolved)
+            if self._pending_decision is None and not prior_barrier:
+                ctx = self.context
+                if ctx is not None:
+                    ctx.effect_resolution_pending = False
             return
         allowed = set(pending.get("eligible_card_ids", []))
         selection_count = int(pending.get("selection_count", 1) or 0)
@@ -340,22 +380,45 @@ class NetworkSession:
         decision_id = str(pending.get("decision_id", ""))
         callback = pending.get("on_resolved")
         prior_barrier = bool(pending.get("prior_effect_resolution_pending", False))
-        allowed = list(pending.get("eligible_card_ids", []) or [])
-        selection_count = max(0, int(pending.get("selection_count", 0) or 0))
-        if selection_count > 0 and allowed:
-            selected = random.sample(allowed, min(selection_count, len(allowed)))
-        else:
+        decision_type = str(pending.get("decision_type") or "select_cards").strip().lower()
+        choice = None
+        if decision_type == "choice":
+            options = list(pending.get("options", []) or [])
+            choice = pending.get("fallback_option")
+            if choice not in options:
+                choice = options[-1] if options else None
             selected = []
+        else:
+            allowed = list(pending.get("eligible_card_ids", []) or [])
+            selection_count = max(0, int(pending.get("selection_count", 0) or 0))
+            if selection_count > 0 and allowed:
+                selected = random.sample(allowed, min(selection_count, len(allowed)))
+            else:
+                selected = []
+        # Release the recipient's barrier modal on timeout/unavailable/disconnect.
+        self.send_decision_response({
+            "decision_id": decision_id,
+            "player_id": self.player_id,
+            **({"selected_option": None} if decision_type == "choice" else {"selected_cards": []}),
+            "cancelled": True,
+            "timed_out": True,
+            "fallback_reason": reason,
+        })
         self._pending_decision = None
         self._resolved_decision_ids.add(decision_id)
         if callable(callback):
             try:
-                callback({
+                payload = {
                     "decision_id": decision_id,
-                    "player_id": self.player_id,
-                    "selected_cards": selected,
+                    "player_id": pending.get("decision_player_id") or self.player_id,
                     "fallback_reason": reason,
-                })
+                    "cancelled": decision_type == "choice",
+                }
+                if decision_type == "choice":
+                    payload["selected_option"] = choice
+                else:
+                    payload["selected_cards"] = selected
+                callback(payload)
             except Exception:
                 traceback.print_exc()
         if self._pending_decision is None and not prior_barrier:
@@ -399,18 +462,48 @@ class NetworkSession:
         target_id = payload.get("decision_player_id")
         if target_id and target_id != self.player_id:
             return
+        decision_type = str(payload.get("decision_type") or "select_cards").strip().lower()
         decision_id = str(payload.get("decision_id", ""))
         if not decision_id or decision_id in self._incoming_decision_ids:
             return
         self._incoming_decision_ids.add(decision_id)
         if isinstance(sender_id, str) and sender_id:
             self._incoming_decision_senders[decision_id] = sender_id
-        cards = self._build_cards_from_card_data(payload.get("card_list", []) or [])
-        count = int(payload.get("selection_count", 1) or 0)
-        count = min(max(0, count), len(cards))
         ctx = self.context
         if ctx is not None:
             ctx.effect_resolution_pending = True
+        if decision_type == "choice":
+            raw_options = payload.get("options")
+            options = (
+                list(raw_options)
+                if isinstance(raw_options, list)
+                and raw_options
+                and all(isinstance(opt, str) and opt for opt in raw_options)
+                else []
+            )
+            answer = None
+            if options:
+                try:
+                    answer = self.screen._ask("choice", {
+                        "message": str(payload.get("question") or "Choose an option"),
+                        "options": options,
+                    })
+                except Exception:
+                    traceback.print_exc()
+                    answer = None
+            valid = answer in options
+            self.send_decision_response({
+                "decision_id": decision_id,
+                "player_id": self.player_id,
+                "selected_option": answer if valid else None,
+                "cancelled": not valid,
+            })
+            if ctx is not None:
+                ctx.effect_resolution_pending = False
+            return
+        cards = self._build_cards_from_card_data(payload.get("card_list", []) or [])
+        count = int(payload.get("selection_count", 1) or 0)
+        count = min(max(0, count), len(cards))
         if count <= 0 or not cards:
             self.send_decision_response({
                 "decision_id": decision_id,

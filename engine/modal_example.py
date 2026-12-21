@@ -332,12 +332,17 @@ class Modal_Helper:
                 2) User chooses Dismiss (if its a May_choice). Chances are we don't return anything, dont call the call_back
                 3) User clicks away from the modal (if its dismissable). It shouldn't be dismissable if its not a MAY_choice.                                
                 """
-                # Create a ModalView with a transparent background
+                                # Create a ModalView with a transparent background
                 modal = ModalView(size_hint=(0.8, 0.5), background_color=(0, 0, 0, 0))
+                decision_id = kwargs.get("decision_id")
+                if decision_id:
+                        if not hasattr(self, "_decision_modals"):
+                                self._decision_modals = {}
+                        self._decision_modals[str(decision_id)] = modal
 
                 # mark modal as not dismissed by a choice initially
                 modal._dismissed_by_choice = False
-
+                
                 #check if its a may_choice
                 if may_Choice == False:
                         modal.auto_dismiss = False #if it isn't, set the auto-dismiss to False.
@@ -398,9 +403,11 @@ class Modal_Helper:
                         dismiss_button.bind(on_release=lambda instance: modal.dismiss())
                         button_layout.add_widget(dismiss_button)
 
-                # Always bind a dismiss handler so IsModalOpen is reset even when
+                                # Always bind a dismiss handler so IsModalOpen is reset even when
                 # no dismissal_callback is provided (avoids a stuck-open flag).
                 def _on_modal_dismiss(instance, *args):
+                        if decision_id and hasattr(self, "_decision_modals"):
+                                self._decision_modals.pop(str(decision_id), None)
                         # only call the dismissal_callback if the modal was NOT dismissed by a choice
                         if not getattr(instance, '_dismissed_by_choice', False):
                                 if dismissal_callback:
@@ -411,7 +418,6 @@ class Modal_Helper:
                 modal.bind(on_dismiss=_on_modal_dismiss)
 
                 main_layout.add_widget(button_layout)
-
                 modal.add_widget(main_layout)
                 modal.auto_dismiss = False
                 modal.open()

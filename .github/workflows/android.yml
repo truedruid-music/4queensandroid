@@ -1,9 +1,15 @@
 name: Build APK
+run-name: ${{ inputs.run_name || 'Build APK' }}
 
 # Runs on GitHub's Ubuntu machines, which is the Linux host the Kivy packer
 # needs. Start it by hand from the Actions tab, or on every push to main.
 on:
   workflow_dispatch:
+    inputs:
+      run_name:
+        description: Name shown for this build run
+        required: false
+        type: string
   push:
     branches: [main, master, bugfix/polish]
 
