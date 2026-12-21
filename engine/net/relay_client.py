@@ -362,7 +362,9 @@ class RelayClient:
                     "payload": {"queued": True, "queue_size": data.get("queue_size", 0)},
                 })
         else:
-            # Not queued — reset flag so next enqueue triggers queue_ack
+            # Not queued — reset flags so next enqueue starts clean
+            self.pending_match_id = ""
+            self._pending_offer_notified = False
             self._queued_notified = False
 
     def _check_cancellation(self) -> None:
@@ -677,10 +679,24 @@ class RelayClient:
                 timeout=5,
             )
             if resp.ok:
-                self._inbound.put({
-                    "type": "accept_ack",
-                    "payload": {"accepted": True, "match_id": match_id},
-                })
+                data: Dict[str, Any] = {}
+                try:
+                    data = resp.json()
+                except Exception:
+                    pass
+                if data.get("matched") or data.get("status") == "matched":
+                    # Both players accepted; the response already has the match.
+                    self.pending_match_id = ""
+                    self._pending_offer_notified = False
+                    self.match_id = data.get("match_id", match_id)
+                    self._inbound.put({"type": "match_found", "payload": data})
+                else:
+                    if data.get("status") == "pending_acceptance":
+                        self.pending_match_id = data.get("match_id", match_id)
+                    self._inbound.put({
+                        "type": "accept_ack",
+                        "payload": {"accepted": True, "match_id": match_id},
+                    })
             else:
                 self._inbound.put({
                     "type": "error",

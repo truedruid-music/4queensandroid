@@ -83,10 +83,11 @@ class MatchOfferSheet(_Overlay):
     """The server's accept/decline offer with a countdown."""
 
     def __init__(self, *, title: str, message: str, countdown: int,
-                 on_accept, on_decline, **kwargs):
+                 on_accept, on_decline, on_eject=None, **kwargs):
         super().__init__(**kwargs)
         self._on_accept = on_accept
         self._on_decline = on_decline
+        self._on_eject = on_eject
         self._locked = False
         self._closed = False
         self._countdown = max(0, int(countdown))
@@ -129,7 +130,10 @@ class MatchOfferSheet(_Overlay):
     def set_waiting(self, text: str = "Waiting for opponent…") -> None:
         self._locked = True
         self._accept_btn.set_text("ACCEPTED")
-        self._decline_btn.set_text("WAIT")
+        # While waiting the player can still leave the offer without closing
+        # the app. Use the second button as an eject button.
+        self._decline_btn.set_text("EJECT MATCH")
+        self._decline_btn.set_accent(True)
         self._count.text = ""
         self._message.text = text
 
@@ -139,9 +143,13 @@ class MatchOfferSheet(_Overlay):
         self._on_accept()
 
     def _decline(self):
-        if self._locked or self._closed:
+        if self._closed:
             return
         self._finish()
+        if self._locked:
+            if self._on_eject is not None:
+                self._on_eject()
+            return
         self._on_decline()
 
     def _finish(self):
@@ -717,8 +725,15 @@ class MultiplayerScreen(BaseScreen):
             elif kind == "match_offer":
                 self._on_match_offer(payload)
             elif kind == "match_found":
-                self._transition_to_match(payload)
-                return
+                # A ranked pairing starts as a pending offer; both players
+                # must accept before the game screen opens. Only jump in when
+                # the payload is the confirmed match.
+                if (payload.get("status") == "pending_acceptance"
+                        and not payload.get("matched")):
+                    self._on_match_offer(payload)
+                else:
+                    self._transition_to_match(payload)
+                    return
             elif kind == "match_cancelled":
                 self._on_match_cancelled(payload)
             elif kind == "accept_ack":
@@ -784,6 +799,7 @@ class MultiplayerScreen(BaseScreen):
             title=title, message=message, countdown=remaining,
             on_accept=self._accept_offer,
             on_decline=self._decline_offer,
+            on_eject=self._eject_offer,
         )
         self._show_overlay(self._offer_sheet)
         self._set_status("Match offer waiting for your answer.")
@@ -836,6 +852,18 @@ class MultiplayerScreen(BaseScreen):
             _bg(lambda: client.send_decline_match(offer_id))
         self._stop_polling()
         self._set_status(message or "Match declined.")
+
+    def _eject_offer(self) -> None:
+        """Leave an accepted match offer while waiting for the opponent."""
+        self._dismiss_offer()
+        self._searching = False
+        self._in_queue = False
+        self._refresh_search_button()
+        self._stop_polling()
+        client = self.net_client
+        if client is not None:
+            _bg(client.send_dequeue)
+        self._set_status("Left the match. You can search again.")
 
     def _on_match_cancelled(self, payload: dict) -> None:
         reason = str(payload.get("reason") or "")
