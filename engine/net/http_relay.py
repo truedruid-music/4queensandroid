@@ -11,6 +11,11 @@ Listens on http://localhost:8080
 """
 from __future__ import annotations
 
+try:
+    from debug_log import tprint
+except ImportError:
+    from engine.debug_log import tprint
+
 import json
 import os
 import hashlib
@@ -764,15 +769,15 @@ def main():
             from net.card_db_loader import compute_sets_bundle_hash
             CARD_DB_HASH = compute_sets_bundle_hash()
         except Exception as exc:
-            print(f"[Relay] Could not compute card DB bundle hash: {exc}")
+            tprint(f"[Relay] Could not compute card DB bundle hash: {exc}")
     server = HTTPServer((HOST, PORT), RelayHandler)
-    print(f"[Relay] Python HTTP relay listening on http://{HOST}:{PORT}")
-    print(f"[Relay] Data file: {DATA_FILE}")
-    print(f"[Relay] Card DB bundle hash: {CARD_DB_HASH[:24]}...")
+    tprint(f"[Relay] Python HTTP relay listening on http://{HOST}:{PORT}")
+    tprint(f"[Relay] Data file: {DATA_FILE}")
+    tprint(f"[Relay] Card DB bundle hash: {CARD_DB_HASH[:24]}...")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\n[Relay] Shutting down...")
+        tprint("\n[Relay] Shutting down...")
         _save_store()
         server.server_close()
 

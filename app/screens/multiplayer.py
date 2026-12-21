@@ -7,6 +7,11 @@ which opens the WebSocket game channel.
 
 from __future__ import annotations
 
+try:
+    from debug_log import tprint
+except ImportError:
+    from engine.debug_log import tprint
+
 import configparser
 import io
 import threading
@@ -232,12 +237,13 @@ class MultiplayerScreen(BaseScreen):
         self._deck_rows: list[tuple[ListRow, dict]] = []
         self._selected_deck: dict | None = None
         self._overlays: list[Widget] = []
+        self._lobby_ws = None
 
         try:
             import game_assets
             self.server_url = game_assets.get_server_url()
         except Exception as exc:
-            print(f"[multiplayer] server url unavailable: {exc}")
+            tprint(f"[multiplayer] server url unavailable: {exc}")
         self._ensure_player_id()
 
         # ── status panel ───────────────────────────────────────────────────
@@ -355,7 +361,7 @@ class MultiplayerScreen(BaseScreen):
             try:
                 storage.write_json("multiplayer.json", {"player_id": pid})
             except Exception as exc:
-                print(f"[multiplayer] could not save player id file: {exc}")
+                tprint(f"[multiplayer] could not save player id file: {exc}")
         try:
             cfg = configparser.ConfigParser()
             cfg.read_string(ini)
@@ -367,7 +373,7 @@ class MultiplayerScreen(BaseScreen):
                 cfg.write(buf)
                 game_assets.write_settings_ini(buf.getvalue())
         except Exception as exc:
-            print(f"[multiplayer] could not save player id: {exc}")
+            tprint(f"[multiplayer] could not save player id: {exc}")
         self.player_id = pid
         self.auth_token = f"local-{pid}"
         try:
@@ -422,8 +428,10 @@ class MultiplayerScreen(BaseScreen):
         self._refresh_search_button()
         self._set_status("Pick a deck, then find a ranked match.")
         self._ensure_idle_client()
+        self._open_lobby_ws()
         if self._queue_poll_ev is None:
-            self._queue_poll_ev = Clock.schedule_interval(self._poll_queue, 1 / 15)
+            # Local UI pump only: drains in-memory queues, makes no HTTP calls.
+            self._queue_poll_ev = Clock.schedule_interval(self._poll_queue, 1 / 4)
         self._refresh_server_info()
 
     def on_leave(self, *args):
@@ -440,7 +448,7 @@ class MultiplayerScreen(BaseScreen):
             try:
                 from net.relay_client import RelayClient
             except Exception as exc:
-                print(f"[multiplayer] relay client unavailable: {exc}")
+                tprint(f"[multiplayer] relay client unavailable: {exc}")
                 return
         self._ensure_player_id()
         client = RelayClient()
@@ -452,6 +460,38 @@ class MultiplayerScreen(BaseScreen):
             display_name=self.display_name,
         )
 
+    def _open_lobby_ws(self) -> None:
+        """Open the lobby WebSocket (direct challenges and match pushes)."""
+        if self._lobby_ws is not None or not self.server_url or not self.player_id:
+            return
+        try:
+            from app.lobby_ws import LobbyWsClient
+        except Exception as exc:
+            tprint(f"[multiplayer] lobby socket unavailable: {exc}")
+            return
+        sock = LobbyWsClient()
+        self._lobby_ws = sock
+        try:
+            sock.connect(self.server_url, self.player_id)
+        except Exception as exc:
+            tprint(f"[multiplayer] lobby socket connect failed: {exc}")
+            self._lobby_ws = None
+
+    def _close_lobby_ws(self) -> None:
+        sock, self._lobby_ws = self._lobby_ws, None
+        if sock is not None:
+            _bg(sock.stop)
+
+    def _stop_polling(self) -> None:
+        """Stop the HTTP queue poll thread (it runs only while searching)."""
+        client = self.net_client
+        if client is None:
+            return
+        try:
+            client.stop_polling()
+        except Exception:
+            pass
+
     def _refresh_server_info(self) -> None:
         client = self.net_client
         if client is None:
@@ -462,6 +502,7 @@ class MultiplayerScreen(BaseScreen):
 
     def _leave_queue(self) -> None:
         client, self.net_client = self.net_client, None
+        self._close_lobby_ws()
         self._stop_queue_poll()
         self._dismiss_offer()
         if self._direct_sheet is not None:
@@ -565,16 +606,23 @@ class MultiplayerScreen(BaseScreen):
         self._searching = True
         self._refresh_search_button()
         self._set_status("Searching for an opponent…")
-        _bg(lambda: client.enqueue(
-            self.player_id, self.auth_token, str(deck.get("id", "")),
-            current_icon=data.current_icon(), deck_cards=cards,
-            display_name=self.display_name, version=_game_version(),
-        ))
+
+        def run_enqueue():
+            client.enqueue(
+                self.player_id, self.auth_token, str(deck.get("id", "")),
+                current_icon=data.current_icon(), deck_cards=cards,
+                display_name=self.display_name, version=_game_version(),
+            )
+            # Poll only while searching: 1 request per 5 s.
+            client.start_polling(5.0)
+
+        _bg(run_enqueue)
 
     def _cancel_search(self) -> None:
         self._searching = False
         self._in_queue = False
         self._refresh_search_button()
+        self._stop_polling()
         client = self.net_client
         if client is None:
             return
@@ -626,20 +674,33 @@ class MultiplayerScreen(BaseScreen):
         self._searching = True
         self._refresh_search_button()
         self._set_status(f"Challenging {opponent_id}…")
-        _bg(lambda: client.send_challenge(
-            opponent_id, str(deck.get("id", "")), deck_cards=cards,
-            current_icon=data.current_icon(), version=_game_version(),
-            display_name=self.display_name,
-        ))
+
+        def run_challenge():
+            client.send_challenge(
+                opponent_id, str(deck.get("id", "")), deck_cards=cards,
+                current_icon=data.current_icon(), version=_game_version(),
+                display_name=self.display_name,
+            )
+            client.start_polling(5.0)
+
+        _bg(run_challenge)
 
     # ── message pump ───────────────────────────────────────────────────────
     def _poll_queue(self, _dt=None) -> None:
         client = self.net_client
-        if client is None:
-            return
-        try:
-            messages = client.pop_messages()
-        except Exception:
+        messages = []
+        if client is not None:
+            try:
+                messages.extend(client.pop_messages())
+            except Exception:
+                pass
+        lobby = self._lobby_ws
+        if lobby is not None:
+            try:
+                messages.extend(lobby.pop_messages())
+            except Exception:
+                pass
+        if not messages:
             return
         for msg in messages:
             if not isinstance(msg, dict):
@@ -666,16 +727,19 @@ class MultiplayerScreen(BaseScreen):
                 self._searching = False
                 self._in_queue = False
                 self._refresh_search_button()
+                self._stop_polling()
                 self._set_status("Match declined.")
             elif kind == "dequeue_ack":
                 self._searching = False
                 self._in_queue = False
                 self._refresh_search_button()
+                self._stop_polling()
                 self._set_status("Search cancelled.")
             elif kind == "error":
                 self._searching = False
                 self._in_queue = False
                 self._refresh_search_button()
+                self._stop_polling()
                 if self._offer_sheet is not None and payload.get("code") == "accept_failed":
                     self._dismiss_offer()
                 self._set_status(str(payload.get("message") or "Network error."))
@@ -703,7 +767,7 @@ class MultiplayerScreen(BaseScreen):
         except (TypeError, ValueError):
             remaining = 0
         if remaining <= 0:
-            remaining = 60 if self._offer_is_direct else 15
+            remaining = 30
         if self._offer_is_direct:
             opp_name = (payload.get("opponent_display_name")
                         or f"Player {str(payload.get('opponent_player_id', ''))[:6]}")
@@ -770,6 +834,7 @@ class MultiplayerScreen(BaseScreen):
         client = self.net_client
         if client is not None and offer_id:
             _bg(lambda: client.send_decline_match(offer_id))
+        self._stop_polling()
         self._set_status(message or "Match declined.")
 
     def _on_match_cancelled(self, payload: dict) -> None:
@@ -792,6 +857,8 @@ class MultiplayerScreen(BaseScreen):
         text = texts.get(reason, "Match cancelled.")
         if self._searching:
             text += " Back in the queue…"
+        else:
+            self._stop_polling()
         self._set_status(text)
 
     # ── handoff to the match screen ────────────────────────────────────────
@@ -804,6 +871,8 @@ class MultiplayerScreen(BaseScreen):
             self._remove_overlay(sheet)
         self._transitioning_to_game = True
         self._stop_queue_poll()
+        self._close_lobby_ws()
+        self._stop_polling()
         client, self.net_client = self.net_client, None
         self._searching = False
         self._in_queue = False

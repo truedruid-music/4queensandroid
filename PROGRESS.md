@@ -1,8 +1,24 @@
 # Progress note
 
-Last updated: 2026-12-15.
+Last updated: 2026-12-20.
 
 ## Done
+
+- **Phase 9ad (online on Cloudflare, no idle ticks)**: the Deno Deploy relay
+  is replaced by a Cloudflare Worker with two Durable Objects
+  (`../relay-worker/`). Same HTTP and WebSocket paths. New lobby WebSocket
+  `/ws/lobby/{player_id}` pushes direct challenges, match offers and
+  cancellations while the Multiplayer screen is open, so the lobby makes no
+  idle ticks. Only the 3 one-shot info calls fire on screen open. FIND MATCH
+  and DIRECT MATCH start a 5 s `/poll_queue` loop (`start_polling()`);
+  `/poll_cancellation` is called only while an offer is open; the loop stops
+  on cancel, decline, match or leave. In a match HTTP polling stops and game
+  traffic stays on the WebSocket. Match offers last 30 s (server and sheet
+  countdown). `app/lobby_ws.py` is the lobby socket client. Check:
+  `python relay-worker/test_relay.py` against `wrangler dev` passes, and a
+  temp check showed start_idle = 0 requests, 1 `/poll_queue` per 5 s while
+  searching, cancellation only during an offer, and a lobby-pushed challenge
+  with 30 s expiry.
 
 - **Phase 9ac (Learn to Play)**: a new `TutorialScreen` opens from a "Learn to
   Play" row at the top of the Home screen's MORE list. It is one scrolling

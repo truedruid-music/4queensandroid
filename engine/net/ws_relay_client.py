@@ -16,6 +16,11 @@ server just forwards raw JSON between paired clients — no Envelope protocol.
 
 from __future__ import annotations
 
+try:
+    from debug_log import tprint
+except ImportError:
+    from engine.debug_log import tprint
+
 import asyncio
 import json
 import queue
@@ -130,7 +135,7 @@ class WsRelayClient:
             async with websockets.connect(ws_url, ssl=ssl_ctx) as ws:
                 self._ws = ws
                 self._connected = True
-                print(f"[WsRelay] Connected to {ws_url}")
+                tprint(f"[WsRelay] Connected to {ws_url}")
 
                 # Flush any messages queued before the handshake completed
                 self.flush_send_queue()
@@ -142,7 +147,7 @@ class WsRelayClient:
                     try:
                         msg = json.loads(raw)
                     except json.JSONDecodeError:
-                        print(f"[WsRelay] Ignoring malformed JSON: {raw[:100]}")
+                        tprint(f"[WsRelay] Ignoring malformed JSON: {raw[:100]}")
                         continue
                     # Server-sent lifecycle messages (mulligan_complete, match_result,
                     # etc.) already have a "type" field.  Client-to-client state pushes
@@ -152,11 +157,11 @@ class WsRelayClient:
                     self._inbound.put(msg)
 
         except websockets.exceptions.ConnectionClosed as exc:
-            print(f"[WsRelay] Connection closed: {exc.code} {exc.reason}")
+            tprint(f"[WsRelay] Connection closed: {exc.code} {exc.reason}")
         except OSError as exc:
-            print(f"[WsRelay] Network error: {exc}")
+            tprint(f"[WsRelay] Network error: {exc}")
         except Exception as exc:
-            print(f"[WsRelay] Unexpected error: {exc}")
+            tprint(f"[WsRelay] Unexpected error: {exc}")
         finally:
             self._ws = None
             self._connected = False
@@ -313,7 +318,7 @@ class WsRelayClient:
         except websockets.exceptions.ConnectionClosed:
             self._connected = False
         except Exception as exc:
-            print(f"[WsRelay] send failed: {exc}")
+            tprint(f"[WsRelay] send failed: {exc}")
             self._connected = False
 
     # ── Receive (called from UI thread, drains inbound queue) ────────

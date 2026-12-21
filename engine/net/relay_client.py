@@ -11,6 +11,11 @@ Architecture:
 """
 from __future__ import annotations
 
+try:
+    from debug_log import tprint
+except ImportError:
+    from engine.debug_log import tprint
+
 import queue
 import threading
 import time
@@ -68,9 +73,10 @@ class RelayClient:
         # Mulligan tracking — prevent repeated _finalize_game_start() calls
         self._mulligan_resolved: bool = False
 
-        # Poll cadence (seconds). Idle mode uses a snappier interval so
-        # direct-match challenges arrive quickly.
-        self.poll_interval: float = 3.0
+        # Poll cadence while searching (seconds). Idle lobby presence uses
+        # the lobby WebSocket instead of polling.
+        self.poll_interval: float = 5.0
+        self._poll_gen: int = 0
 
     # ── Lifecycle ─────────────────────────────────────────────────────
 
@@ -113,13 +119,15 @@ class RelayClient:
         # If enqueue returns an immediate match, we set match_id before
         # the poll thread ever runs, so it won't re-enter _poll_queue_status
         # and emit a duplicate match_found.
-        self.poll_interval = 3.0
+        self.poll_interval = 5.0
         self._send_enqueue()
         self._enqueue_done = True
 
         # Start polling thread after enqueue completes
         self._running = True
-        self._thread = threading.Thread(target=self._poll_loop, daemon=True)
+        self._poll_gen += 1
+        gen = self._poll_gen
+        self._thread = threading.Thread(target=self._poll_loop, args=(gen,), daemon=True)
         self._thread.start()
 
     def stop(self) -> None:
@@ -138,11 +146,11 @@ class RelayClient:
         token: str,
         display_name: str = "",
     ) -> None:
-        """Start background polling WITHOUT enqueueing.
+        """Set the client identity for the multiplayer screen. NO polling.
 
-        Used while sitting on the multiplayer screen so the player can
-        receive DIRECT MATCH challenges (and be seen as "connected" by
-        the server).  No ranked queue participation.
+        Idle lobby presence and direct challenges use the lobby WebSocket
+        (app/lobby_ws.py on Android, /ws/lobby/{player_id} on the relay).
+        The HTTP queue poll starts only while searching, via start_polling().
         """
         self.server_url = server_url.rstrip("/")
         self.player_id = player_id
@@ -160,12 +168,40 @@ class RelayClient:
         self._outstanding_msg_id = None
         self._queued_notified = False
         self._mulligan_resolved = False
-        self._enqueue_done = True  # poll immediately; no enqueue was sent
-        self.poll_interval = 1.5
+        self._enqueue_done = False
+        self._running = False
+        self._thread = None
+        self.poll_interval = 5.0
 
+    def start_polling(self, interval: float = 5.0) -> None:
+        """Start the HTTP queue poll thread.
+
+        Call only while searching for a match (or while a match offer is
+        open). One /poll_queue call per interval; /poll_cancellation is
+        called only while an offer is pending. No HTTP traffic in a match.
+        """
+        self.poll_interval = float(interval)
+        if self._running and self._thread is not None and self._thread.is_alive():
+            return
+        self._enqueue_done = True
         self._running = True
-        self._thread = threading.Thread(target=self._poll_loop, daemon=True)
+        self._poll_gen += 1
+        gen = self._poll_gen
+        self._thread = threading.Thread(target=self._poll_loop, args=(gen,), daemon=True)
         self._thread.start()
+
+    def stop_polling(self) -> None:
+        """Stop the queue poll thread without blocking the UI.
+
+        A new start_polling() gets a fresh generation, so an old thread still
+        finishing one HTTP call exits on its next check instead of polling again.
+        """
+        self._poll_gen += 1
+        self._running = False
+        self._enqueue_done = False
+        thread, self._thread = self._thread, None
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=0.35)
 
     # ── Message polling ───────────────────────────────────────────────
 
@@ -184,35 +220,36 @@ class RelayClient:
 
     # ── Background polling loop ──────────────────────────────────────
 
-    def _poll_loop(self) -> None:
-        """Background thread: polls relay server for matchmaking only.
+    def _poll_loop(self, gen: int = 0) -> None:
+        """Background thread: polls the relay only while searching for a match.
 
-        Game traffic + lifecycle events (mulligan, result, cancellation)
-        are now delivered via WebSocket.  This loop only polls during
-        matchmaking (queue status + cancellation checks).
+        Runs only after start_polling(). One /poll_queue call per interval,
+        plus /poll_cancellation only when an offer is open. In an active
+        match (match_id set) it sends nothing; game traffic is WebSocket-only.
         """
-        while self._running:
+        def alive() -> bool:
+            return self._running and self._poll_gen == gen
+
+        while alive():
             try:
                 if self.match_id:
                     # Active match: all traffic is on WebSocket.
-                    # No HTTP polling needed — just sleep.
                     pass
                 elif self._enqueue_done:
-                    # Only poll queue status if enqueue has completed.
-                    # If _send_enqueue() already set match_id (immediate
-                    # match), we skip this branch entirely.
                     self._poll_queue_status()
-                    self._check_cancellation()
-                else:
-                    # Enqueue not yet sent — wait for next cycle
-                    pass
+                    if self.pending_match_id:
+                        self._check_cancellation()
             except requests.RequestException:
                 # Transient network error — just retry next cycle
                 pass
             except Exception as exc:
-                print(f"[RelayClient] Poll error: {exc}")
-            # Poll interval: configurable during matchmaking/idle, 5s idle during match
-            time.sleep(self.poll_interval if not self.match_id else 5.0)
+                tprint(f"[RelayClient] Poll error: {exc}")
+            # Sleep in short slices so stop_polling() takes effect quickly.
+            slept = 0.0
+            step = 0.25
+            while alive() and slept < self.poll_interval:
+                time.sleep(step)
+                slept += step
 
     def _poll_all(self) -> None:
         """Single combined poll: match messages + mulligan + result + cancellation.
@@ -481,7 +518,7 @@ class RelayClient:
                 timeout=5,
             )
         except requests.RequestException as exc:
-            print(f"[RelayClient] push_state failed: {exc}")
+            tprint(f"[RelayClient] push_state failed: {exc}")
 
     # ── Match lifecycle actions ──────────────────────────────────────
 
@@ -504,7 +541,7 @@ class RelayClient:
         self.display_name = display_name
         self.version = version
         self._queued_notified = False
-        self.poll_interval = 3.0
+        self.poll_interval = 5.0
 
         try:
             from version import get_runtime_exe_hash
@@ -787,7 +824,7 @@ class RelayClient:
                 timeout=5,
             )
         except requests.RequestException as exc:
-            print(f"[RelayClient] send_match_end failed: {exc}")
+            tprint(f"[RelayClient] send_match_end failed: {exc}")
 
     def poll_mulligan_complete(self, match_id: str) -> bool:
         """Ask the relay if both players kept their hand (HTTP fallback)."""

@@ -12,6 +12,7 @@ Usage:
 """
 
 import sys
+from datetime import datetime
 
 # When running from a PyInstaller bundle, sys.frozen is set.
 # In that case we silence debug prints to avoid leaking opponent info.
@@ -31,3 +32,14 @@ def set_debug(enabled: bool) -> None:
     """Explicitly enable or disable debug output at runtime."""
     global _DEBUG_ENABLED
     _DEBUG_ENABLED = enabled
+
+
+def timestamp() -> str:
+    """Return local time formatted as HH:MM:SS:MS."""
+    now = datetime.now()
+    return f"{now:%H:%M:%S}:{now.microsecond // 1000:03d}"
+
+
+def tprint(*args, **kwargs) -> None:
+    """Print with a leading HH:MM:SS:MS timestamp (for communication logs)."""
+    print(timestamp(), *args, **kwargs)

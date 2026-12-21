@@ -6,6 +6,11 @@ Per-match footprint: ~25 KB (WebSocket pair + metadata + heartbeat tracker).
 
 from __future__ import annotations
 
+try:
+    from debug_log import tprint
+except ImportError:
+    from engine.debug_log import tprint
+
 import asyncio
 import os
 import sys
@@ -70,7 +75,7 @@ class MatchmakingServer:
         self.matches: Dict[str, RelayConnection] = {}
         self.player_to_match: Dict[str, str] = {}
         self._card_db_hash = compute_sets_bundle_hash()
-        print(f"[SERVER] Card DB bundle hash: {self._card_db_hash[:20]}...")
+        tprint(f"[SERVER] Card DB bundle hash: {self._card_db_hash[:20]}...")
 
         _data_dir = os.environ.get("DATA_DIR", ".")
         self.player_manager = PlayerManager(base_path=_data_dir)
@@ -205,7 +210,7 @@ class MatchmakingServer:
 
             if remaining <= 0:
                 # Auto end-phase on behalf of the priority holder
-                print(f"[SERVER] Turn timer expired for {match_id} "
+                tprint(f"[SERVER] Turn timer expired for {match_id} "
                       f"(priority={relay.priority_player_id}). Auto-advancing.")
                 # Bump state version and switch priority
                 relay.turn_started_at = time.time()
@@ -257,7 +262,7 @@ class MatchmakingServer:
 
     async def _handle_state_corruption(self, relay: RelayConnection):
         """Notify both clients and drop the match."""
-        print(f"[SERVER] STATE_CORRUPTION detected for match {relay.match_id}")
+        tprint(f"[SERVER] STATE_CORRUPTION detected for match {relay.match_id}")
         error_payload = make_error_payload(
             "state_corruption",
             "Match ended unexpectedly due to a state desync.",
@@ -373,7 +378,7 @@ class MatchmakingServer:
                     ),
                 )
             except Exception as e:
-                print(f"[SERVER] Failed to forward chat_emoji: {e}")
+                tprint(f"[SERVER] Failed to forward chat_emoji: {e}")
 
     async def _handle_enqueue(self, ws, payload: Dict):
         """Add player to matchmaking queue."""
@@ -458,7 +463,7 @@ class MatchmakingServer:
                 )
                 ack_status = "delivered"
             except Exception as e:
-                print(f"[SERVER] Failed to forward state_push to opponent: {e}")
+                tprint(f"[SERVER] Failed to forward state_push to opponent: {e}")
                 ack_status = "failed"
         else:
             ack_status = "failed"
@@ -523,7 +528,7 @@ class MatchmakingServer:
 
         # Log mismatch but still use server values (anti-cheat)
         if abs(claimed_winner_elo - server_winner_elo) > 5:
-            print(f"[SERVER] ELO mismatch: client claimed winner_elo={claimed_winner_elo}, "
+            tprint(f"[SERVER] ELO mismatch: client claimed winner_elo={claimed_winner_elo}, "
                   f"server has {server_winner_elo}")
 
         relay.match_over = True
@@ -781,7 +786,7 @@ class MatchmakingServer:
         if websockets is None:
             raise RuntimeError("Install websockets package first.") from _IMPORT_ERROR
         async with websockets.serve(self.handle_ws, host, port):
-            print(f"[SERVER] Listening on ws://{host}:{port} - waiting for players...")
+            tprint(f"[SERVER] Listening on ws://{host}:{port} - waiting for players...")
             await asyncio.Future()  # run forever
 
 

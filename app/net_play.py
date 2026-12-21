@@ -12,6 +12,11 @@ pushes a snapshot when a phase or turn hands over.
 
 from __future__ import annotations
 
+try:
+    from debug_log import tprint
+except ImportError:
+    from engine.debug_log import tprint
+
 import queue
 import random
 import time
@@ -104,7 +109,7 @@ class NetworkSession:
                 self._ws_client = WsRelayClient()
                 self._ws_client.connect(self.server_url, self.match_id, self.player_id)
             except Exception as exc:
-                print(f"[net] WebSocket unavailable, falling back to HTTP: {exc}")
+                tprint(f"[net] WebSocket unavailable, falling back to HTTP: {exc}")
                 self._ws_client = None
 
     # ── properties ─────────────────────────────────────────────────────────
@@ -183,7 +188,7 @@ class NetworkSession:
             )
             return True
         except Exception as exc:
-            print(f"[net] snapshot push failed: {exc}")
+            tprint(f"[net] snapshot push failed: {exc}")
             return False
 
     def flush_pending(self) -> None:
@@ -199,7 +204,7 @@ class NetworkSession:
                     turn_started_at=time.time(),
                 )
             except Exception as exc:
-                print(f"[net] queued snapshot send failed: {exc}")
+                tprint(f"[net] queued snapshot send failed: {exc}")
 
     def send_action_event(self, action_event: dict) -> bool:
         ws = self._ws_client
@@ -209,7 +214,7 @@ class NetworkSession:
             ws.send_action_event(action_event)
             return True
         except Exception as exc:
-            print(f"[net] action_event send failed: {exc}")
+            tprint(f"[net] action_event send failed: {exc}")
             return False
 
     def send_mulligan(self, keep_hand: bool) -> None:
@@ -219,7 +224,7 @@ class NetworkSession:
         try:
             self.net_client.send_mulligan_response(self.match_id, bool(keep_hand))
         except Exception as exc:
-            print(f"[net] mulligan response failed: {exc}")
+            tprint(f"[net] mulligan response failed: {exc}")
 
     def send_match_end(self, winner_id: str, loser_id: str, reason: str = "standard_victory") -> None:
         if self.net_client is None or not self.match_id:
@@ -232,7 +237,7 @@ class NetworkSession:
                 reason=reason,
             )
         except Exception as exc:
-            print(f"[net] match_end failed: {exc}")
+            tprint(f"[net] match_end failed: {exc}")
 
     # ── remote effect decisions ────────────────────────────────────────────
     def send_decision_request(self, request: dict) -> bool:
@@ -258,7 +263,7 @@ class NetworkSession:
 
     def begin_remote_decision(self, request: dict, on_resolved) -> bool:
         if self._pending_decision is not None:
-            print("[net] remote decision already pending")
+            tprint("[net] remote decision already pending")
             return False
         decision_id = str(request.get("decision_id", ""))
         if not decision_id:
@@ -373,7 +378,7 @@ class NetworkSession:
                 number = 0
             template = card_db.get(number) if number else None
             if not template:
-                print(f"[net] cannot build card from {cd.get('set_identifier', '')}:{number}")
+                tprint(f"[net] cannot build card from {cd.get('set_identifier', '')}:{number}")
                 continue
             card = template.clone(quantity=1)
             card.set_identifier = cd.get("set_identifier", "") or "SET1"
@@ -389,7 +394,7 @@ class NetworkSession:
     def _handle_remote_decision_request(self, payload: dict) -> None:
         sender_id = payload.get("player_id") or payload.get("requesting_player_id")
         if self.opponent_player_id and sender_id != self.opponent_player_id:
-            print("[net] ignoring remote decision from an unknown player")
+            tprint("[net] ignoring remote decision from an unknown player")
             return
         target_id = payload.get("decision_player_id")
         if target_id and target_id != self.player_id:
@@ -501,7 +506,7 @@ class NetworkSession:
             if getattr(card, "card_ingame_identifier", "")
         }
         if any(cid not in local_by_id for cid in affected_card_ids):
-            print("[net] ignoring incomplete decision resolution; awaiting snapshot")
+            tprint("[net] ignoring incomplete decision resolution; awaiting snapshot")
             return
         state_by_id = {}
         for entry in card_states:
@@ -516,7 +521,7 @@ class NetworkSession:
                 return
             state_by_id[cid] = state_name
         if set(state_by_id) != set(local_by_id):
-            print("[net] ignoring incomplete decision resolution; awaiting full card state")
+            tprint("[net] ignoring incomplete decision resolution; awaiting full card state")
             return
         from card import CurrentState
 
@@ -531,7 +536,7 @@ class NetworkSession:
             cid for cid, state_name in proposed_states.items() if state_name == "DECK"
         }
         if set(deck_order) != expected_deck_ids:
-            print("[net] ignoring incomplete decision resolution; awaiting deck snapshot")
+            tprint("[net] ignoring incomplete decision resolution; awaiting deck snapshot")
             return
         for cid, state_name in proposed_states.items():
             local_by_id[cid].current_state = state_enum[state_name]
@@ -553,12 +558,12 @@ class NetworkSession:
             try:
                 messages.extend(self._ws_client.pop_messages())
             except Exception as exc:
-                print(f"[net] WS pop failed: {exc}")
+                tprint(f"[net] WS pop failed: {exc}")
         if self.net_client is not None:
             try:
                 messages.extend(self.net_client.pop_messages())
             except Exception as exc:
-                print(f"[net] HTTP pop failed: {exc}")
+                tprint(f"[net] HTTP pop failed: {exc}")
         while True:
             try:
                 messages.append(self._extra.get_nowait())
@@ -779,7 +784,7 @@ class NetworkSession:
             snapshot["victory_winner"] = "USER"
 
         if getattr(ctx.CurrentGameState, "name", "") == "PRE_GAME":
-            print("[net] holding snapshot until mulligan finishes")
+            tprint("[net] holding snapshot until mulligan finishes")
             self._pending_snapshot = payload
             return
 
@@ -827,7 +832,7 @@ class NetworkSession:
                                 user_data.get("mana_pool") or local_player.mana_pool
                             )
                         except Exception as exc:
-                            print(f"[net] turn mana sync failed: {exc}")
+                            tprint(f"[net] turn mana sync failed: {exc}")
                     if ctx.WhosTurnIsIt.name == "PLAYER_TURN" and not remote_effects_pending:
                         ctx.process_sot_effects()
                         ctx.goto_next_game_phase(caller="network")
@@ -844,7 +849,7 @@ class NetworkSession:
                     ctx.goto_next_game_phase(caller="network")
                     self._push_stable_snapshot()
         except Exception:
-            print("[net] apply_snapshot failed:")
+            tprint("[net] apply_snapshot failed:")
             traceback.print_exc()
             return
         try:

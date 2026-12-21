@@ -392,7 +392,7 @@ def journeys_bytes() -> bytes:
 # Server URL (from settings.ini)
 # ══════════════════════════════════════════════════════════════════════════════
 
-_DEFAULT_SERVER_URL = "https://curious-hummingbird-1831.4queens.deno.net"
+_DEFAULT_SERVER_URL = "https://4queens-relay.4queens.workers.dev"
 
 
 def get_server_url() -> str:
