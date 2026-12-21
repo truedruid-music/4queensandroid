@@ -783,6 +783,36 @@ class NetworkSession:
         elif v_winner == "OP":
             snapshot["victory_winner"] = "USER"
 
+        # Journey state is sender-POV too: swap seat keys so the opponent's
+        # claim stays theirs and the reward prompt only opens for the claimer.
+        journey = snapshot.get("journey")
+        if isinstance(journey, dict):
+            journey = dict(journey)
+            if journey.get("completed_by") == "USER":
+                journey["completed_by"] = "OP"
+            elif journey.get("completed_by") == "OP":
+                journey["completed_by"] = "USER"
+            for field_name in ("progress", "turn_plays", "pending", "preview"):
+                data = journey.get(field_name)
+                if isinstance(data, dict):
+                    journey[field_name] = {
+                        ("OP" if key == "USER" else "USER" if key == "OP" else key): value
+                        for key, value in data.items()
+                    }
+            history = journey.get("history")
+            if isinstance(history, list):
+                swapped_history = []
+                for entry in history:
+                    if isinstance(entry, dict):
+                        entry = dict(entry)
+                        if entry.get("winner") == "USER":
+                            entry["winner"] = "OP"
+                        elif entry.get("winner") == "OP":
+                            entry["winner"] = "USER"
+                    swapped_history.append(entry)
+                journey["history"] = swapped_history
+            snapshot["journey"] = journey
+
         if getattr(ctx.CurrentGameState, "name", "") == "PRE_GAME":
             tprint("[net] holding snapshot until mulligan finishes")
             self._pending_snapshot = payload

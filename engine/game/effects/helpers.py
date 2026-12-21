@@ -362,6 +362,83 @@ def discard(ctx, xNum, whichPlayer="self", isRandom=False, **kwargs):
         if on_cancel:
             on_cancel()
 
+    # --- Remote opponent-decision path (multiplayer only) ---
+    # When the discarding seat is the opponent, that client picks the cards.
+    # Only this (authoritative) client applies the discard; the opponent gets
+    # a display-only list of their hand and returns selected instance IDs.
+    is_multiplayer = getattr(ctx, "game_mode", "") == "multiplayer"
+    remote_choice = (
+        is_multiplayer
+        and target_player is not ctx.get_active_player()
+        and not isRandom
+    )
+    if remote_choice:
+        screen = getattr(ctx, "screen_ref", None)
+        network = getattr(screen, "mp", None) if screen is not None else None
+        network_begin = getattr(network, "begin_remote_decision", None)
+        opponent_id = getattr(network, "opponent_player_id", "") if network is not None else ""
+        if callable(network_begin) and opponent_id:
+            card_data = [
+                {
+                    "card_number": int(getattr(card, "card_number", 0) or 0),
+                    "card_ingame_identifier": getattr(card, "card_ingame_identifier", ""),
+                    "owner_id": opponent_id,
+                }
+                for card in hand_cards
+            ]
+            decision_id = uuid.uuid4().hex
+            selection_count = min(max(0, int(xNum)), len(hand_cards))
+            request = {
+                "decision_id": decision_id,
+                "decision_type": "select_cards",
+                "decision_player_id": opponent_id,
+                "selection_count": selection_count,
+                "card_list": card_data,
+                "requesting_player_id": getattr(network, "player_id", ""),
+                "question": kwargs.get(
+                    "question",
+                    f"Discard {xNum} card{'s' if xNum != 1 else ''}.",
+                ),
+                "timeout_seconds": int(kwargs.get("decision_timeout_seconds", 90)),
+            }
+
+            def _discard_random():
+                try:
+                    target_player.deck.randomly_discard_x_cards(xNum)
+                    try:
+                        target_player.discarded_this_turn = True
+                    except Exception:
+                        pass
+                except Exception as exc:
+                    debug(f"[DEBUG] Random discard fallback failed: {exc}")
+                on_complete = kwargs.get("on_complete", None)
+                if on_complete:
+                    on_complete()
+
+            def _remote_response(response):
+                selected_ids = set(response.get("selected_cards", []))
+                selected = [
+                    card for card in hand_cards
+                    if getattr(card, "card_ingame_identifier", "") in selected_ids
+                ]
+                # Cancellation/timeout with no valid eligible card: discard at
+                # random so the effect chain cannot hang.
+                if response.get("cancelled") and not selected_ids:
+                    _discard_random()
+                    return
+                if len(selected) != selection_count:
+                    debug("[DEBUG] Remote discard decision returned an invalid selection")
+                    return
+                _modal_callback(selected)
+
+            if network_begin(request, _remote_response):
+                return
+            # Never prompt the caster for the opponent's discard. If the
+            # decision channel is busy, discard at random and continue.
+            debug("[DEBUG] Remote discard decision unavailable; discarding at random")
+            _discard_random()
+            return
+
     # Open the modal for the target player to choose cards
     # If the target is not the current player, you may want to force a reveal or different UI flow.
     # Here we assume the modal system handles showing the modal to the correct player.
