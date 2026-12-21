@@ -69,6 +69,7 @@ TAP_PREFERRED = 48
 # sp-based font size draws nothing at all. The kit multiplies these by dp().
 FONT_TITLE = 20
 FONT_HEADING = 17
+FONT_MENU = 26
 FONT_LABEL = 13
 FONT_BODY = 15
 FONT_SMALL = 12

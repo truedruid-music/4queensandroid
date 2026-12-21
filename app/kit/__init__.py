@@ -562,6 +562,47 @@ class PrimaryButton(Tappable):
             self.on_tap(self)
 
 
+class MenuButton(Tappable):
+    """A wide main-menu button: one big bold centered label, no subtitle."""
+
+    def __init__(self, text="", on_tap=None, tint=None, **kwargs):
+        self.on_tap = on_tap
+        self._tint = tint
+        kwargs.setdefault("size_hint_y", None)
+        kwargs.setdefault("height", dp(74))
+        kwargs.setdefault("padding", [dp(16), dp(8)])
+        if tint is not None:
+            kwargs.setdefault("colour", _deep(tint, 0.58))
+            kwargs.setdefault("border", tint)
+        else:
+            kwargs.setdefault("colour", theme.PANEL_2)
+            kwargs.setdefault("border", theme.rgba(theme.GOLD_DIM, 0.7))
+        super().__init__(**kwargs)
+        self._label = Label(
+            text=str(text).upper(),
+            size=theme.FONT_MENU,
+            colour=theme.TEXT,
+            font_name=theme.FONT_SERIF_BOLD,
+            halign="center",
+            valign="middle",
+        )
+        self.add_widget(self._label)
+
+    def set_text(self, text: str) -> None:
+        self._label.text = str(text).upper()
+
+    def press_look(self):
+        if self._tint is not None:
+            self.set_colour(_deep(self._tint, 0.42))
+            return
+        self.set_colour(theme.PANEL_3)
+        self.set_border(theme.GOLD)
+
+    def tap_action(self):
+        if self.on_tap:
+            self.on_tap(self)
+
+
 class Section(BoxLayout):
     """The start of a list: a gold micro label over a hairline."""
 
@@ -581,5 +622,5 @@ class Section(BoxLayout):
 
 
 __all__ = ["Label", "Title", "Panel", "ListRow", "Chip", "Tile", "MeterBar",
-           "PrimaryButton", "Tappable", "Section", "Rule", "vertical_gradient",
-           "horizontal_gradient"]
+           "PrimaryButton", "MenuButton", "Tappable", "Section", "Rule",
+           "vertical_gradient", "horizontal_gradient"]
