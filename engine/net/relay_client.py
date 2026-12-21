@@ -589,12 +589,16 @@ class RelayClient:
                         "payload": {"queued": True, "queue_size": data.get("queue_size", 0)},
                     })
             else:
-                error_data = resp.json()
+                try:
+                    error_data = resp.json()
+                    message = error_data.get("error", "Enqueue failed")
+                except Exception:
+                    message = f"Enqueue failed (HTTP {resp.status_code})"
                 self._inbound.put({
                     "type": "error",
                     "payload": {
                         "code": "enqueue_failed",
-                        "message": error_data.get("error", "Enqueue failed"),
+                        "message": message,
                         "recoverable": True,
                     },
                 })

@@ -395,14 +395,28 @@ def journeys_bytes() -> bytes:
 _DEFAULT_SERVER_URL = "https://4queens-relay.4queens.workers.dev"
 
 
+def _is_dead_relay_url(url: str) -> bool:
+    """Return True for the old Deno Deploy relay hosts (now dead)."""
+    low = url.lower()
+    return ".deno.net" in low or ".deno.dev" in low
+
+
 def get_server_url() -> str:
-    """Read multiplayer server URL from settings.ini, falling back to default."""
+    """Read multiplayer server URL from settings.ini, falling back to default.
+
+    A phone keeps its own settings.ini in app storage from the first install,
+    so an updated APK can still read an old relay URL there. Migrate old Deno
+    relay URLs to the current default so existing installs keep working.
+    """
     try:
         import configparser
         config = configparser.ConfigParser()
         data = read_settings_ini()
         config.read_string(data)
-        return config.get("Multiplayer", "server_url", fallback=_DEFAULT_SERVER_URL).strip()
+        url = config.get("Multiplayer", "server_url", fallback=_DEFAULT_SERVER_URL).strip()
+        if not url or _is_dead_relay_url(url):
+            return _DEFAULT_SERVER_URL
+        return url
     except Exception:
         return _DEFAULT_SERVER_URL
 
