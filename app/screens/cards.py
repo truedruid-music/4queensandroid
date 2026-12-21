@@ -9,7 +9,7 @@ from __future__ import annotations
 from kivy.metrics import dp
 
 from app import data, theme
-from app.kit import Label, ListRow, Panel
+from app.kit import Label, ListRow, Panel, PrimaryButton
 from app.screens.base import BaseScreen
 
 LETTER = {"WHITE": "W", "BLACK": "B", "BLUE": "U", "GREEN": "G", "PINK": "P", "YELLOW": "Y"}
@@ -34,6 +34,9 @@ class CardsScreen(BaseScreen):
                                  size=theme.FONT_SMALL, colour=theme.MUTED,
                                  size_hint_y=None, height=dp(18)))
         self.body.add_widget(summary)
+        self.body.add_widget(PrimaryButton(
+            text="HOLO MAKER",
+            on_tap=lambda _button: self.nav("holo_maker")))
 
         self.section("YOUR CARDS")
         rows = data.cards()
@@ -63,7 +66,8 @@ class CardsScreen(BaseScreen):
             from app.match.view import CardSheet
 
             self._sheet = CardSheet(on_close=self._close_card,
-                                    on_action=lambda _card: self._close_card())
+                                    on_action=lambda _card: self._close_card(),
+                                    on_toggle_holo=data.toggle_holo_enabled)
         return self._sheet
 
     def _open_card(self, card: dict) -> None:

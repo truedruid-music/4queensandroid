@@ -18,7 +18,12 @@ What it makes, and why:
   in-app title screen shown after the presplash.
 - ``assets/icon.png``: the 4Q mark at 512 x 512, the launcher icon.
 
-Holo patterns are not copied (plan D10).
+- ``assets/holofx/Holo1.jpg`` .. ``Holo36.jpg``: the 36 holographic card
+  overlays, downscaled to the same 360 px card-face width the phone already
+  loads, so the whole set fits in a few MB instead of 51 MB.
+
+The Holo Maker and the pulled-up card read the patterns from ``holofx/``.
+Run ``python tools/build_assets.py holo`` to rebuild only the holo overlays.
 """
 
 from __future__ import annotations
@@ -40,6 +45,7 @@ OUT_CARDBACK = ROOT / "assets" / "cardback.jpg"
 OUT_SPLASH = ROOT / "assets" / "presplash.jpg"
 OUT_TITLE_LOGO = ROOT / "assets" / "title_logo.png"
 OUT_ICON = ROOT / "assets" / "icon.png"
+OUT_HOLO = ROOT / "assets" / "holofx"
 
 WIDTH = 360
 QUALITY = 82
@@ -49,6 +55,8 @@ TITLE_LOGO_WIDTH = 720
 # The same colour as android.presplash_color in buildozer.spec.
 SPLASH_BG = (18, 16, 15)
 ICON_SIZE = 512
+HOLO_COUNT = 36
+HOLO_QUALITY = 85
 
 
 def _text(node, tag: str) -> str:
@@ -145,6 +153,35 @@ def build_icon() -> bool:
     return True
 
 
+def build_holo() -> tuple[int, int]:
+    """The holo overlays at card-face size: 360 px wide JPEGs.
+
+    The desktop PNGs are 1080 x 1920 RGB and 51 MB in total. The phone shows
+    them on a 360 px card face, so the same width keeps the look and drops the
+    folder to a few MB.
+    """
+    source_dir = SOURCE_ART / "holofx"
+    if not source_dir.exists():
+        return 0, HOLO_COUNT
+    OUT_HOLO.mkdir(parents=True, exist_ok=True)
+    made = 0
+    missing = 0
+    for number in range(1, HOLO_COUNT + 1):
+        source = source_dir / f"Holo{number}.png"
+        if not source.exists():
+            missing += 1
+            continue
+        with Image.open(source) as image:
+            image = image.convert("RGB")
+            if image.width > WIDTH:
+                height = round(image.height * WIDTH / image.width)
+                image = image.resize((WIDTH, height), Image.LANCZOS)
+            image.save(OUT_HOLO / f"Holo{number}.jpg", "JPEG",
+                       quality=HOLO_QUALITY, optimize=True, progressive=True)
+        made += 1
+    return made, missing
+
+
 def build_fonts() -> int:
     OUT_FONTS.mkdir(parents=True, exist_ok=True)
     copied = 0
@@ -161,12 +198,18 @@ def main() -> None:
         raise SystemExit(f"missing {CARD_XML}")
     if not SOURCE_ART.exists():
         raise SystemExit(f"missing {SOURCE_ART}")
+    if len(sys.argv) > 1 and sys.argv[1] == "holo":
+        holo, holo_missing = build_holo()
+        size = sum(f.stat().st_size for f in OUT_HOLO.glob("*.jpg")) / (1024 * 1024)
+        print(f"holo: {holo} written, {holo_missing} missing, {size:.1f} MB")
+        return
     made, missing = build_cards()
     fonts = build_fonts()
     cardback = build_cardback()
     splash = build_splash()
     title_logo = build_title_logo()
     icon = build_icon()
+    holo, holo_missing = build_holo()
     size = sum(f.stat().st_size for f in OUT_CARDS.glob("*.jpg")) / (1024 * 1024)
     print(f"cards: {made} written, {missing} without art, {size:.1f} MB")
     print(f"fonts: {fonts} copied")
@@ -174,6 +217,8 @@ def main() -> None:
     print(f"presplash: {'written' if splash else 'no art found'}")
     print(f"title logo: {'written' if title_logo else 'no art found'}")
     print(f"icon: {'written' if icon else 'no art found'}")
+    holo_size = sum(f.stat().st_size for f in OUT_HOLO.glob("*.jpg")) / (1024 * 1024)
+    print(f"holo: {holo} written, {holo_missing} missing, {holo_size:.1f} MB")
     if missing:
         print("cards with no art will show a text-only sheet")
 

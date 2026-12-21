@@ -89,6 +89,8 @@ class BaseScreen(Screen):
             self.add_widget(sheet)
 
     def hide_sheet(self, sheet) -> None:
+        if sheet is not None and hasattr(sheet, "cleanup_holo"):
+            sheet.cleanup_holo()
         if sheet is not None and sheet.parent is self:
             self.remove_widget(sheet)
         self.body.opacity = 1

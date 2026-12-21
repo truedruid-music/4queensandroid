@@ -67,6 +67,10 @@ class HomeScreen(BaseScreen):
             on_tap=lambda _row: self.nav("heroines"),
         ))
         self.body.add_widget(ListRow(
+            title="Holo Maker", subtitle="Holographic styles for your cards",
+            on_tap=lambda _row: self.nav("holo_maker"),
+        ))
+        self.body.add_widget(ListRow(
             title="Quests", subtitle="Daily, repeatable and milestones",
             on_tap=lambda _row: self.nav("quests"),
         ))

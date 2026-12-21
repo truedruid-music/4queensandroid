@@ -35,6 +35,8 @@ ART_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
     "assets", "cards",
 )
+# Every phone card face is 360 x 640: the same 9:16 shape as the desktop art.
+CARD_RATIO = 360 / 640
 MANA_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
     "assets", "mana",
@@ -563,13 +565,19 @@ class CardSheet(Widget):
     FACE_SHARE = 0.8
     # Two buttons need room under the face, so the face gives some up.
     FACE_SHARE_ACTION = 0.58
+    # The read-only collection sheet with the holo switch also needs room for
+    # its rule text, so the face gives up more than usual.
+    FACE_SHARE_HOLO = 0.66
 
-    def __init__(self, on_close, on_action, **kwargs):
+    def __init__(self, on_close, on_action, on_toggle_holo=None, **kwargs):
         super().__init__(**kwargs)
         self._on_close = on_close
         self._on_action = on_action
+        self._on_toggle_holo = on_toggle_holo
         self._card = None
         self._has_art = False
+        self._holo = None
+        self._holo_on = False
         with self.canvas.before:
             self._dim = Color(0, 0, 0, 0.9)
             self._scrim = Rectangle(pos=self.pos, size=self.size)
@@ -606,6 +614,19 @@ class CardSheet(Widget):
         cost_line.add_widget(self._cost)
         self._panel.add_widget(cost_line)
 
+        # The free holo on/off switch, shown only in the collection's card sheet
+        # and only when the card has a holo style saved.
+        self._holo_row = BoxLayout(orientation="horizontal", size_hint_y=None,
+                                   height=0, spacing=dp(8))
+        self._holo_chip = Chip(text="HOLO", colour=theme.GOLD)
+        self._holo_row.add_widget(self._holo_chip)
+        self._holo_button = PrimaryButton(text="TURN HOLO ON", height=dp(44),
+                                          on_tap=lambda _b: self._toggle_holo())
+        self._holo_row.add_widget(self._holo_button)
+        self._holo_row.opacity = 0
+        self._holo_row.disabled = True
+        self._panel.add_widget(self._holo_row)
+
         body = ScrollView(do_scroll_x=False, bar_width=dp(2),
                           bar_color=(*theme.GOLD_DIM[:3], 0.5))
         self._text = Label(text="", size=theme.FONT_SMALL, wrap=True, halign="left",
@@ -629,28 +650,156 @@ class CardSheet(Widget):
     def _sync(self, *_):
         self._scrim.pos = self.pos
         self._scrim.size = self.size
-        share = self.FACE_SHARE_ACTION if self._show_action else self.FACE_SHARE
+        holo_row = getattr(self, "_holo_row", None)
+        if self._show_action:
+            share = self.FACE_SHARE_ACTION
+        elif holo_row is not None and holo_row.height > 0:
+            share = self.FACE_SHARE_HOLO
+        else:
+            share = self.FACE_SHARE
         face_height = self.height * share if self._has_art else 0
         self._face.pos = (self.x, self.y + self.height - face_height)
         self._face.size = (self.width, face_height)
         self._face.opacity = 1 if self._has_art else 0
         self._panel.pos = (self.x, self.y)
         self._panel.size = (self.width, self.height - face_height)
+        self._place_holo()
 
     def _sync_face(self, *_):
         self._art.pos = self._face.pos
         self._art.size = self._face.size
 
+    # ── holo overlay ───────────────────────────────────────────────────────
+    def cleanup_holo(self) -> None:
+        """Stop the overlay clock and remove the holo widget, if any."""
+        holo = getattr(self, "_holo", None)
+        if holo is not None:
+            try:
+                holo.cleanup()
+            except Exception:
+                pass
+            if holo.parent is not None:
+                holo.parent.remove_widget(holo)
+        self._holo = None
+
+    def _art_rect(self):
+        """Where the card picture is drawn inside the face (fit_mode contain)."""
+        if not self._has_art:
+            return (0, 0, 0, 0)
+        width, height = self._face.width, self._face.height
+        if width <= 1 or height <= 1:
+            return (0, 0, 0, 0)
+        if width / height > CARD_RATIO:
+            draw_h = height
+            draw_w = draw_h * CARD_RATIO
+        else:
+            draw_w = width
+            draw_h = draw_w / CARD_RATIO
+        x = self._face.x + (width - draw_w) / 2
+        y = self._face.y + (height - draw_h) / 2
+        return (x, y, draw_w, draw_h)
+
+    def _place_holo(self) -> None:
+        holo = getattr(self, "_holo", None)
+        if holo is None:
+            return
+        x, y, w, h = self._art_rect()
+        if w <= 0 or h <= 0:
+            return
+        holo.pos = (x, y)
+        holo.size = (w, h)
+        holo._card_size = (w, h)
+
+    def _start_holo(self, number) -> None:
+        """Put the saved holo overlay on the face when this card has one."""
+        self.cleanup_holo()
+        if not number:
+            return
+        try:
+            cfg = data.holo_config(number)
+        except Exception as exc:
+            print(f"[card] holo config failed: {exc}")
+            return
+        if not cfg or not cfg.get("enabled", False):
+            return
+        asset = data.holo_asset_path(cfg.get("pattern", "1"))
+        if not asset:
+            return
+        x, y, w, h = self._art_rect()
+        if w <= 0 or h <= 0:
+            return
+        try:
+            from HoloCardWidget import HoloCardWidget
+
+            holo = HoloCardWidget(card_number=int(number), card_size=(w, h),
+                                  overlay_source=asset)
+        except Exception as exc:
+            print(f"[card] holo overlay skipped: {exc}")
+            return
+        holo.pos = (x, y)
+        holo.size = (w, h)
+        self._face.add_widget(holo)
+        try:
+            holo.load_and_start(start_clock=True)
+        except Exception as exc:
+            print(f"[card] holo start failed: {exc}")
+            self.cleanup_holo()
+            return
+        self._holo = holo
+
+    def _refresh_holo_toggle(self, number) -> None:
+        """Show the holo switch when this sheet may toggle this card."""
+        row = getattr(self, "_holo_row", None)
+        if row is None:
+            return
+        cfg = None
+        if number and self._on_toggle_holo is not None:
+            try:
+                cfg = data.holo_config(number)
+            except Exception as exc:
+                print(f"[card] holo toggle read failed: {exc}")
+                cfg = None
+        if not cfg:
+            self._holo_on = False
+            row.height = 0
+            row.opacity = 0
+            row.disabled = True
+            return
+        enabled = bool(cfg.get("enabled"))
+        self._holo_on = enabled
+        self._holo_chip.text = f"HOLO {cfg.get('pattern', '1')}"
+        self._holo_button.set_text("TURN HOLO OFF" if enabled else "TURN HOLO ON")
+        self._holo_button.set_accent(enabled)
+        row.height = dp(44)
+        row.opacity = 1
+        row.disabled = False
+
+    def _toggle_holo(self) -> None:
+        """Flip the holo on or off for this card (free, no ticket)."""
+        if self._card is None or self._on_toggle_holo is None:
+            return
+        number = self._card.get("number") or 0
+        if not number:
+            return
+        result = self._on_toggle_holo(int(number)) or {}
+        if result.get("error"):
+            self._hint.text = str(result["error"])
+            return
+        self._start_holo(number)
+        self._refresh_holo_toggle(number)
+
     def open_card(self, card: dict, can_play: bool, can_activate: bool,
                   show_action: bool = True) -> "CardSheet":
         # A read-only sheet (the Cards screen) hides the action button and the
         # hint that belongs to it, and gives the room to the text.
+        self.cleanup_holo()
         self._show_action = bool(show_action)
         for button in (self._action, self._put_back):
             button.opacity = 1 if show_action else 0
             button.disabled = not show_action
             button.height = dp(theme.TAP_PREFERRED + 8) if show_action else 0
         self._hint.opacity = 1 if show_action else 0
+        self._hint.height = dp(16) if show_action else 0
         self._card = card
         self._kind.text = str(card.get("type", "CARD")).upper()
         self._name.text = card.get("name", "Card")
@@ -674,7 +823,9 @@ class CardSheet(Widget):
         art = _art_path(number)
         self._art.source = art
         self._has_art = bool(art)
+        self._refresh_holo_toggle(number)
         self._sync()
+        self._start_holo(number)
         usable = can_play or can_activate
         self._action.set_accent(usable)
         if can_play:
@@ -2300,6 +2451,8 @@ class MatchScreen(Screen):
             except Exception as exc:
                 print(f"[match] the abandoned prize failed: {exc}")
         self._busy = False
+        if self._sheet is not None:
+            self._sheet.cleanup_holo()
         for child in (self._sheet, self._result, self._prompt, self._used_sheet,
                       self._journey_sheet, self._reward_sheet, self._timeline_sheet,
                       self._deck_sheet, self._power_sheet, self._phase_sheet):
@@ -3555,6 +3708,7 @@ class MatchScreen(Screen):
         self.add_widget(self._sheet)
 
     def _close_sheet(self) -> None:
+        self._sheet.cleanup_holo()
         if self._sheet.parent is self:
             self.remove_widget(self._sheet)
 

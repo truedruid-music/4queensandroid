@@ -14,7 +14,9 @@ import os
 import sys
 import xml.etree.ElementTree as ET
 
-ENGINE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine")
+APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ENGINE_DIR = os.path.join(APP_DIR, "engine")
+HOLO_ASSET_DIR = os.path.join(APP_DIR, "assets", "holofx")
 if ENGINE_DIR not in sys.path:
     sys.path.insert(0, ENGINE_DIR)
 
@@ -997,6 +999,215 @@ def gift_count() -> int:
         print(f"[data] gift count failed: {exc}")
         return 0
     return sum(_int(qty) for item_id, qty in inventory.items() if str(item_id).startswith("gift_"))
+
+
+# ── Holo Maker ──────────────────────────────────────────────────────────────
+
+
+def _holo_float(value, default: float) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def holo_asset_path(pattern_id) -> str:
+    """The phone-size overlay picture for one holo pattern, or empty."""
+    try:
+        name = f"Holo{int(str(pattern_id))}.jpg"
+    except (TypeError, ValueError):
+        return ""
+    path = os.path.join(HOLO_ASSET_DIR, name)
+    return path if os.path.exists(path) else ""
+
+
+def holo_patterns() -> list[dict]:
+    """The 36 holo patterns, with a locked flag for the ones not earned yet."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        import holo_patterns_data
+
+        meta = list(holo_patterns_data.HOLO_PATTERNS)
+    except Exception as exc:
+        print(f"[data] holo pattern definitions read failed: {exc}")
+        return []
+    try:
+        unlocked = set(card_economy.get_unlocked_items() or set())
+    except Exception as exc:
+        print(f"[data] holo unlocks read failed: {exc}")
+        unlocked = set()
+    rows = []
+    for item in meta:
+        pid = str(item.get("id", ""))
+        number = _int(pid)
+        free = 1 <= number <= 6
+        rows.append({
+            "id": pid,
+            "asset": holo_asset_path(pid),
+            "default_color": tuple(item.get("default_color") or (1.0, 1.0, 1.0)),
+            "locked": (not free) and f"holo_pattern_{pid}" not in unlocked,
+        })
+    return rows
+
+
+def holo_cards() -> list[dict]:
+    """Owned cards the Holo Maker can pick, in card-number order."""
+    _card_economy, game_assets, _loader = _engine()
+    owned: dict[int, int] = {}
+    try:
+        root = ET.fromstring(game_assets.read_collection_xml())
+        for node in root.findall("card"):
+            number = _int(node.get("card_number"))
+            quantity = _int(node.get("quantity"))
+            if number and quantity > 0:
+                owned[number] = owned.get(number, 0) + quantity
+    except Exception as exc:
+        print(f"[data] holo collection read failed: {exc}")
+        return []
+    rows = []
+    try:
+        root = ET.fromstring(game_assets.card_db_bytes())
+        for node in root.findall("card"):
+            number = _int(_text(node, "card_number"))
+            if number not in owned:
+                continue
+            rows.append({
+                "number": number,
+                "name": _text(node, "name") or f"Card {number}",
+                "owned": owned[number],
+            })
+    except Exception as exc:
+        print(f"[data] holo card pool read failed: {exc}")
+        return []
+    rows.sort(key=lambda row: row["number"])
+    return rows
+
+
+def _holo_node(root, card_number):
+    """The collection node for a card: the first owned copy, else the first."""
+    first = None
+    for node in root.findall("card"):
+        if node.get("card_number") != str(card_number):
+            continue
+        if first is None:
+            first = node
+        if _int(node.get("quantity")) > 0:
+            return node
+    return first
+
+
+def holo_config(card_number: int) -> dict | None:
+    """The saved holo style of a card, or None when it has no holo."""
+    _card_economy, game_assets, _loader = _engine()
+    try:
+        root = ET.fromstring(game_assets.read_collection_xml())
+    except Exception as exc:
+        print(f"[data] holo config read failed: {exc}")
+        return None
+    node = _holo_node(root, card_number)
+    if node is None:
+        return None
+    pattern = node.get("holo_pattern") or ""
+    if not pattern:
+        return None
+    return {
+        "pattern": pattern,
+        "color_r": _holo_float(node.get("holo_color_r"), 1.0),
+        "color_g": _holo_float(node.get("holo_color_g"), 1.0),
+        "color_b": _holo_float(node.get("holo_color_b"), 1.0),
+        "speed": _holo_float(node.get("holo_speed"), 1.0),
+        "animation": node.get("holo_animation") or "opacity_pulse",
+        "opacity_min": _holo_float(node.get("holo_opacity_min"), 0.35),
+        "opacity_max": _holo_float(node.get("holo_opacity_max"), 0.60),
+        "opacity_fixed": _holo_float(node.get("holo_opacity_fixed"), 0.50),
+        "enabled": (node.get("holo_enabled", "false") or "").lower() == "true",
+    }
+
+
+def holo_tickets() -> int:
+    """How many Holo Tickets the player holds."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        return _int(card_economy.get_holo_tickets())
+    except Exception as exc:
+        print(f"[data] holo ticket read failed: {exc}")
+        return 0
+
+
+def add_test_holo_ticket() -> dict:
+    """Test-only grant: add one Holo Ticket. Returns the new balance."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        balance = _int(card_economy.add_holo_tickets(1))
+    except Exception as exc:
+        print(f"[data] holo ticket grant failed: {exc}")
+        return {"error": str(exc)}
+    return {"ok": True, "tickets": balance}
+
+
+def toggle_holo_enabled(card_number: int) -> dict:
+    """Flip the free holo on/off switch for a card. No ticket is spent."""
+    _card_economy, game_assets, _loader = _engine()
+    try:
+        root = ET.fromstring(game_assets.read_collection_xml())
+    except Exception as exc:
+        print(f"[data] holo toggle read failed: {exc}")
+        return {"error": f"The collection could not be read: {exc}"}
+    node = _holo_node(root, card_number)
+    if node is None:
+        return {"error": "That card is not in your collection."}
+    if not (node.get("holo_pattern") or ""):
+        return {"error": "This card has no holo yet. Apply one in the Holo Maker."}
+    enabled = (node.get("holo_enabled", "false") or "").lower() == "true"
+    new_enabled = not enabled
+    node.set("holo_enabled", "true" if new_enabled else "false")
+    try:
+        game_assets.write_collection_xml(
+            ET.tostring(root, encoding="utf-8", xml_declaration=True))
+    except Exception as exc:
+        print(f"[data] holo toggle save failed: {exc}")
+        return {"error": f"The holo switch could not be saved: {exc}"}
+    return {"ok": True, "enabled": new_enabled}
+
+
+def apply_holo(card_number: int, config: dict) -> dict:
+    """Spend one Holo Ticket and write the style on the card in collection.xml."""
+    card_economy, game_assets, _loader = _engine()
+    try:
+        root = ET.fromstring(game_assets.read_collection_xml())
+    except Exception as exc:
+        print(f"[data] holo save read failed: {exc}")
+        return {"error": f"The collection could not be read: {exc}"}
+    node = _holo_node(root, card_number)
+    if node is None:
+        return {"error": "That card is not in your collection."}
+    try:
+        if not card_economy.consume_holo_ticket():
+            return {"error": "You need a Holo Ticket. Claim a heroine reward at 66% affection to earn one."}
+    except Exception as exc:
+        print(f"[data] holo ticket use failed: {exc}")
+        return {"error": str(exc)}
+    node.set("holo_pattern", str(config.get("pattern", "1")))
+    node.set("holo_color_r", str(config.get("color_r", 1.0)))
+    node.set("holo_color_g", str(config.get("color_g", 1.0)))
+    node.set("holo_color_b", str(config.get("color_b", 1.0)))
+    node.set("holo_speed", str(config.get("speed", 1.0)))
+    node.set("holo_animation", str(config.get("animation", "opacity_pulse")))
+    node.set("holo_opacity_min", str(config.get("opacity_min", 0.35)))
+    node.set("holo_opacity_max", str(config.get("opacity_max", 0.60)))
+    node.set("holo_opacity_fixed", str(config.get("opacity_fixed", 0.50)))
+    node.set("holo_enabled", "true" if config.get("enabled", True) else "false")
+    try:
+        game_assets.write_collection_xml(
+            ET.tostring(root, encoding="utf-8", xml_declaration=True))
+    except Exception as exc:
+        print(f"[data] holo save failed: {exc}")
+        try:
+            card_economy.add_holo_tickets(1)
+        except Exception:
+            pass
+        return {"error": f"The holo could not be saved: {exc}"}
+    return {"ok": True, "tickets": holo_tickets()}
 
 
 def currency() -> int:
