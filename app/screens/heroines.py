@@ -49,10 +49,12 @@ class GiftSheet(Widget):
         self._panel = Panel(padding=[dp(14), dp(12)], spacing=dp(6))
         self.add_widget(self._panel)
 
-        head = BoxLayout(size_hint_y=None, height=dp(26), spacing=dp(8))
+        head = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
         head.add_widget(Chip(text="GIFTS", colour=theme.GOLD))
         head.add_widget(Label(text="", size=theme.FONT_MICRO))
-        close = Chip(text="Close", colour=theme.MUTED)
+        # A full finger target: the small pill itself was easy to miss.
+        close = Chip(text="Close", colour=theme.MUTED,
+                     min_width=dp(76), min_height=dp(44))
         close.bind(on_touch_down=self._tap_close)
         head.add_widget(close)
         self._panel.add_widget(head)
@@ -146,10 +148,12 @@ class HeroineSheet(Widget):
         self._panel = Panel(padding=[dp(14), dp(10)], spacing=dp(6))
         self.add_widget(self._panel)
 
-        head = BoxLayout(size_hint_y=None, height=dp(24), spacing=dp(8))
+        head = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
         head.add_widget(Chip(text="HEROINE", colour=theme.GOLD))
         head.add_widget(Label(text="", size=theme.FONT_MICRO))
-        close = Chip(text="Close", colour=theme.MUTED)
+        # A full finger target: the small pill itself was easy to miss.
+        close = Chip(text="Close", colour=theme.MUTED,
+                     min_width=dp(76), min_height=dp(44))
         close.bind(on_touch_down=self._tap_close)
         head.add_widget(close)
         self._panel.add_widget(head)
