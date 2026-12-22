@@ -18,7 +18,7 @@ from kivy.uix.widget import Widget
 
 from app import data, haptics, theme
 from app.fx import slide_in
-from app.kit import Chip, Label, ListRow, MeterBar, Panel, PrimaryButton, Title
+from app.kit import Chip, Label, ListRow, MeterBar, Panel, PrimaryButton, Section, Title
 from app.screens.base import BaseScreen
 
 ART_DIR = os.path.join(
@@ -135,6 +135,8 @@ class HeroineSheet(Widget):
         self._on_gift = on_gift
         self._on_claim = on_claim
         self._heroine = {}
+        self._milestone_rows = {}
+        self._milestone_order = None
         with self.canvas.before:
             self._dim = Color(0, 0, 0, 0.9)
             self._scrim = Rectangle(pos=self.pos, size=self.size)
@@ -224,7 +226,24 @@ class HeroineSheet(Widget):
             self._note.text = (f"{gifts_held} gift{'s' if gifts_held != 1 else ''} ready."
                                if gifts_held else "Win matches to earn gifts.")
 
-        self._list.clear_widgets()
+        self._sync_milestones(milestones)
+        return self
+
+    def _milestone_row(self, milestone: dict, state: str, colour,
+                       tappable: bool) -> ListRow:
+        return ListRow(
+            title=milestone["label"],
+            subtitle=f"{milestone['pct']}% affection",
+            chips=[state],
+            colour=theme.PANEL_2 if tappable else theme.BG_SOFT,
+            border=theme.GOLD_DIM if tappable else theme.LINE,
+            on_tap=(lambda _row, pct=milestone["pct"]:
+                    self._on_claim(self._heroine, pct)) if tappable else None,
+        )
+
+    def _sync_milestones(self, milestones: list[dict]) -> None:
+        """Update only the milestone rows whose state changed."""
+        items = []
         for milestone in milestones:
             if milestone["claimed"]:
                 state, colour, tappable = "Taken", theme.DIM, False
@@ -232,17 +251,30 @@ class HeroineSheet(Widget):
                 state, colour, tappable = "Claim", theme.GOLD, True
             else:
                 state, colour, tappable = f"Needs {milestone['pct']}%", theme.MUTED, False
-            row = ListRow(
-                title=milestone["label"],
-                subtitle=f"{milestone['pct']}% affection",
-                chips=[state],
-                colour=theme.PANEL_2 if tappable else theme.BG_SOFT,
-                border=theme.GOLD_DIM if tappable else theme.LINE,
-                on_tap=(lambda _row, pct=milestone["pct"]:
-                        self._on_claim(self._heroine, pct)) if tappable else None,
-            )
-            self._list.add_widget(row)
-        return self
+            items.append((milestone, state, colour, tappable))
+        order = [int(milestone["pct"]) for milestone, _s, _c, _t in items]
+        slots = self._milestone_rows
+        if order != self._milestone_order:
+            # A different heroine: build her short list once.
+            self._list.clear_widgets()
+            slots = {}
+            self._milestone_rows = slots
+            self._milestone_order = order
+        for milestone, state, colour, tappable in items:
+            pct = int(milestone["pct"])
+            key = (state, tappable)
+            slot = slots.get(pct)
+            if slot is not None and slot["key"] == key:
+                continue
+            row = self._milestone_row(milestone, state, colour, tappable)
+            old = slot["row"] if slot is not None else None
+            slots[pct] = {"row": row, "key": key}
+            if old is not None and old.parent is self._list:
+                index = self._list.children.index(old)
+                self._list.remove_widget(old)
+                self._list.add_widget(row, index=index)
+            else:
+                self._list.add_widget(row)
 
     def say(self, text: str) -> None:
         self._note.text = text
@@ -269,31 +301,40 @@ class HeroinesScreen(BaseScreen):
         self._gift_heroine = None
         rows = data.heroines()
         gifts = data.gift_count()
+        self._hero_data = {int(row["number"]): row for row in rows}
+        self._hero_rows = {}
         started = sum(1 for row in rows if row["progress"] > 0)
         maxed = sum(1 for row in rows if row["progress"] >= 100)
 
-        self.section(f"AFFECTION  {started} STARTED  {maxed} MAXED")
+        self._affection_section = Section(
+            text=f"AFFECTION  {started} STARTED  {maxed} MAXED")
+        self.body.add_widget(self._affection_section)
         note = Panel(size_hint_y=None, height=dp(66))
-        note.add_widget(Label(text=f"{gifts} gifts to give. Win matches to earn more.",
-                              size=theme.FONT_BODY, size_hint_y=None, height=dp(22)))
+        self._gift_label = Label(text=f"{gifts} gifts to give. Win matches to earn more.",
+                                 size=theme.FONT_BODY, size_hint_y=None, height=dp(22))
+        note.add_widget(self._gift_label)
         note.add_widget(Label(text="Tap a heroine to gift her and claim milestones.",
                               size=theme.FONT_SMALL, colour=theme.MUTED,
                               size_hint_y=None, height=dp(18)))
         self.body.add_widget(note)
 
         for heroine in rows:
-            chips = [f"{heroine['progress']}%"]
-            if heroine["claimed"]:
-                chips.append(f"{heroine['claimed']} claimed")
-            row = ListRow(
-                title=heroine["name"],
-                subtitle=f"{heroine['vibe']}  ·  {heroine['type'].title()}",
-                chips=chips,
-                colour=theme.PANEL_2 if heroine["progress"] >= 100 else theme.BG_SOFT,
-                border=theme.GOLD_DIM if heroine["progress"] >= 100 else theme.LINE,
-                on_tap=lambda _row, heroine=heroine: self._open_card(heroine),
-            )
+            row = self._row(heroine)
+            self._hero_rows[int(heroine["number"])] = row
             self.body.add_widget(row)
+
+    def _row(self, heroine: dict) -> ListRow:
+        chips = [f"{heroine['progress']}%"]
+        if heroine["claimed"]:
+            chips.append(f"{heroine['claimed']} claimed")
+        return ListRow(
+            title=heroine["name"],
+            subtitle=f"{heroine['vibe']}  ·  {heroine['type'].title()}",
+            chips=chips,
+            colour=theme.PANEL_2 if heroine["progress"] >= 100 else theme.BG_SOFT,
+            border=theme.GOLD_DIM if heroine["progress"] >= 100 else theme.LINE,
+            on_tap=lambda _row, heroine=heroine: self._open_card(heroine),
+        )
 
     def on_back_pressed(self) -> bool:
         gift = getattr(self, "_gift_sheet", None)
@@ -327,7 +368,7 @@ class HeroinesScreen(BaseScreen):
     def _close_card(self) -> None:
         self._close_gifts()
         self.hide_sheet(self._sheet)
-        self.reload()  # the list carries the new affection
+        self._sync_rows()  # the list carries the new affection
 
     def demo_open(self) -> None:
         """Open the first heroine. The screenshot runner uses this."""
@@ -363,11 +404,11 @@ class HeroinesScreen(BaseScreen):
     def _give(self, heroine: dict, gift_id: str) -> None:
         result = data.give_gift(int(heroine["number"]), gift_id)
         self._close_gifts()
-        fresh = self._fresh(heroine["number"])
         if result.get("error"):
             if self._sheet is not None:
                 self._sheet.say(str(result["error"]))
             return
+        fresh = self._sync_rows().get(int(heroine["number"])) or self._fresh(heroine["number"])
         note = f"+{result['gain']}% affection"
         if result.get("matched"):
             note += " (her colour)"
@@ -379,7 +420,42 @@ class HeroinesScreen(BaseScreen):
         result = data.claim_affection(int(heroine["number"]), threshold)
         if self._sheet is not None and result.get("error"):
             self._sheet.say(str(result["error"]))
-        self._refresh_sheet(self._fresh(heroine["number"]))
+        fresh = self._sync_rows().get(int(heroine["number"])) or self._fresh(heroine["number"])
+        self._refresh_sheet(fresh)
+
+    def _sync_rows(self, rows: list[dict] | None = None) -> dict[int, dict]:
+        """Update only the heroine rows that changed, and the two counters."""
+        rows = rows if rows is not None else data.heroines()
+        data_by_number = getattr(self, "_hero_data", {})
+        widgets = getattr(self, "_hero_rows", {})
+        for heroine in rows:
+            number = int(heroine["number"])
+            old = data_by_number.get(number)
+            data_by_number[number] = heroine
+            if (old is not None and old.get("progress") == heroine.get("progress")
+                    and old.get("claimed") == heroine.get("claimed")):
+                continue
+            row = self._row(heroine)
+            previous = widgets.get(number)
+            widgets[number] = row
+            if previous is not None and previous.parent is self.body:
+                index = self.body.children.index(previous)
+                self.body.remove_widget(previous)
+                self.body.add_widget(row, index=index)
+            else:
+                self.body.add_widget(row)
+        self._hero_data = data_by_number
+        self._hero_rows = widgets
+        section = getattr(self, "_affection_section", None)
+        if section is not None:
+            started = sum(1 for row in data_by_number.values() if row["progress"] > 0)
+            maxed = sum(1 for row in data_by_number.values() if row["progress"] >= 100)
+            section.set_text(f"AFFECTION  {started} STARTED  {maxed} MAXED")
+        label = getattr(self, "_gift_label", None)
+        if label is not None:
+            gifts = data.gift_count()
+            label.text = f"{gifts} gifts to give. Win matches to earn more."
+        return data_by_number
 
     def _fresh(self, number: int) -> dict:
         for row in data.heroines():

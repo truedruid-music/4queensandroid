@@ -19,7 +19,7 @@ from kivy.uix.widget import Widget
 
 from app import data, theme
 from app.fx import BurstOverlay
-from app.kit import Chip, Label, ListRow, Panel, PrimaryButton, Title
+from app.kit import Chip, Label, ListRow, Panel, PrimaryButton, Section, Title
 from app.screens.base import BaseScreen
 
 # The revealed card face keeps its own 360 x 640 ratio.
@@ -97,48 +97,33 @@ class StoreScreen(BaseScreen):
         key_offer = data.silver_key_offer()
         held = data.pack_count()
         keys = data.silver_key_count()
+        self._store_slots = {}
+        self._store_status_widget = None
 
         self.section("PACKS FOR SALE")
-        self.body.add_widget(self._pack_row(offer))
+        row = self._pack_row(offer)
+        self._store_slots["pack"] = row
+        self.body.add_widget(row)
 
-        self.section(f"SILVER KEYS  \u00b7  {keys} HELD")
-        self.body.add_widget(self._key_row(key_offer))
-        if keys:
-            self.body.add_widget(ListRow(
-                title="Silver Spin",
-                subtitle="Use 1 key for a chance at packs and gifts",
-                chips=["SPIN"],
-                tint=[theme.SILVER],
-                colour=theme.PANEL_2,
-                border=theme.SILVER,
-                on_tap=lambda _row: self._do_spin(),
-            ))
-        else:
-            self.body.add_widget(Label(
-                text="No Silver Keys. Buy one above.",
-                size=theme.FONT_SMALL, colour=theme.DIM,
-                size_hint_y=None, height=dp(24),
-            ))
+        self._key_section = Section(text=f"SILVER KEYS  \u00b7  {keys} HELD")
+        self.body.add_widget(self._key_section)
+        row = self._key_row(key_offer)
+        self._store_slots["key"] = row
+        self.body.add_widget(row)
+        spin = self._spin_slot(keys)
+        self._store_slots["spin"] = spin
+        self.body.add_widget(spin)
 
         if self._status:
-            self.body.add_widget(self._status_panel(self._status))
+            panel = self._status_panel(self._status)
+            self._store_status_widget = panel
+            self.body.add_widget(panel)
 
-        self.section(f"YOUR PACKS  {held}")
-        if held:
-            self.body.add_widget(ListRow(
-                title="Open a Card Pack",
-                subtitle="Tap to open one and see its cards",
-                chips=["OPEN"],
-                colour=theme.PANEL_2,
-                border=theme.GOLD,
-                on_tap=lambda _row: self._open_pack(),
-            ))
-        else:
-            self.body.add_widget(Label(
-                text="No unopened packs. Buy one above.",
-                size=theme.FONT_SMALL, colour=theme.DIM,
-                size_hint_y=None, height=dp(24),
-            ))
+        self._packs_section = Section(text=f"YOUR PACKS  {held}")
+        self.body.add_widget(self._packs_section)
+        opening = self._open_slot(held)
+        self._store_slots["open"] = opening
+        self.body.add_widget(opening)
 
         note = Panel(size_hint_y=None, height=dp(86),
                      colour=theme.BG_SOFT, border=theme.LINE)
@@ -155,6 +140,86 @@ class StoreScreen(BaseScreen):
             size=theme.FONT_SMALL, colour=theme.SILVER,
             size_hint_y=None, height=dp(20), shorten=True))
         self.body.add_widget(note)
+
+    def _spin_slot(self, keys: int):
+        """The Silver Spin row, or a note when no keys are held."""
+        if keys:
+            return ListRow(
+                title="Silver Spin",
+                subtitle="Use 1 key for a chance at packs and gifts",
+                chips=["SPIN"],
+                tint=[theme.SILVER],
+                colour=theme.PANEL_2,
+                border=theme.SILVER,
+                on_tap=lambda _row: self._do_spin(),
+            )
+        return Label(
+            text="No Silver Keys. Buy one above.",
+            size=theme.FONT_SMALL, colour=theme.DIM,
+            size_hint_y=None, height=dp(24),
+        )
+
+    def _open_slot(self, held: int):
+        """The open-a-pack row, or a note when no packs are held."""
+        if held:
+            return ListRow(
+                title="Open a Card Pack",
+                subtitle="Tap to open one and see its cards",
+                chips=["OPEN"],
+                colour=theme.PANEL_2,
+                border=theme.GOLD,
+                on_tap=lambda _row: self._open_pack(),
+            )
+        return Label(
+            text="No unopened packs. Buy one above.",
+            size=theme.FONT_SMALL, colour=theme.DIM,
+            size_hint_y=None, height=dp(24),
+        )
+
+    def _swap_slot(self, key: str, widget) -> None:
+        """Swap one store widget for a new one, in the same place."""
+        old = self._store_slots.get(key)
+        self._store_slots[key] = widget
+        if old is not None and old.parent is self.body:
+            index = self.body.children.index(old)
+            self.body.remove_widget(old)
+            self.body.add_widget(widget, index=index)
+        else:
+            self.body.add_widget(widget)
+
+    def _store_refresh(self) -> None:
+        """Update the store view in place after a tap arms or buys an offer."""
+        if self._spin is not None or self._pack is not None:
+            # A spin or pack view is a different screen: let it rebuild.
+            self._refresh()
+            return
+        # The gold count-up and its spark start before the screen changes.
+        self.set_currency(data.currency())
+        offer = data.pack_offer()
+        key_offer = data.silver_key_offer()
+        held = data.pack_count()
+        keys = data.silver_key_count()
+        self._swap_slot("pack", self._pack_row(offer))
+        self._swap_slot("key", self._key_row(key_offer))
+        self._key_section.set_text(f"SILVER KEYS  \u00b7  {keys} HELD")
+        self._packs_section.set_text(f"YOUR PACKS  {held}")
+        self._swap_slot("spin", self._spin_slot(keys))
+        self._swap_slot("open", self._open_slot(held))
+        if self._store_status_widget is not None:
+            old = self._store_status_widget
+            self._store_status_widget = None
+            if old.parent is self.body:
+                self.body.remove_widget(old)
+        if self._status:
+            panel = self._status_panel(self._status)
+            self._store_status_widget = panel
+            section = getattr(self, "_packs_section", None)
+            if section is not None and section.parent is self.body:
+                # Right above YOUR PACKS, as in the first build.
+                index = self.body.children.index(section) + 1
+                self.body.add_widget(panel, index=index)
+            else:
+                self.body.add_widget(panel)
 
     def _build_reveal(self) -> None:
         from app.match.view import CardFace
@@ -290,7 +355,7 @@ class StoreScreen(BaseScreen):
         if self._armed != "pack":
             self._armed = "pack"
             self._status = ""
-            self._refresh()
+            self._store_refresh()
             return
         self._armed = ""
         answer = data.buy_pack()
@@ -299,14 +364,14 @@ class StoreScreen(BaseScreen):
         else:
             self._status = (f"Bought 1 {answer['name']} for {answer['price']} gold. "
                             f"{answer['balance']} gold left.")
-        self._refresh()
+        self._store_refresh()
 
     def _tap_key(self, offer: dict) -> None:
         """First tap arms the row. The second tap buys a Silver Key."""
         if self._armed != "key":
             self._armed = "key"
             self._status = ""
-            self._refresh()
+            self._store_refresh()
             return
         self._armed = ""
         answer = data.buy_silver_key()
@@ -315,7 +380,7 @@ class StoreScreen(BaseScreen):
         else:
             self._status = (f"Bought 1 {answer['name']} for {answer['price']} gold. "
                             f"{answer['balance']} gold left. You hold {answer['held']}.")
-        self._refresh()
+        self._store_refresh()
 
     # ── the silver spin ────────────────────────────────────────────────────
     def _do_spin(self) -> None:
@@ -560,6 +625,8 @@ class StoreScreen(BaseScreen):
 
     # ── helpers ─────────────────────────────────────────────────────────────
     def _refresh(self) -> None:
+        # The gold count-up and its spark start before the view changes.
+        self.set_currency(data.currency())
         if self._fx is not None:
             self._fx.stop()
             self._fx = None
@@ -567,7 +634,6 @@ class StoreScreen(BaseScreen):
         self.body.clear_widgets()
         self.build()
         self._paint_footer()
-        self.set_currency(data.currency())
 
     def demo_open(self) -> None:
         """Open one pack for the screenshot runner; buy one if none is held."""

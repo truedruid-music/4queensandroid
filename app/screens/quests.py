@@ -343,8 +343,9 @@ class QuestsScreen(BaseScreen):
         # A small gold burst at the middle of the screen. It starts before any
         # screen work, so the sparks never wait for the redraw.
         self._fx.burst((self.width / 2, self.height / 2), "S")
-        self._apply_claim(quest)
+        # The gold count-up and its spark start before the row changes.
         self.set_currency(data.currency())
+        self._apply_claim(quest)
 
     def _apply_claim(self, quest: dict) -> None:
         kind = str(quest.get("kind") or "")
