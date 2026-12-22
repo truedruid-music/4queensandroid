@@ -16,7 +16,7 @@ _CACHE = None
 
 # A 16 ms burst is below the spin-up time of many phone motors, so it can
 # feel like nothing. These are short but clearly felt.
-DURATIONS = {"tap": 30, "back": 42, "claim": 55}
+DURATIONS = {"tap": 30, "back": 42, "play": 42, "claim": 55}
 # 1..255 on phones with amplitude control; ignored on the others.
 AMPLITUDE = 200
 
@@ -112,3 +112,16 @@ def tap() -> None:
 def back() -> None:
     """A slightly firmer tick for the back key."""
     vibrate("back")
+
+
+def play(rarity: str = "") -> None:
+    """A card-play buzz that grows with rarity: S+ strongest."""
+    rank = str(rarity or "").upper()
+    if rank == "S+":
+        vibrate("claim", 70)
+    elif rank == "S":
+        vibrate("claim", 55)
+    elif rank == "A":
+        vibrate("play", 42)
+    else:
+        vibrate("tap", 30)

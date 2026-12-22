@@ -7,16 +7,20 @@ colour and rarity filters, tap-for-details, and the deck rules in the footer.
 
 from __future__ import annotations
 
+from kivy.animation import Animation
 from kivy.clock import Clock
-from kivy.graphics import Color, Rectangle
+from kivy.graphics import Color, Rectangle, RoundedRectangle
 from kivy.metrics import dp
+from kivy.properties import NumericProperty
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 
 from app import data, haptics, theme
-from app.kit import (Chip, Label, ListRow, Panel, PrimaryButton, Tappable, Title)
+from app.fx import slide_in
+from app.kit import (Chip, Label, ListRow, Panel, PrimaryButton, Section,
+                     Tappable, Title)
 from app.screens.base import BaseScreen
 
 DECK_SIZE = 40
@@ -42,6 +46,7 @@ COLOURS = (
 )
 RARITIES = ("ALL", "S+", "S", "A", "B", "C")
 MODE_TITLES = {"sp": "SP Deck Builder", "mp": "MP Deck Builder"}
+CURVE_BINS = data.MANA_CURVE_BINS
 
 
 def _copy_cap(card: dict, mode: str) -> int:
@@ -246,6 +251,231 @@ class PowerSheet(Widget):
         return True
 
 
+class CurveChart(Widget):
+    """A small bar chart of mana costs, 0 to 6+. Bars grow when they change."""
+
+    anim = NumericProperty(1.0)
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("size_hint_y", None)
+        kwargs.setdefault("height", dp(62))
+        super().__init__(**kwargs)
+        self._counts = {label: 0 for label in CURVE_BINS}
+        self._from = dict(self._counts)
+        self._bars = []
+        with self.canvas:
+            for _label in CURVE_BINS:
+                colour = Color(*theme.GOLD_DIM)
+                rect = RoundedRectangle(pos=(0, 0), size=(0, 0), radius=[dp(2)])
+                self._bars.append((colour, rect))
+        self._count_labels = []
+        self._cost_labels = []
+        for label in CURVE_BINS:
+            count = Label(text="", size=theme.FONT_MICRO, colour=theme.GOLD,
+                          halign="center", size_hint=(None, None))
+            self._count_labels.append(count)
+            self.add_widget(count)
+            cost = Label(text=label, size=theme.FONT_MICRO, colour=theme.MUTED,
+                         halign="center", size_hint=(None, None))
+            self._cost_labels.append(cost)
+            self.add_widget(cost)
+        self.bind(pos=self._sync, size=self._sync, anim=self._sync)
+        self._sync()
+
+    def set_counts(self, counts) -> None:
+        target = {label: int((counts or {}).get(label, 0) or 0)
+                  for label in CURVE_BINS}
+        if target == self._counts:
+            return
+        self._from = dict(self._counts)
+        self._counts = target
+        Animation.cancel_all(self, "anim")
+        self.anim = 0.0
+        Animation(anim=1.0, d=0.24, t="out_quad").start(self)
+        self._sync()
+
+    def _sync(self, *_):
+        axis = dp(14)
+        chart = max(1.0, self.height - axis * 2)
+        column = self.width / len(CURVE_BINS)
+        bar_width = min(dp(22), max(dp(6), column * 0.55))
+        top = max(self._counts.values()) or 1
+        share = max(0.0, min(1.0, float(self.anim)))
+        for index, label in enumerate(CURVE_BINS):
+            target = self._counts.get(label, 0)
+            start = self._from.get(label, target)
+            shown = start + (target - start) * share
+            centre = self.x + column * (index + 0.5)
+            bottom = self.y + axis
+            height = chart * shown / top if shown > 0 else 0.0
+            if target > 0 and shown > 0:
+                height = max(dp(1.5), height)
+            colour, rect = self._bars[index]
+            colour.rgba = theme.GOLD if target else theme.GOLD_DIM
+            rect.pos = (centre - bar_width / 2, bottom)
+            rect.size = (bar_width, height) if shown > 0 else (0, 0)
+            count_label = self._count_labels[index]
+            count_label.text = str(target) if target else ""
+            count_label.size = (column, axis)
+            count_label.pos = (centre - column / 2, self.y + self.height - axis)
+            cost_label = self._cost_labels[index]
+            cost_label.size = (column, axis)
+            cost_label.pos = (centre - column / 2, self.y)
+
+
+class DeckStatsSheet(Widget):
+    """Detailed numbers for the deck in the builder, pulled up over it."""
+
+    def __init__(self, on_close, **kwargs):
+        super().__init__(**kwargs)
+        self._on_close = on_close
+        with self.canvas.before:
+            self._dim = Color(0, 0, 0, 0.86)
+            self._scrim = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._sync, size=self._sync)
+
+        self._panel = Panel(padding=[dp(14), dp(12)], spacing=dp(6))
+        self.add_widget(self._panel)
+
+        head = BoxLayout(size_hint_y=None, height=dp(40), spacing=dp(8))
+        head.add_widget(Chip(text="DECK STATS", colour=theme.GOLD))
+        head.add_widget(Label(text="", size=theme.FONT_MICRO))
+        close = Chip(text="Close", colour=theme.MUTED, min_width=dp(72),
+                     min_height=dp(36))
+        close.bind(on_touch_down=self._tap_close)
+        head.add_widget(close)
+        self._panel.add_widget(head)
+
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
+                            bar_color=(*theme.GOLD_DIM[:3], 0.5))
+        self._body = BoxLayout(orientation="vertical", size_hint_y=None,
+                               spacing=dp(4))
+        self._body.bind(minimum_height=self._body.setter("height"))
+        scroll.add_widget(self._body)
+        self._panel.add_widget(scroll)
+
+    def _sync(self, *_):
+        self._scrim.pos = self.pos
+        self._scrim.size = self.size
+        height = min(self.height * 0.84, dp(640))
+        self._panel.pos = (self.x, self.y)
+        self._panel.size = (self.width, height)
+
+    def _tap_close(self, chip, touch):
+        if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
+            self._on_close()
+        return True
+
+    def update(self, stats: dict, mode: str = "sp",
+               issues: list[str] | None = None) -> "DeckStatsSheet":
+        self._body.clear_widgets()
+        total = int(stats.get("total") or 0)
+        unique = int(stats.get("unique") or 0)
+        self._body.add_widget(Label(
+            text=f"{total} of {DECK_SIZE} cards  \u00b7  {unique} different  \u00b7  {mode.upper()}",
+            size=theme.FONT_SMALL, colour=theme.TEXT, size_hint_y=None,
+            height=dp(20), shorten=True))
+
+        self._body.add_widget(Section(text="RULES"))
+        heroines = int(stats.get("heroines") or 0)
+        heroine_cost = int(stats.get("heroine_cost") or 0)
+        self._body.add_widget(self._row(
+            "Heroines", f"{heroines} / 4",
+            theme.GOLD if heroines == 4 else theme.DANGER))
+        self._body.add_widget(self._row(
+            "Heroine cost", f"{heroine_cost} / {data.HEROINE_COST_MINIMUM}",
+            theme.GOLD if heroine_cost >= data.HEROINE_COST_MINIMUM else theme.DANGER))
+        issues = list(issues or [])
+        if issues:
+            for issue in issues[:4]:
+                self._body.add_widget(Label(
+                    text=issue, size=theme.FONT_SMALL, colour=theme.DANGER,
+                    size_hint_y=None, height=dp(18), shorten=True))
+            if len(issues) > 4:
+                self._body.add_widget(Label(
+                    text=f"and {len(issues) - 4} more", size=theme.FONT_SMALL,
+                    colour=theme.MUTED, size_hint_y=None, height=dp(18)))
+        else:
+            self._body.add_widget(self._row("Rules", "All good", theme.GREEN))
+
+        self._body.add_widget(Section(text="CARD TYPES"))
+        types = stats.get("types") or {}
+        labels = {"HEROINE": "Heroines", "ACTION": "Actions", "EVENT": "Events",
+                  "ITEM": "Items", "CHARM": "Charms"}
+        kinds = ([kind for kind in data.CARD_TYPE_ORDER if types.get(kind)]
+                 + sorted(kind for kind in types if kind not in data.CARD_TYPE_ORDER))
+        if not kinds:
+            self._body.add_widget(Label(text="No cards yet.", size=theme.FONT_SMALL,
+                                        colour=theme.DIM, size_hint_y=None,
+                                        height=dp(18)))
+        for kind in kinds:
+            self._body.add_widget(self._row(
+                labels.get(kind, kind.title()), str(int(types.get(kind) or 0)),
+                theme.TYPE_COLOUR.get(kind, theme.TEXT)))
+
+        self._body.add_widget(Section(text="MANA"))
+        paid = int(stats.get("paid") or 0)
+        self._body.add_widget(self._row(
+            "Total mana pips", str(int(stats.get("mana_total") or 0))))
+        self._body.add_widget(self._row("Cards with a cost", str(paid)))
+        self._body.add_widget(self._row(
+            "Free cards", str(int(stats.get("free") or 0))))
+        if paid:
+            self._body.add_widget(self._row(
+                "Average cost", f"{float(stats.get('average_cost') or 0):.2f}"))
+        mana = stats.get("mana") or {}
+        mana_cards = stats.get("mana_cards") or {}
+        colours = [name for name in theme.MANA_ORDER if int(mana.get(name) or 0)]
+        if not colours:
+            self._body.add_widget(self._row("Colours", "No coloured mana", theme.DIM))
+        for name in colours:
+            self._body.add_widget(self._row(
+                name.title(),
+                f"{int(mana.get(name) or 0)} pips  \u00b7  {int(mana_cards.get(name) or 0)} cards"))
+
+        self._body.add_widget(Section(text="MANA CURVE"))
+        chart = CurveChart()
+        chart.set_counts(stats.get("curve") or {})
+        self._body.add_widget(chart)
+
+        self._body.add_widget(Section(text="HEROINE FIELD COST"))
+        self._body.add_widget(self._row(
+            "Cards needing Heroines",
+            str(int(stats.get("girl_cards") or 0))))
+        self._body.add_widget(self._row(
+            "Highest field cost", str(int(stats.get("max_girl") or 0))))
+        self._body.add_widget(self._row(
+            "Total field cost pips", str(int(stats.get("girl_total") or 0))))
+
+        self._body.add_widget(Section(text="RARITIES"))
+        rarities = stats.get("rarities") or {}
+        order = ([name for name in data.RARITY_ORDER if rarities.get(name)]
+                 + sorted(name for name in rarities if name not in data.RARITY_ORDER))
+        if not order:
+            self._body.add_widget(Label(text="No rarity data.", size=theme.FONT_SMALL,
+                                        colour=theme.DIM, size_hint_y=None,
+                                        height=dp(18)))
+        for name in order:
+            self._body.add_widget(self._row(name, str(int(rarities.get(name) or 0))))
+        return self
+
+    @staticmethod
+    def _row(label: str, value: str, colour=None) -> BoxLayout:
+        row = BoxLayout(orientation="horizontal", size_hint_y=None,
+                        height=dp(24), spacing=dp(8))
+        row.add_widget(Label(text=label, size=theme.FONT_SMALL,
+                             colour=theme.MUTED, shorten=True))
+        row.add_widget(Label(text=value, size=theme.FONT_SMALL,
+                             colour=colour or theme.TEXT, halign="right",
+                             shorten=True, size_hint_x=None, width=dp(140)))
+        return row
+
+    def on_touch_down(self, touch):
+        super().on_touch_down(touch)
+        return True
+
+
 class DeckBuilderScreen(BaseScreen):
     heading = "Deck Builder"
     back_target = "decks"
@@ -263,6 +493,7 @@ class DeckBuilderScreen(BaseScreen):
         self._rows: dict[str, StepperRow] = {}
         self._power_sheet = None
         self._card_sheet = None
+        self._stats_sheet = None
 
         self._search = ""
         self._type_filter = "ALL"
@@ -290,6 +521,33 @@ class DeckBuilderScreen(BaseScreen):
         self._power_row = ListRow(title="Deck power", subtitle="Tap to choose",
                                   on_tap=lambda _row: self._open_powers())
         self.body.add_widget(self._power_row)
+
+        stats_panel = Panel(size_hint_y=None, height=dp(146),
+                            padding=[dp(10), dp(8)], spacing=dp(4))
+        mana_head = BoxLayout(orientation="horizontal", size_hint_y=None,
+                              height=dp(18), spacing=dp(6))
+        mana_head.add_widget(Label(text="MANA", size=theme.FONT_MICRO,
+                                   colour=theme.GOLD, size_hint_x=None,
+                                   width=dp(46)))
+        self._mana_summary = Label(text="", size=theme.FONT_MICRO,
+                                   colour=theme.MUTED, shorten=True)
+        mana_head.add_widget(self._mana_summary)
+        stats_panel.add_widget(mana_head)
+        self._mana_row = BoxLayout(orientation="horizontal", size_hint_y=None,
+                                   height=dp(20), spacing=dp(8))
+        stats_panel.add_widget(self._mana_row)
+        curve_head = BoxLayout(orientation="horizontal", size_hint_y=None,
+                               height=dp(18), spacing=dp(6))
+        curve_head.add_widget(Label(text="CURVE", size=theme.FONT_MICRO,
+                                    colour=theme.GOLD, size_hint_x=None,
+                                    width=dp(46)))
+        self._curve_note = Label(text="", size=theme.FONT_MICRO,
+                                 colour=theme.MUTED, shorten=True)
+        curve_head.add_widget(self._curve_note)
+        stats_panel.add_widget(curve_head)
+        self._curve = CurveChart()
+        stats_panel.add_widget(self._curve)
+        self.body.add_widget(stats_panel)
 
         search_panel = Panel(orientation="horizontal", size_hint_y=None, height=dp(46),
                              padding=[dp(8), dp(4)], spacing=dp(6))
@@ -322,11 +580,15 @@ class DeckBuilderScreen(BaseScreen):
                                 min_height=dp(26))
         self._owned_chip.bind(on_touch_down=self._tap_owned)
 
-        result_row = BoxLayout(size_hint_y=None, height=dp(24), spacing=dp(6))
+        result_row = BoxLayout(size_hint_y=None, height=dp(26), spacing=dp(6))
         self._result_label = Label(text="", size=theme.FONT_MICRO,
                                    colour=theme.MUTED, shorten=True)
         result_row.add_widget(self._result_label)
-        self._reset_chip = Chip(text="RESET", colour=theme.MUTED, min_height=dp(22))
+        self._stats_chip = Chip(text="STATS", colour=theme.GOLD, min_height=dp(24))
+        self._stats_chip.color = theme.GOLD
+        self._stats_chip.bind(on_touch_down=self._tap_stats)
+        result_row.add_widget(self._stats_chip)
+        self._reset_chip = Chip(text="RESET", colour=theme.MUTED, min_height=dp(24))
         self._reset_chip.bind(on_touch_down=self._tap_reset)
         result_row.add_widget(self._reset_chip)
         self.body.add_widget(result_row)
@@ -366,6 +628,7 @@ class DeckBuilderScreen(BaseScreen):
         """Open one builder mode, or edit a saved deck in its own mode."""
         self._close_powers()
         self._close_card()
+        self._close_stats()
         powers = data.deck_powers()
         fallback = powers[0]["id"] if powers else ""
         self._full_pool = data.cards(owned_only=False)
@@ -411,6 +674,7 @@ class DeckBuilderScreen(BaseScreen):
         self._build_rows()
         self._fill_list()
         self._refresh_footer()
+        self._refresh_stats_view()
 
     def _sync_owned_chip(self) -> None:
         if self._mode == "mp":
@@ -512,6 +776,52 @@ class DeckBuilderScreen(BaseScreen):
         self._paint_filters()
         self._fill_list()
         return True
+
+    def _tap_stats(self, chip, touch):
+        if not chip.collide_point(*touch.pos) or touch.button != "left":
+            return False
+        haptics.tap()
+        self._unfocus()
+        self._open_stats()
+        return True
+
+    def _open_stats(self) -> None:
+        stats = data.deck_stats(self._cards, pool=self._full_pool)
+        issues = data.deck_issues(self._cards, self._mode, pool=self._full_pool)
+        if self._stats_sheet is None:
+            self._stats_sheet = DeckStatsSheet(on_close=self._close_stats)
+        self._stats_sheet.update(stats, self._mode, issues)
+        self.show_sheet(self._stats_sheet)
+
+    def _close_stats(self) -> None:
+        self.hide_sheet(getattr(self, "_stats_sheet", None))
+
+    def _refresh_stats_view(self) -> None:
+        if not hasattr(self, "_curve"):
+            return
+        stats = data.deck_stats(self._cards, pool=self._full_pool)
+        self._mana_row.clear_widgets()
+        pips = [(name, int(stats["mana"].get(name) or 0))
+                for name in theme.MANA_ORDER if int(stats["mana"].get(name) or 0)]
+        if pips:
+            from app.match.view import Pip
+
+            for name, amount in pips:
+                self._mana_row.add_widget(Pip(name, amount))
+        else:
+            self._mana_row.add_widget(Label(
+                text="No coloured mana yet.", size=theme.FONT_MICRO,
+                colour=theme.DIM, size_hint_y=None, height=dp(18)))
+        total = int(stats.get("total") or 0)
+        paid = int(stats.get("paid") or 0)
+        self._mana_summary.text = (f"{int(stats.get('mana_total') or 0)} pips"
+                                   f"  \u00b7  {paid} costed")
+        if paid:
+            average = float(stats.get("average_cost") or 0)
+            self._curve_note.text = f"{total} cards  \u00b7  avg cost {average:.2f}"
+        else:
+            self._curve_note.text = f"{total} cards"
+        self._curve.set_counts(stats.get("curve") or {})
 
     def _matches(self, card: dict) -> bool:
         if self._type_filter != "ALL":
@@ -624,6 +934,7 @@ class DeckBuilderScreen(BaseScreen):
         if row is not None:
             row.set_count(new, card)
         self._refresh_footer()
+        self._refresh_stats_view()
 
     # ── the card details ───────────────────────────────────────────────────
     def _open_card(self, card: dict) -> None:
@@ -665,6 +976,7 @@ class DeckBuilderScreen(BaseScreen):
         self._power_sheet.show(data.deck_powers(), self._power)
         if self._power_sheet.parent is not self:
             self.add_widget(self._power_sheet)
+        slide_in(self._power_sheet)
 
     def _pick_power(self, power_id: str) -> None:
         self._power = power_id

@@ -11,7 +11,7 @@ on:
         required: false
         type: string
   push:
-    branches: [main, master, bugfix/polish]
+    branches: [main, master, bugfix/polish, "polish/**"]
 
 env:
   # Stop python-for-android from asking for package installs it cannot get.

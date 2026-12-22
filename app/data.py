@@ -696,6 +696,87 @@ def deck_issues(card_counts: dict, mode: str = "sp",
     return issues
 
 
+CARD_TYPE_ORDER = ("HEROINE", "ACTION", "EVENT", "ITEM", "CHARM")
+RARITY_ORDER = ("S+", "S", "A", "B", "C")
+MANA_CURVE_BINS = ("0", "1", "2", "3", "4", "5", "6+")
+HEROINE_COST_MINIMUM = 13
+
+
+def deck_stats(card_counts: dict, pool: list[dict] | None = None) -> dict:
+    """Numbers for the deck builder: types, mana pips, curve and heroines.
+
+    A card with no printed mana cost (an Item or Charm) counts in the 0 cost
+    bin. The average cost only counts cards that have a printed mana cost.
+    """
+    rows = pool if pool is not None else cards(owned_only=False)
+    by_key = {_card_key(row): row for row in rows}
+    stats = {
+        "total": 0,
+        "unique": 0,
+        "types": {},
+        "rarities": {},
+        "heroines": 0,
+        "heroine_cost": 0,
+        "mana": {},
+        "mana_cards": {},
+        "mana_total": 0,
+        "curve": {label: 0 for label in MANA_CURVE_BINS},
+        "paid": 0,
+        "free": 0,
+        "cost_sum": 0,
+        "average_cost": 0.0,
+        "girl_cards": 0,
+        "girl_total": 0,
+        "max_girl": 0,
+    }
+    for key, qty in (card_counts or {}).items():
+        qty = _int(qty)
+        if qty <= 0:
+            continue
+        stats["total"] += qty
+        stats["unique"] += 1
+        set_id, number = _key_parts(key)
+        card = by_key.get(f"{set_id}:{number}")
+        if card is None:
+            stats["curve"]["0"] += qty
+            stats["free"] += qty
+            continue
+        kind = str(card.get("type") or "CARD").upper()
+        rarity = str(card.get("rarity") or "").upper()
+        stats["types"][kind] = stats["types"].get(kind, 0) + qty
+        if rarity:
+            stats["rarities"][rarity] = stats["rarities"].get(rarity, 0) + qty
+        cost = 0
+        for name, amount in (card.get("costs") or {}).items():
+            amount = _int(amount)
+            if amount <= 0:
+                continue
+            cost += amount
+            colour = str(name).upper()
+            stats["mana"][colour] = stats["mana"].get(colour, 0) + amount * qty
+            stats["mana_total"] += amount * qty
+            stats["mana_cards"][colour] = stats["mana_cards"].get(colour, 0) + qty
+        if kind == "HEROINE":
+            stats["heroines"] += qty
+            stats["heroine_cost"] += cost * qty
+        if cost > 0:
+            label = "6+" if cost >= 6 else str(cost)
+            stats["curve"][label] = stats["curve"].get(label, 0) + qty
+            stats["paid"] += qty
+            stats["cost_sum"] += cost * qty
+        else:
+            stats["curve"]["0"] += qty
+            stats["free"] += qty
+        girl = _int(card.get("girl_cost"))
+        if girl > 0:
+            stats["girl_cards"] += qty
+            stats["girl_total"] += girl * qty
+            stats["max_girl"] = max(stats["max_girl"], girl)
+    if stats["paid"]:
+        stats["average_cost"] = round(stats["cost_sum"] / stats["paid"], 2)
+    return stats
+
+
 def save_deck(deck_id: str | None, name: str, power: str,
               cards: dict[int, int], multiplayer: bool = False) -> dict:
     """Write one player deck. Returns ``{"ok": True, "id": ...}`` or an error."""

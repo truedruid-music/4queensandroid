@@ -11,7 +11,9 @@ Sizing rules that keep this sane on a phone:
 
 from __future__ import annotations
 
-from kivy.graphics import Color, Ellipse, Rectangle, RoundedRectangle
+from kivy.animation import Animation
+from kivy.graphics import (Color, Ellipse, PopMatrix, PushMatrix, Rectangle,
+                           RoundedRectangle, Scale)
 from kivy.graphics.texture import Texture
 from kivy.metrics import dp
 from kivy.uix.behaviors import ButtonBehavior
@@ -277,6 +279,26 @@ class Tappable(ButtonBehavior, Panel):
         self._tap_start = (0.0, 0.0)
         self._tap_moved = False
         super().__init__(**kwargs)
+        # A quick scale dip on press, around the widget's own centre. The
+        # transform wraps the plate and every child, and touch input still
+        # uses the widget's real box.
+        self._dip = Scale(1, 1, 1)
+        self.canvas.before.insert(0, PushMatrix())
+        self.canvas.before.insert(1, self._dip)
+        self.canvas.after.add(PopMatrix())
+        self.bind(pos=self._sync_dip, size=self._sync_dip)
+        self._sync_dip()
+
+    def _sync_dip(self, *_):
+        self._dip.origin = (self.center_x, self.center_y, 0)
+
+    def _dip_down(self) -> None:
+        Animation.cancel_all(self._dip, "x", "y")
+        Animation(x=0.96, y=0.96, d=0.05, t="out_quad").start(self._dip)
+
+    def _dip_up(self) -> None:
+        Animation.cancel_all(self._dip, "x", "y")
+        Animation(x=1, y=1, d=0.12, t="out_back").start(self._dip)
 
     # ── each subclass says how it looks and what a tap does ──
     def press_look(self) -> None:
@@ -290,6 +312,7 @@ class Tappable(ButtonBehavior, Panel):
 
     def on_press(self):
         self.press_look()
+        self._dip_down()
         self._tap_haptic()
 
     def _tap_haptic(self) -> None:
@@ -302,6 +325,7 @@ class Tappable(ButtonBehavior, Panel):
             pass
 
     def on_release(self):
+        self._dip_up()
         self.rest_look()
         self._tap_sound()
         self.tap_action()
@@ -339,6 +363,7 @@ class Tappable(ButtonBehavior, Panel):
             if (abs(touch.x - self._tap_start[0]) > dp(16)
                     or abs(touch.y - self._tap_start[1]) > dp(16)):
                 self._tap_moved = True
+                self._dip_up()
                 self.rest_look()
         if self._tap_moved:
             self._scroll_by(touch)
@@ -357,6 +382,7 @@ class Tappable(ButtonBehavior, Panel):
         self._tap_moved = False
         if moved:
             # A drag is not a tap. The look is already back.
+            self._dip_up()
             touch.ungrab(self)
             return True
         return super().on_touch_up(touch)

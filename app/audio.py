@@ -30,6 +30,12 @@ EFFECTS = {
     "shuffle": "Deck_Shuffle.wav",
     "flip": "flip.wav",
     "win": "HTH_Levelup.wav",
+    "mana_white": "mana_white.wav",
+    "mana_black": "mana_black.wav",
+    "mana_blue": "mana_blue.wav",
+    "mana_green": "mana_green.wav",
+    "mana_pink": "mana_pink.wav",
+    "mana_yellow": "mana_yellow.wav",
 }
 
 MUSIC = "bg_music1.mp3"

@@ -16,6 +16,7 @@ from kivy.uix.widget import Widget
 
 from app import haptics, theme
 from app.dialog import ExitConfirmSheet
+from app.fx import slide_in
 from app.kit import Label
 
 _ASSET = os.path.join(
@@ -136,7 +137,9 @@ class TitleScreen(Screen):
                                              on_leave=self._exit_app)
         self._confirm.pos = self.pos
         self._confirm.size = self.size
-        self.add_widget(self._confirm)
+        if self._confirm.parent is not self:
+            self.add_widget(self._confirm)
+        slide_in(self._confirm)
         return True
 
     def _close_confirm(self) -> None:

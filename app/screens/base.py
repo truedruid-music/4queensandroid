@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from kivy.animation import Animation
+from kivy.clock import Clock
 from kivy.graphics import Color, Rectangle
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
@@ -9,6 +11,7 @@ from kivy.uix.screenmanager import Screen
 from kivy.uix.scrollview import ScrollView
 
 from app import data, haptics, theme
+from app.fx import BurstOverlay, slide_in
 from app.kit import Chip, Label, Rule, Section, Title
 
 
@@ -24,6 +27,10 @@ class BaseScreen(Screen):
         self.nav = nav
         self._currency_chip = None
         self._shown_sheet = None
+        self._currency_value = None
+        self._currency_event = None
+        self._currency_start = 0
+        self._currency_elapsed = 0.0
 
         # The export and the phone both need an opaque surface of their own;
         # Window.clearcolor does not reach an exported screen.
@@ -44,7 +51,9 @@ class BaseScreen(Screen):
             bar.add_widget(back)
         self._title = Title(text=self.heading, size=theme.FONT_TITLE + 2)
         bar.add_widget(self._title)
-        self._currency_chip = Chip(text=str(data.currency()), colour=theme.GOLD, filled=True)
+        gold = data.currency()
+        self._currency_chip = Chip(text=str(gold), colour=theme.GOLD, filled=True)
+        self._currency_value = gold
         bar.add_widget(self._currency_chip)
         outer.add_widget(bar)
         outer.add_widget(Rule(colour=theme.rgba(theme.GOLD_DIM, 0.45)))
@@ -62,11 +71,21 @@ class BaseScreen(Screen):
         self.footer = BoxLayout(orientation="vertical", size_hint_y=None, height=0)
         outer.add_widget(self.footer)
 
+        # A small gold spark when the currency chip changes value.
+        self._spark_fx = BurstOverlay()
+        self._spark_fx.pos = self.pos
+        self._spark_fx.size = self.size
+        self.add_widget(self._spark_fx)
+
         self.build()
 
     def _sync_bg(self, *_):
         self._bg_rect.pos = self.pos
         self._bg_rect.size = self.size
+        spark = getattr(self, "_spark_fx", None)
+        if spark is not None:
+            spark.pos = self.pos
+            spark.size = self.size
 
     def on_enter(self, *args):
         # A match can pay gold, so the chip is re-read every time a screen opens.
@@ -95,21 +114,26 @@ class BaseScreen(Screen):
 
     # ── sheets ──
     def show_sheet(self, sheet) -> None:
-        """Pull a sheet up over the screen and clear the text behind it."""
+        """Slide a sheet up over the screen and fade the text behind it."""
         self._shown_sheet = sheet
         sheet.pos = self.pos
         sheet.size = self.size
-        self.body.opacity = 0
         if sheet.parent is not self:
             self.add_widget(sheet)
+        slide_in(sheet)
+        Animation.cancel_all(self.body, "opacity")
+        Animation(opacity=0, d=0.12).start(self.body)
 
     def hide_sheet(self, sheet) -> None:
+        if sheet is not None:
+            Animation.cancel_all(sheet, "y", "opacity")
         if sheet is not None and hasattr(sheet, "cleanup_holo"):
             sheet.cleanup_holo()
         if sheet is not None and sheet.parent is self:
             self.remove_widget(sheet)
         if sheet is self._shown_sheet:
             self._shown_sheet = None
+        Animation.cancel_all(self.body, "opacity")
         self.body.opacity = 1
 
     # ── helpers ──
@@ -122,5 +146,61 @@ class BaseScreen(Screen):
         self.build()
 
     def set_currency(self, value: int) -> None:
-        if self._currency_chip:
-            self._currency_chip.text = str(value)
+        """Count the chip to its new value and throw a small gold spark."""
+        chip = self._currency_chip
+        if chip is None:
+            return
+        try:
+            target = int(value)
+        except (TypeError, ValueError):
+            target = 0
+        if self._currency_value is None:
+            self._currency_value = target
+            chip.text = str(target)
+            return
+        if target == self._currency_value:
+            return
+        try:
+            shown = int(str(chip.text).strip() or 0)
+        except (TypeError, ValueError):
+            shown = int(self._currency_value or 0)
+        self._currency_value = target
+        if self._currency_event is not None:
+            self._currency_event.cancel()
+            self._currency_event = None
+        if shown == target:
+            chip.text = str(target)
+            return
+        self._spark_at_currency()
+        self._currency_start = shown
+        self._currency_elapsed = 0.0
+        self._currency_event = Clock.schedule_interval(self._tick_currency, 1 / 60)
+
+    def _tick_currency(self, dt) -> None:
+        self._currency_elapsed += dt
+        share = min(1.0, self._currency_elapsed / 0.36)
+        eased = 1.0 - (1.0 - share) ** 3
+        target = int(self._currency_value or 0)
+        shown = int(round(self._currency_start
+                          + (target - self._currency_start) * eased))
+        self._currency_chip.text = str(shown)
+        if share >= 1.0:
+            self._currency_chip.text = str(target)
+            if self._currency_event is not None:
+                self._currency_event.cancel()
+                self._currency_event = None
+
+    def _spark_at_currency(self) -> None:
+        chip = self._currency_chip
+        spark = getattr(self, "_spark_fx", None)
+        if chip is None or spark is None:
+            return
+        try:
+            cx, cy = self.to_widget(*chip.to_window(chip.center_x, chip.center_y))
+            spark.burst((cx, cy),
+                        colours=[theme.GOLD[:3], (1.0, 0.84, 0.36),
+                                 theme.SILVER[:3]],
+                        count=12, life=0.55, gravity=-dp(70),
+                        upward=dp(80), speed=(dp(30), dp(110)))
+        except Exception:
+            pass

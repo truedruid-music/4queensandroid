@@ -16,8 +16,9 @@ import traceback
 
 from kivy.animation import Animation
 from kivy.clock import Clock
-from kivy.graphics import Color, Ellipse, Rectangle
+from kivy.graphics import Color, Ellipse, Rectangle, RoundedRectangle
 from kivy.metrics import dp
+from kivy.properties import NumericProperty
 from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
@@ -28,7 +29,7 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 
 from app import cup, data, haptics, theme
-from app.fx import BurstOverlay
+from app.fx import BurstOverlay, mana_palette, pulse, slide_in
 from app.kit import Chip, Label, MeterBar, Panel, PrimaryButton, Tappable, Title
 
 ART_DIR = os.path.join(
@@ -57,6 +58,34 @@ def _art_path(number) -> str:
     except (TypeError, ValueError):
         return ""
     return path if os.path.exists(path) else ""
+
+
+# Mana colours, rarity and type by card name, loaded once from the pool.
+_CARD_FX: dict[str, dict] = {}
+_CARD_FX_READY = False
+
+
+def _load_card_fx_map() -> None:
+    """Fill the card FX cache once, before the first card play needs it."""
+    global _CARD_FX_READY
+    if _CARD_FX_READY:
+        return
+    _CARD_FX_READY = True
+    try:
+        for card in data.cards(owned_only=False):
+            title = str(card.get("name") or "")
+            if not title:
+                continue
+            costs = card.get("costs") or {}
+            _CARD_FX[title] = {
+                "mana": [colour for colour in theme.MANA_ORDER
+                         if int(costs.get(colour) or 0) > 0],
+                "rarity": str(card.get("rarity") or "").upper(),
+                "kind": str(card.get("type") or "").upper(),
+            }
+    except Exception as exc:
+        print(f"[match] card fx map failed: {exc}")
+
 
 MANA_ORDER = ("WHITE", "BLACK", "BLUE", "GREEN", "PINK", "YELLOW", "VIOLET")
 
@@ -348,6 +377,7 @@ class PlayFlash(Widget):
     """
 
     FACE = 360 / 640
+    pop = NumericProperty(1.0)
 
     def __init__(self, **kwargs):
         # A plain size: the screen would stretch a hinted child to fill it.
@@ -356,7 +386,12 @@ class PlayFlash(Widget):
         with self.canvas.before:
             self._dim = Color(*theme.BG[:3], 0.94)
             self._scrim = Rectangle(pos=self.pos, size=self.size)
-        self.bind(pos=self._sync, size=self._sync)
+            self._tint_colour = Color(1, 1, 1, 0.0)
+            self._tint_rect = Rectangle(pos=self.pos, size=self.size)
+            self._glow_colour = Color(1, 1, 1, 0.0)
+            self._glow = RoundedRectangle(pos=self.pos, size=self.size,
+                                          radius=[dp(14)])
+        self.bind(pos=self._sync, size=self._sync, pop=self._sync)
         self._art = Image(fit_mode="contain")
         self.add_widget(self._art)
         # A card the asset build wrote no face for still gets its name, big.
@@ -367,6 +402,8 @@ class PlayFlash(Widget):
     def _sync(self, *_):
         self._scrim.pos = self.pos
         self._scrim.size = self.size
+        self._tint_rect.pos = self.pos
+        self._tint_rect.size = self.size
         margin = dp(14)
         room_w = max(self.width - margin * 2, 1)
         room_h = max(self.height - margin * 2, 1)
@@ -375,21 +412,44 @@ class PlayFlash(Widget):
         if face_w > room_w:
             face_w = room_w
             face_h = face_w / self.FACE
+        scale = max(0.55, min(1.05, float(self.pop)))
+        face_w *= scale
+        face_h *= scale
+        left = self.x + (self.width - face_w) / 2
+        foot = self.y + (self.height - face_h) / 2
         self._art.size = (face_w, face_h)
-        self._art.pos = (self.x + (self.width - face_w) / 2,
-                         self.y + (self.height - face_h) / 2)
+        self._art.pos = (left, foot)
+        self._glow.pos = (left - dp(8), foot - dp(8))
+        self._glow.size = (face_w + dp(16), face_h + dp(16))
         self._word.pos = (self.x + margin, self.y + margin)
         self._word.size = (room_w, room_h)
         self._word.text_size = (room_w, None)
 
-    def show(self, art: str, text: str, colour) -> "PlayFlash":
-        """Show the face, or the card's name when no face ships."""
+    def show(self, art: str, text: str, colour, colours=None,
+             rarity: str = "") -> "PlayFlash":
+        """Show the face with a colour tint, rim glow and a quick pop."""
         if art:
             self._art.source = art
-        self._art.opacity = 1 if art else 0
         self._word.text = "" if art else text
         self._word.color = colour
-        self._word.opacity = 0 if art else 1
+        palette = [tuple(tint[:3]) for tint in (colours or []) if tint]
+        if not palette:
+            palette = [tuple(colour[:3])]
+        primary = palette[0]
+        mix = tuple(sum(tint[i] for tint in palette) / len(palette)
+                    for i in range(3))
+        self._tint_colour.rgba = (mix[0], mix[1], mix[2], 0.22)
+        self._glow_colour.rgba = (primary[0], primary[1], primary[2], 0.55)
+        target = self._art if art else self._word
+        other = self._word if art else self._art
+        Animation.cancel_all(self, "pop")
+        Animation.cancel_all(target, "opacity")
+        Animation.cancel_all(other, "opacity")
+        other.opacity = 0
+        self.pop = 0.86
+        target.opacity = 0.25
+        Animation(pop=1.0, d=0.16, t="out_back").start(self)
+        Animation(opacity=1.0, d=0.12, t="out_quad").start(target)
         self._sync()
         return self
 
@@ -2441,6 +2501,9 @@ class MatchScreen(Screen):
                 network: dict | None = None, skirmish: bool = False) -> None:
         """Set the two seats going, then paint them."""
         self._cleanup_network()
+        # Read the card pool while the match opens, so the first play has its
+        # colour and rarity FX ready instead of hitching to load them.
+        Clock.schedule_once(lambda *_: _load_card_fx_map(), 0)
         self.deck_id = deck_id
         self.opponent = opponent or {}
         self._cup = bool(cup)
@@ -2851,6 +2914,8 @@ class MatchScreen(Screen):
         self._result.pos = self.pos
         self._result.size = self.size
         self.add_widget(self._result)
+        slide_in(self._result)
+        self._celebrate_result("USER" if you_win else "OP")
 
     def _network_show_notice(self, text: str) -> None:
         Clock.schedule_once(lambda *_: self._network_show_hint(text), 0)
@@ -3027,6 +3092,7 @@ class MatchScreen(Screen):
         self._prompt.pos = self.pos
         self._prompt.size = self.size
         self._prompt.show_question(kind, payload, deliver)
+        slide_in(self._prompt)
 
     def _hide_prompt(self) -> None:
         self._pending_answer = None
@@ -3273,21 +3339,72 @@ class MatchScreen(Screen):
                                  self._timeline_sheet, self._deck_sheet,
                                  self._power_sheet))
 
+    def _front_fx(self):
+        """The spark overlay, brought to the top of the board for one burst."""
+        fx = self._fx
+        if fx is None:
+            return None
+        if not (fx.parent is self and self.children and self.children[0] is fx):
+            if fx.parent is self:
+                self.remove_widget(fx)
+            self.add_widget(fx)
+        fx.pos = self.pos
+        fx.size = self.size
+        return fx
+
+    def _card_fx_info(self, name: str) -> dict:
+        """Mana colours, rarity and type of a card name, cached from the pool."""
+        key = str(name or "")
+        if not key:
+            return {}
+        _load_card_fx_map()
+        info = _CARD_FX.get(key)
+        if info:
+            return info
+        # A token or an unknown card may still be on the board with its cost.
+        match = self.match
+        if match is not None:
+            state = match.state()
+            for seat in ("me", "opponent"):
+                zones = state.get(seat) or {}
+                for zone in ("hand", "field", "used"):
+                    for card in zones.get(zone) or []:
+                        if card.get("name") != key:
+                            continue
+                        costs = card.get("cost") or {}
+                        return {
+                            "mana": [colour for colour in theme.MANA_ORDER
+                                     if int(costs.get(colour) or 0) > 0],
+                            "rarity": "",
+                            "kind": str(card.get("type") or "").upper(),
+                        }
+        return {}
+
     def _flash_play(self, actor: str, name: str) -> None:
         """Queue the card just played over the rival's panel and timeline."""
         if self._overlay_blocked_by_sheet():
             return
         mine = actor == "USER"
+        info = self._card_fx_info(name)
         art = _art_path(self._number_for(name))
         text = f"You played {name}." if mine else f"Opponent played {name}."
         colour = theme.GOLD if mine else theme.BLUE
-        self._queue_overlay("flash", (art, text, colour))
+        palette = mana_palette(info.get("mana") or [])
+        if not palette:
+            kind_colour = theme.TYPE_COLOUR.get(str(info.get("kind") or "").upper())
+            if kind_colour:
+                palette = [tuple(kind_colour[:3])]
+        rarity = str(info.get("rarity") or "")
+        self._queue_overlay("flash", (art, text, colour, palette, rarity, mine))
 
-    def _present_flash(self, art: str, text: str, colour) -> None:
+    def _present_flash(self, art: str, text: str, colour, colours=None,
+                       rarity: str = "", mine: bool = False) -> None:
         if self._overlay_blocked_by_sheet():
             self._finish_overlay("flash")
             return
-        self._flash.show(art, text, colour)
+        self._flash.show(art, text, colour, colours, rarity)
+        if mine:
+            haptics.play(rarity)
         # From the bottom of the rival's panel down to the foot of the timeline.
         top = self._opponent_panel.top
         foot = self._timeline_panel.y
@@ -3463,11 +3580,14 @@ class MatchScreen(Screen):
                 0)
 
     def _float_step(self, row, name: str, step: int) -> None:
-        """A +1 or -1 drifts down from the pip that moved, then goes."""
+        """A +1 or -1 drifts from the pip, with sparks in that colour."""
         pip = row.slot(name)
         if pip is None or not step:
             return
         x, y = self.to_widget(*pip.to_window(pip.center_x, pip.center_y))
+        pulse(pip, duration=0.3 if step < 0 else 0.28,
+              low=0.3 if step < 0 else 0.4)
+        self._mana_fx(x, y, name, step, chime=row is self._mana)
         tag = Label(text=f"{step:+d}", size=theme.FONT_SMALL,
                     colour=theme.GOLD if step > 0 else theme.MUTED,
                     size_hint=(None, None), halign="center")
@@ -3478,6 +3598,29 @@ class MatchScreen(Screen):
         drift.bind(on_complete=lambda *_: (self.remove_widget(tag)
                                            if tag.parent is self else None))
         drift.start(tag)
+
+    def _mana_fx(self, x: float, y: float, name: str, step: int,
+                 chime: bool = False) -> None:
+        """Colour sparks at a mana pip: spend falls, gain rises."""
+        overlay = self._front_fx()
+        if overlay is None:
+            return
+        palette = mana_palette([name])
+        if not palette:
+            return
+        amount = min(3, max(1, abs(int(step))))
+        if step < 0:
+            overlay.burst((x, y), colours=palette,
+                          count=8 + 4 * (amount - 1), life=0.55,
+                          gravity=-dp(260), upward=dp(50),
+                          speed=(dp(50), dp(150)), clear=False)
+            if chime:
+                self._sound(f"mana_{str(name).lower()}")
+        else:
+            overlay.burst((x, y), colours=palette,
+                          count=5 + 2 * (amount - 1), life=0.62,
+                          gravity=dp(70), upward=dp(70),
+                          speed=(dp(14), dp(52)), clear=False)
 
     # ── the rival's field ──────────────────────────────────────────────────
     def _paint_opp_girls(self, field) -> None:
@@ -3556,6 +3699,7 @@ class MatchScreen(Screen):
         self._used_sheet.size = self.size
         if self._used_sheet.parent is not self:
             self.add_widget(self._used_sheet)
+        slide_in(self._used_sheet)
 
     def _close_used(self) -> None:
         """Close the pile, and any card read from it."""
@@ -3580,6 +3724,7 @@ class MatchScreen(Screen):
         self._deck_sheet.size = self.size
         if self._deck_sheet.parent is not self:
             self.add_widget(self._deck_sheet)
+        slide_in(self._deck_sheet)
 
     def _close_deck(self) -> None:
         """Close the decklist, and the power sheet opened from it."""
@@ -3600,6 +3745,7 @@ class MatchScreen(Screen):
         self._power_sheet.size = self.size
         if self._power_sheet.parent is not self:
             self.add_widget(self._power_sheet)
+        slide_in(self._power_sheet)
 
     def _activate_deck_power(self, power: dict) -> None:
         """Use the deck power from the open power sheet, closing it first."""
@@ -3687,6 +3833,7 @@ class MatchScreen(Screen):
         self._journey_sheet.size = self.size
         if self._journey_sheet.parent is not self:
             self.add_widget(self._journey_sheet)
+        slide_in(self._journey_sheet)
         return True
 
     # ── the timeline, full screen ─────────────────────────────────────────
@@ -3706,6 +3853,7 @@ class MatchScreen(Screen):
         self._phase_sheet.size = self.size
         if self._phase_sheet.parent is not self:
             self.add_widget(self._phase_sheet)
+        slide_in(self._phase_sheet)
         return True
 
     def _close_phases(self) -> None:
@@ -3727,6 +3875,7 @@ class MatchScreen(Screen):
         self._timeline_sheet.show(self._feed_text(whole=True))
         if self._timeline_sheet.parent is not self:
             self.add_widget(self._timeline_sheet)
+        slide_in(self._timeline_sheet)
         return True
 
     def _close_feed(self) -> None:
@@ -3749,6 +3898,7 @@ class MatchScreen(Screen):
         self._reward_sheet.show(payload.get("options") or [])
         if self._reward_sheet.parent is not self:
             self.add_widget(self._reward_sheet)
+        slide_in(self._reward_sheet)
 
     def _take_reward(self, text) -> None:
         deliver, self._pending_reward = self._pending_reward, None
@@ -3767,7 +3917,9 @@ class MatchScreen(Screen):
         self._sheet.open_card(card, False, False, show_action=False)
         self._sheet.pos = self.pos
         self._sheet.size = self.size
-        self.add_widget(self._sheet)
+        if self._sheet.parent is not self:
+            self.add_widget(self._sheet)
+        slide_in(self._sheet)
 
     def _open_card(self, card: dict) -> None:
         if self.match is None or self.match.finished:
@@ -3776,7 +3928,9 @@ class MatchScreen(Screen):
                               card.get("activatable", False))
         self._sheet.pos = self.pos
         self._sheet.size = self.size
-        self.add_widget(self._sheet)
+        if self._sheet.parent is not self:
+            self.add_widget(self._sheet)
+        slide_in(self._sheet)
 
     def _close_sheet(self) -> None:
         self._sheet.cleanup_holo()
@@ -3844,6 +3998,30 @@ class MatchScreen(Screen):
         else:
             self._run(self.match.end_phase)
 
+    def _celebrate_result(self, winner: str) -> None:
+        """A winner-colour burst above the result panel."""
+        gen = self._job_id
+        rank = str(winner or "").upper()
+        if rank == "USER":
+            palette = [theme.GOLD[:3], (1.0, 0.84, 0.36), (1.0, 0.97, 0.84)]
+        elif rank == "OP":
+            palette = [theme.BLUE[:3], (0.45, 0.78, 1.0), theme.SILVER[:3]]
+        else:
+            palette = [theme.SILVER[:3], theme.MUTED[:3], theme.GOLD[:3]]
+
+        def go(*_args):
+            if gen != self._job_id:
+                return
+            overlay = self._front_fx()
+            if overlay is None:
+                return
+            overlay.burst((self.width / 2, self.height * 0.70),
+                          colours=palette, count=54, life=1.3,
+                          gravity=-dp(170), upward=dp(120),
+                          speed=(dp(80), dp(300)))
+
+        Clock.schedule_once(go, 0.18)
+
     def _show_result(self) -> None:
         if self.match is None or not self.match.finished:
             return
@@ -3877,6 +4055,8 @@ class MatchScreen(Screen):
         self._result.pos = self.pos
         self._result.size = self.size
         self.add_widget(self._result)
+        slide_in(self._result)
+        self._celebrate_result(self.match.winner or "DRAW")
 
     def on_back_pressed(self) -> bool:
         """The phone's back key: close the top sheet, else ask to leave."""
@@ -3933,6 +4113,7 @@ class MatchScreen(Screen):
         self._confirm.size = self.size
         if self._confirm.parent is not self:
             self.add_widget(self._confirm)
+        slide_in(self._confirm)
 
     def _close_confirm(self) -> None:
         if self._confirm is not None and self._confirm.parent is self:

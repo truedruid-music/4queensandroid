@@ -17,6 +17,7 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 
 from app import data, haptics, theme
+from app.fx import slide_in
 from app.kit import Chip, Label, ListRow, MeterBar, Panel, PrimaryButton, Title
 from app.screens.base import BaseScreen
 
@@ -345,6 +346,7 @@ class HeroinesScreen(BaseScreen):
         self._gift_sheet.show(data.gifts(), heroine)
         if self._gift_sheet.parent is not self:
             self.add_widget(self._gift_sheet)
+        slide_in(self._gift_sheet)
 
     def _pick_gift(self, gift_id: str) -> None:
         """Give on the next frame, so closing the sheet is not done mid-touch."""

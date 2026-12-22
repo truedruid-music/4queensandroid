@@ -33,7 +33,7 @@ if "--shot" not in sys.argv:
 from kivy.app import App  # noqa: E402
 from kivy.clock import Clock  # noqa: E402
 from kivy.core.window import Window  # noqa: E402
-from kivy.uix.screenmanager import NoTransition, ScreenManager  # noqa: E402
+from kivy.uix.screenmanager import FadeTransition, ScreenManager  # noqa: E402
 from kivy.uix.textinput import TextInput  # noqa: E402
 
 from app import audio, data, fonts, storage, theme  # noqa: E402
@@ -67,7 +67,8 @@ class QueensApp(App):
         except Exception as exc:
             print(f"[app] no audio: {exc}")
 
-        self.manager = ScreenManager(transition=NoTransition())
+        # A quick fade between menus: sleek, but short enough for a phone.
+        self.manager = ScreenManager(transition=FadeTransition(duration=0.12))
         for name, factory in (
             ("title", TitleScreen),
             ("home", HomeScreen),

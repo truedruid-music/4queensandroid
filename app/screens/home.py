@@ -8,6 +8,7 @@ from kivy.uix.widget import Widget
 
 from app import haptics, theme
 from app.dialog import ExitConfirmSheet
+from app.fx import slide_in
 from app.kit import MenuButton
 from app.screens.base import BaseScreen
 
@@ -61,6 +62,7 @@ class HomeScreen(BaseScreen):
             self._confirm.pos = self.pos
             self._confirm.size = self.size
             self.add_widget(self._confirm)
+            slide_in(self._confirm)
 
     def _close_confirm(self) -> None:
         if self._confirm is not None and self._confirm.parent is self:
