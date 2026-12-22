@@ -161,6 +161,186 @@ BASE_QUESTS = [
     #TODO add more keywords + future card types + etc.
 ]
 
+# ============================================================================
+# Incremental Progress Quests
+# ----------------------------------------------------------------------------
+# Generated ladders of rising targets for the categories QuestProgressTracker
+# already counts, so they need no new hooks. Hand-written quests above keep
+# their ids and rewards: a ladder skips any target its category already uses.
+# ============================================================================
+
+_TIER_ROMAN = (
+    "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
+    "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX",
+)
+
+_COLOUR_NAMES = {
+    "white": "White",
+    "black": "Black",
+    "blue": "Blue",
+    "green": "Green",
+    "pink": "Pink",
+    "yellow": "Yellow",
+}
+
+# (category, name stem, description format with {target}, targets, gold per point)
+_LADDERS = [
+    # Total cards and each card type.
+    ("play_cards", "Card Prowess", "Play {target} cards in total",
+     [10, 25, 75, 150, 300, 400, 750, 1500, 3000, 5000], 8.0),
+    ("play_heroines", "Heroine Devotion", "Play {target} heroines in total",
+     [3, 15, 30, 75, 100, 150, 250, 300, 600, 800, 1000, 1500, 2000], 12.0),
+    ("play_items", "Gear Collector", "Play {target} items in total",
+     [3, 8, 20, 40, 75, 100, 150, 250, 400, 600, 1000], 10.0),
+    ("play_events", "Story Weaver", "Play {target} events in total",
+     [3, 5, 15, 40, 75, 100, 150, 250, 400], 10.0),
+    ("play_actions", "Action Taker", "Play {target} actions in total",
+     [5, 25, 50, 75, 150, 250, 400, 600], 10.0),
+    ("play_charm", "Charm Channeler", "Play {target} charms in total",
+     [3, 10, 25, 50, 75, 100, 200, 400], 12.0),
+    # Mana and capacity.
+    ("gain_mana_capacity", "Mana Bloom", "Gain {target} Mana Capacity",
+     [3, 10, 25, 40, 60, 100, 150, 250], 20.0),
+    ("mana_colors", "Many Hues",
+     ("Play {target} match with 6 mana colours",
+      "Play {target} matches with 6 mana colours"),
+     [1, 5, 10, 25, 50, 100], 30.0),
+    # Discard and effects.
+    ("discard_cards", "Hand Shedder", "Discard {target} cards in total",
+     [5, 15, 50, 75, 100, 150, 250, 400, 600], 8.0),
+    ("search_effects", "Deep Searcher", "Use Search effects {target} times",
+     [5, 15, 50, 75, 100, 150, 250, 400], 8.0),
+    ("draw_effects", "Card Tracker", "Draw {target} extra cards",
+     [5, 10, 25, 60, 100, 150, 250, 400], 8.0),
+    ("weave_effects", "Weave Adept", "Use Weave effects {target} times",
+     [5, 15, 50, 75, 100, 150, 250, 400], 8.0),
+    ("pluck_effects", "Pluck Gambler", "Use Pluck effects {target} times",
+     [4, 12, 30, 50, 75, 100, 200, 400], 10.0),
+    # Matches, rivals and the board.
+    ("win_match", "Match Winner", "Win {target} matches",
+     [2, 4, 7, 15, 20, 30, 50, 75, 100, 150, 200], 40.0),
+    ("defeat_opponents", "Rival Crusher", "Defeat {target} AI opponents",
+     [2, 3, 8, 15, 25, 30, 35, 38], 40.0),
+    ("field_heroines", "Court Assembly",
+     ("Finish {target} match with 3 or more heroines on the field",
+      "Finish {target} matches with 3 or more heroines on the field"),
+     [1, 5, 10, 25, 50, 100, 200], 40.0),
+    # Packs.
+    ("open_packs", "Pack Hunter",
+     ("Open {target} pack", "Open {target} packs"),
+     [1, 3, 7, 15, 40, 60, 100, 150, 250, 500], 20.0),
+]
+
+# Colour ladders: cards played by colour and mana gained by colour. No card
+# carries a Yellow cost, but Yellow mana still counts for mana quests.
+for _colour, _colour_name in _COLOUR_NAMES.items():
+    if _colour != "yellow":
+        _LADDERS.append((
+            f"play_{_colour}_cards", f"{_colour_name} Devotion",
+            "Play {target} " + f"{_colour_name} cards",
+            [25, 50, 100, 250, 750, 1500, 2000, 3000], 6.0,
+        ))
+    _LADDERS.append((
+        f"gain_mana_{_colour}", f"{_colour_name} Mana Well",
+        "Gain {target} " + f"{_colour_name} Mana",
+        [10, 25, 50, 100, 250, 500, 1000, 2000], 4.0,
+    ))
+
+
+def _tier_name(stem: str, index: int) -> str:
+    if index <= len(_TIER_ROMAN):
+        return f"{stem} {_TIER_ROMAN[index - 1]}"
+    return f"{stem} {index}"
+
+
+def _tier_reward(target: int, rate: float) -> int:
+    """Gold for a ladder step: a small base plus a rate per point, capped."""
+    return min(10000, max(20, int(round((target * rate + 20) / 5.0)) * 5))
+
+
+def _tier_description(description, target: int) -> str:
+    """Format a step's text. A pair gives the singular and plural wording."""
+    if isinstance(description, (tuple, list)):
+        singular, plural = description
+        text = singular if target == 1 else plural
+    else:
+        text = description
+    return text.format(target=f"{target:,}")
+
+
+def _target_key(quest: dict):
+    """Which quests share a target ladder. Heroine quests ladder per heroine."""
+    category = quest.get("category")
+    if category == "play_specific_heroine":
+        return (category, quest.get("heroine_card_number"))
+    return category
+
+
+def _add_incremental_quests(quests: list) -> None:
+    existing_ids = {str(q.get("id", "")) for q in quests}
+    used_targets: dict = {}
+    for quest in quests:
+        key = _target_key(quest)
+        used_targets.setdefault(key, set()).add(int(quest.get("target") or 0))
+
+    def add(category, heroine_number, stem, description, targets, rate,
+            id_prefix=None):
+        if category == "play_specific_heroine":
+            key = (category, heroine_number)
+        else:
+            key = category
+        used = used_targets.setdefault(key, set())
+        tier = 0
+        for target in targets:
+            if target in used:
+                continue
+            used.add(target)
+            tier += 1
+            base_id = (f"{id_prefix}_{target}" if id_prefix
+                       else f"inc_{category}_{target}")
+            qid = base_id
+            suffix = 1
+            while qid in existing_ids:
+                suffix += 1
+                qid = f"{base_id}_{suffix}"
+            existing_ids.add(qid)
+            quest = {
+                "id": qid,
+                "name": _tier_name(stem, tier),
+                "description": _tier_description(description, target),
+                "target": target,
+                "reward": _tier_reward(target, rate),
+                "category": category,
+            }
+            if category == "play_specific_heroine":
+                quest["heroine_card_number"] = heroine_number
+            quests.append(quest)
+
+    for category, stem, description, targets, rate in _LADDERS:
+        add(category, None, stem, description, targets, rate)
+
+    # One ladder per heroine. The hand-written 25-play quest keeps its icon
+    # reward; these add smaller steps before it and bigger steps after it.
+    heroines = {}
+    for quest in list(quests):
+        if quest.get("category") != "play_specific_heroine":
+            continue
+        number = quest.get("heroine_card_number")
+        if number is None:
+            continue
+        name = str(quest.get("name") or "").split("'s ")[0].strip()
+        heroines.setdefault(int(number), name or f"Heroine {number}")
+    for number, name in sorted(heroines.items()):
+        add(
+            "play_specific_heroine", number, f"{name}'s Bond",
+            "Play " + f"{name} " + "{target} times",
+            [5, 10, 25, 50, 100, 250, 500], 15.0,
+            id_prefix=f"inc_play_heroine_{number}",
+        )
+
+
+_add_incremental_quests(BASE_QUESTS)
+
 # Daily quests per weekday (4 per day x 7 days).
 DAILY_QUESTS = {
     0: [
