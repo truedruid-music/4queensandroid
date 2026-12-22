@@ -45,6 +45,9 @@ OUT_FONTS = ROOT / "assets" / "fonts"
 OUT_CARDBACK = ROOT / "assets" / "cardback.jpg"
 OUT_CARDBACKS = ROOT / "assets" / "cardbacks"
 CARDBACK_QUALITY = 85
+OUT_FLATS = ROOT / "assets" / "flats"
+FLAT_WIDTH = 420
+FLAT_QUALITY = 80
 OUT_SPLASH = ROOT / "assets" / "presplash.jpg"
 OUT_TITLE_LOGO = ROOT / "assets" / "title_logo.png"
 OUT_ICON = ROOT / "assets" / "icon.png"
@@ -152,6 +155,47 @@ def build_cardbacks() -> tuple[int, int]:
     return made, missing
 
 
+def _flat_source(number: int) -> Path | None:
+    """The desktop flat art file for one card number, or None."""
+    for ext in (".png", ".jpg", ".jpeg"):
+        source = SOURCE_ART / "flats" / f"Card{number}{ext}"
+        if source.exists():
+            return source
+    return None
+
+
+def build_flats() -> tuple[int, int]:
+    """Phone flat art for the Card Art Quiz: assets/flats/<number>.jpg.
+
+    The desktop quiz crops a small random region of the flat art.  The phone
+    needs the same art without the card frame, so this copies every flat that
+    exists for the base set and downscales it to a square JPEG.
+    """
+    root = ET.fromstring(CARD_XML.read_bytes())
+    OUT_FLATS.mkdir(parents=True, exist_ok=True)
+    made = 0
+    missing = 0
+    for node in root.iter("card"):
+        try:
+            number = int(_text(node, "card_number"))
+        except ValueError:
+            continue
+        source = _flat_source(number)
+        if source is None:
+            missing += 1
+            continue
+        target = OUT_FLATS / f"{number}.jpg"
+        with Image.open(source) as image:
+            image = image.convert("RGB")
+            if image.width > FLAT_WIDTH:
+                height = round(image.height * FLAT_WIDTH / image.width)
+                image = image.resize((FLAT_WIDTH, height), Image.LANCZOS)
+            image.save(target, "JPEG", quality=FLAT_QUALITY,
+                       optimize=True, progressive=True)
+        made += 1
+    return made, missing
+
+
 def build_splash() -> bool:
     """The startup loading screen: the Sages logo centred on the app's dark
     colour. The image keeps the logo's 2:3 shape; Android fits it to the screen
@@ -254,10 +298,16 @@ def main() -> None:
         size = sum(f.stat().st_size for f in OUT_CARDBACKS.glob("*.jpg")) / (1024 * 1024)
         print(f"cardbacks: {back_count} written, {back_missing} without art, {size:.1f} MB")
         return
+    if len(sys.argv) > 1 and sys.argv[1] == "flats":
+        flat_count, flat_missing = build_flats()
+        size = sum(f.stat().st_size for f in OUT_FLATS.glob("*.jpg")) / (1024 * 1024)
+        print(f"flats: {flat_count} written, {flat_missing} without art, {size:.1f} MB")
+        return
     made, missing = build_cards()
     fonts = build_fonts()
     cardback = build_cardback()
     back_count, back_missing = build_cardbacks()
+    flat_count, flat_missing = build_flats()
     splash = build_splash()
     title_logo = build_title_logo()
     icon = build_icon()
@@ -268,6 +318,8 @@ def main() -> None:
     print(f"cardback: {'written' if cardback else 'no art found'}")
     back_size = sum(f.stat().st_size for f in OUT_CARDBACKS.glob("*.jpg")) / (1024 * 1024)
     print(f"cardbacks: {back_count} written, {back_missing} without art, {back_size:.1f} MB")
+    flat_size = sum(f.stat().st_size for f in OUT_FLATS.glob("*.jpg")) / (1024 * 1024)
+    print(f"flats: {flat_count} written, {flat_missing} without art, {flat_size:.1f} MB")
     print(f"presplash: {'written' if splash else 'no art found'}")
     print(f"title logo: {'written' if title_logo else 'no art found'}")
     print(f"icon: {'written' if icon else 'no art found'}")

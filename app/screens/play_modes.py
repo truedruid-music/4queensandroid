@@ -1,4 +1,4 @@
-"""Single Player sub-menu: campaign, local skirmish, Court Cup and Heroines."""
+"""Single Player sub-menu: campaign, local skirmish, Court Cup, Heroines and Trivia."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ class PlayModesScreen(BaseScreen):
             ("LOCAL SKIRMISH", None, lambda: self.nav("play", mode="skirmish")),
             ("COURT CUP", None, lambda: self.nav("cup")),
             ("HEROINES", None, lambda: self.nav("heroines")),
+            ("TRIVIA", theme.MANA["VIOLET"], lambda: self.nav("trivia_hub")),
         )
         for label, tint, action in buttons:
             self.body.add_widget(MenuButton(

@@ -42,7 +42,7 @@ from app.screens import (  # noqa: E402
     CardbacksScreen, CardGlossaryScreen, CardsScreen, CupScreen, DeckBuilderScreen, DecksScreen,
     HeroinesScreen, HoloMakerScreen, HomeScreen, MultiplayerScreen, PlayModesScreen,
     PlayScreen, QuestsScreen, SettingsScreen, StoreScreen, TitleScreen,
-    TutorialScreen,
+    TriviaHubScreen, TriviaPuzzleScreen, TutorialScreen,
 )
 
 
@@ -86,6 +86,8 @@ class QueensApp(App):
             ("heroines", HeroinesScreen),
             ("holo_maker", HoloMakerScreen),
             ("cup", CupScreen),
+            ("trivia_hub", TriviaHubScreen),
+            ("trivia_puzzle", TriviaPuzzleScreen),
             ("tutorial", TutorialScreen),
             ("match", MatchScreen),
         ):

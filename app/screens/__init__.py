@@ -17,9 +17,12 @@ from app.screens.quests import QuestsScreen
 from app.screens.settings import SettingsScreen
 from app.screens.store import StoreScreen
 from app.screens.title import TitleScreen
+from app.screens.trivia_hub import TriviaHubScreen
+from app.screens.trivia_puzzle import TriviaPuzzleScreen
 from app.screens.tutorial import TutorialScreen
 
 __all__ = ["BaseScreen", "CardbacksScreen", "CardGlossaryScreen", "CardsScreen", "CupScreen",
            "DeckBuilderScreen", "DecksScreen", "HeroinesScreen", "HoloMakerScreen", "HomeScreen",
            "MultiplayerScreen", "PlayModesScreen", "PlayScreen", "QuestsScreen",
-           "SettingsScreen", "StoreScreen", "TitleScreen", "TutorialScreen"]
+           "SettingsScreen", "StoreScreen", "TitleScreen", "TriviaHubScreen", "TriviaPuzzleScreen",
+           "TutorialScreen"]

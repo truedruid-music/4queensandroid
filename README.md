@@ -183,6 +183,16 @@ rows). An S or S+ card throws a spark burst. Tap a card to see its face.
 Heroines lists the 35 allies with their colour and
 affection, and opens their card art. Giving a gift is not wired yet.
 
+TRIVIA, under Single Player, opens a hub of the 8 desktop quiz games: Recall
+Card Names (5 card-type categories, 300 gold each), Flavor Text Quiz in multiple
+choice or typing form, Chain Game, Card Text Quiz, Hangman, Card Art Quiz and
+Mana Cost Trivia. Each card shows its reward and whether it is repeatable or
+one-time; optional categories and Easy/Medium/Hard (10/20/30 cards) are chips
+on the card. The games use the desktop rules, timers and gold rewards; winning
+Card Text Quiz unlocks the Trivia Scholar card back, and all 5 recall
+categories unlock the Trivia Master icon. Card Art crops come from phone flat
+art in `assets/flats/`.
+
 ## Device target
 
 Android 10, 2 GB RAM, OpenGL ES 2.0, portrait, `minapi 24`, `targetapi 36`.
