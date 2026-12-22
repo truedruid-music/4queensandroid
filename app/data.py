@@ -17,6 +17,8 @@ import xml.etree.ElementTree as ET
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE_DIR = os.path.join(APP_DIR, "engine")
 HOLO_ASSET_DIR = os.path.join(APP_DIR, "assets", "holofx")
+CARDBACK_ASSET_DIR = os.path.join(APP_DIR, "assets", "cardbacks")
+DEFAULT_CARDBACK_ASSET = os.path.join(APP_DIR, "assets", "cardback.jpg")
 if ENGINE_DIR not in sys.path:
     sys.path.insert(0, ENGINE_DIR)
 
@@ -929,6 +931,121 @@ def current_icon() -> str:
         return str(card_economy.load_player_progress().get("current_icon", "") or "")
     except Exception:
         return ""
+
+
+# ── Card backs ──────────────────────────────────────────────────────────────
+
+def _cardback_asset_path(cardback_id: str) -> str:
+    """Phone art for one card back, falling back to the default back."""
+    if cardback_id:
+        path = os.path.join(CARDBACK_ASSET_DIR, f"{cardback_id}.jpg")
+        if os.path.exists(path):
+            return path
+    if os.path.exists(DEFAULT_CARDBACK_ASSET):
+        return DEFAULT_CARDBACK_ASSET
+    return ""
+
+
+def cardbacks() -> list[dict]:
+    """Every card back the rules know, with owned/equipped state and price."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        import unlockables_data
+
+        progress = card_economy.load_player_progress()
+        unlocked = set(progress.get("unlocked_items") or set())
+        equipped = str(progress.get("current_cardback") or "cb_default")
+    except Exception as exc:
+        print(f"[data] cardback read failed: {exc}")
+        return []
+    rows = []
+    for item in unlockables_data.CARDBACKS:
+        item_id = str(item.get("id") or "")
+        if not item_id:
+            continue
+        asset = os.path.join(CARDBACK_ASSET_DIR, f"{item_id}.jpg")
+        if not os.path.exists(asset):
+            # No phone art yet (cb_ug8 has no source art upstream).
+            continue
+        rows.append({
+            "id": item_id,
+            "name": str(item.get("name") or "Card Back"),
+            "unlock_type": str(item.get("unlock_type") or "store"),
+            "price": _int(item.get("price_currency")) or 1000,
+            "description": str(item.get("description") or ""),
+            "owned": unlockables_data.is_unlocked(item_id, unlocked),
+            "equipped": item_id == equipped,
+            "asset": asset,
+        })
+    return rows
+
+
+def equipped_cardback_id() -> str:
+    """The equipped card back id, defaulting to cb_default."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        return str(card_economy.load_equipped_cardback() or "cb_default")
+    except Exception:
+        return "cb_default"
+
+
+def equipped_cardback_name() -> str:
+    """The name of the equipped card back, for menu subtitles."""
+    equipped = equipped_cardback_id()
+    for row in cardbacks():
+        if row["id"] == equipped:
+            return row["name"]
+    return "Default Cardback"
+
+
+def equipped_cardback_path() -> str:
+    """Image of the equipped card back, ready for the board's deck pile."""
+    return _cardback_asset_path(equipped_cardback_id())
+
+
+def buy_cardback(cardback_id: str) -> dict:
+    """Buy one card back with gold and equip it. Returns ok/balance, or error."""
+    card_economy, _game_assets, _loader = _engine()
+    item = next((row for row in cardbacks() if row["id"] == cardback_id), None)
+    if item is None:
+        return {"error": "That card back is not in the store."}
+    if item["owned"]:
+        return {"error": f"{item['name']} is already owned."}
+    if item["unlock_type"] != "store":
+        return {"error": f"{item['name']} is a quest reward."}
+    price = int(item["price"])
+    balance = currency()
+    if balance < price:
+        return {"error": f"Need {price - balance} more gold."}
+    try:
+        balance = card_economy.add_currency(-price)
+        card_economy.unlock_item(cardback_id)
+        card_economy.save_equipped_cardback(cardback_id)
+    except Exception as exc:
+        print(f"[data] cardback buy failed: {exc}")
+        try:
+            card_economy.add_currency(price)
+        except Exception:
+            pass
+        return {"error": f"The card back could not be bought: {exc}"}
+    return {"ok": True, "balance": int(balance), "id": cardback_id,
+            "name": item["name"], "price": price}
+
+
+def equip_cardback(cardback_id: str) -> dict:
+    """Equip a card back the player owns. Returns ok, or an error string."""
+    card_economy, _game_assets, _loader = _engine()
+    item = next((row for row in cardbacks() if row["id"] == cardback_id), None)
+    if item is None:
+        return {"error": "That card back was not found."}
+    if not item["owned"]:
+        return {"error": f"Buy {item['name']} first."}
+    try:
+        card_economy.save_equipped_cardback(cardback_id)
+    except Exception as exc:
+        print(f"[data] cardback equip failed: {exc}")
+        return {"error": f"The card back could not be equipped: {exc}"}
+    return {"ok": True, "id": cardback_id, "name": item["name"]}
 
 
 def network_match_reward(won: bool, heroines_played: int) -> dict:

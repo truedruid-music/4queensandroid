@@ -20,16 +20,27 @@ def _parse_decks(xml_file, is_readonly=False):
         is_readonly: If True, mark every deck as read-only (used for
             default/built-in decks that the player should not edit directly).
     """
-    # Try filesystem path first (dev mode).  If it doesn't exist, fall
-    # back to reading from game_assets bytes (packaged mode).
-    if os.path.exists(xml_file):
+    # The default player/default deck files go through game_assets even when
+    # a file with that path exists on disk.  On Android the engine folder sits
+    # in the read-only APK, and storage.install_writable_paths() points
+    # game_assets.read_player_decks_xml() at the app's private copy.  Reading
+    # the shipped file here hid every saved deck on the phone.
+    resolved = os.path.abspath(str(xml_file))
+    player_path = os.path.abspath(game_assets.player_decks_path())
+    default_path = os.path.abspath(game_assets.default_decks_path())
+    same = os.path.normcase
+    if same(resolved) == same(player_path):
+        root = ET.fromstring(game_assets.read_player_decks_xml())
+    elif same(resolved) == same(default_path):
+        root = ET.fromstring(game_assets.default_decks_bytes())
+    elif os.path.exists(xml_file):
         tree = ET.parse(xml_file)
         root = tree.getroot()
     else:
         # Packaged mode — determine which archive file to read
-        if "default_decks" in xml_file:
+        if "default_decks" in str(xml_file):
             data = game_assets.default_decks_bytes()
-        elif "player_decks" in xml_file:
+        elif "player_decks" in str(xml_file):
             data = game_assets.read_player_decks_xml()
         else:
             return []

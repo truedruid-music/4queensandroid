@@ -1,6 +1,7 @@
 """Menu screens."""
 
 from app.screens.base import BaseScreen
+from app.screens.cardbacks import CardbacksScreen
 from app.screens.cards import CardsScreen
 from app.screens.glossary import CardGlossaryScreen
 from app.screens.cup import CupScreen
@@ -18,7 +19,7 @@ from app.screens.store import StoreScreen
 from app.screens.title import TitleScreen
 from app.screens.tutorial import TutorialScreen
 
-__all__ = ["BaseScreen", "CardGlossaryScreen", "CardsScreen", "CupScreen",
+__all__ = ["BaseScreen", "CardbacksScreen", "CardGlossaryScreen", "CardsScreen", "CupScreen",
            "DeckBuilderScreen", "DecksScreen", "HeroinesScreen", "HoloMakerScreen", "HomeScreen",
            "MultiplayerScreen", "PlayModesScreen", "PlayScreen", "QuestsScreen",
            "SettingsScreen", "StoreScreen", "TitleScreen", "TutorialScreen"]

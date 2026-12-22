@@ -1,4 +1,4 @@
-"""Store: gold buys card packs and Silver Keys.
+"""Store: gold buys card packs and Silver Keys, and opens the Card Backs shop.
 
 A tap arms an offer and a second tap buys, so a slow scroll never costs gold
 by accident. A Silver Key runs the Silver Spin for packs or gifts. Your
@@ -124,6 +124,17 @@ class StoreScreen(BaseScreen):
         opening = self._open_slot(held)
         self._store_slots["open"] = opening
         self.body.add_widget(opening)
+
+        self.section("CARD BACKS")
+        equipped_name = data.equipped_cardback_name()
+        self.body.add_widget(ListRow(
+            title="Card Backs",
+            subtitle=f"{equipped_name} equipped  \u00b7  change it for gold",
+            chips=["OPEN"],
+            colour=theme.PANEL_2,
+            border=theme.GOLD_DIM,
+            on_tap=lambda _row: self.nav("cardbacks"),
+        ))
 
         note = Panel(size_hint_y=None, height=dp(86),
                      colour=theme.BG_SOFT, border=theme.LINE)

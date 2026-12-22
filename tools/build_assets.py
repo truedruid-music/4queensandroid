@@ -28,6 +28,7 @@ Run ``python tools/build_assets.py holo`` to rebuild only the holo overlays.
 
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 import xml.etree.ElementTree as ET
@@ -42,6 +43,8 @@ CARD_XML = ROOT / "engine" / "card_db.xml"
 OUT_CARDS = ROOT / "assets" / "cards"
 OUT_FONTS = ROOT / "assets" / "fonts"
 OUT_CARDBACK = ROOT / "assets" / "cardback.jpg"
+OUT_CARDBACKS = ROOT / "assets" / "cardbacks"
+CARDBACK_QUALITY = 85
 OUT_SPLASH = ROOT / "assets" / "presplash.jpg"
 OUT_TITLE_LOGO = ROOT / "assets" / "title_logo.png"
 OUT_ICON = ROOT / "assets" / "icon.png"
@@ -104,6 +107,49 @@ def build_cardback() -> bool:
             image = image.resize((CARDBACK_WIDTH, height), Image.LANCZOS)
         image.save(OUT_CARDBACK, "JPEG", quality=85, optimize=True)
     return True
+
+
+def build_cardbacks() -> tuple[int, int]:
+    """Every cardback the rules list, at card-back size, named by item ID.
+
+    The desktop art lives in ``../card_art/cardbacks/`` (plus the default
+    ``card_art/cardback.png``).  The phone app looks up
+    ``assets/cardbacks/<id>.jpg`` from ``unlockables_data.CARDBACKS``.  An item
+    with no source art (cb_ug8 upstream) is skipped and the app hides it.
+    """
+    engine_dir = str(ROOT / "engine")
+    if engine_dir not in sys.path:
+        sys.path.insert(0, engine_dir)
+    import unlockables_data
+
+    OUT_CARDBACKS.mkdir(parents=True, exist_ok=True)
+    made = 0
+    missing = 0
+    for item in unlockables_data.CARDBACKS:
+        item_id = str(item.get("id") or "")
+        raw = str(item.get("path") or "").replace("\\", "/")
+        marker = "/card_art/"
+        index = raw.find(marker)
+        rel = raw[index + len(marker):] if index >= 0 else os.path.basename(raw)
+        source = SOURCE_ART / rel
+        if not item_id or not source.exists():
+            missing += 1
+            continue
+        target = OUT_CARDBACKS / f"{item_id}.jpg"
+        with Image.open(source) as image:
+            if image.mode in ("RGBA", "LA"):
+                plate = Image.new("RGB", image.size, SPLASH_BG)
+                plate.paste(image, mask=image.getchannel("A"))
+                image = plate
+            else:
+                image = image.convert("RGB")
+            if image.width > CARDBACK_WIDTH:
+                height = round(image.height * CARDBACK_WIDTH / image.width)
+                image = image.resize((CARDBACK_WIDTH, height), Image.LANCZOS)
+            image.save(target, "JPEG", quality=CARDBACK_QUALITY,
+                       optimize=True, progressive=True)
+        made += 1
+    return made, missing
 
 
 def build_splash() -> bool:
@@ -203,9 +249,15 @@ def main() -> None:
         size = sum(f.stat().st_size for f in OUT_HOLO.glob("*.jpg")) / (1024 * 1024)
         print(f"holo: {holo} written, {holo_missing} missing, {size:.1f} MB")
         return
+    if len(sys.argv) > 1 and sys.argv[1] == "cardbacks":
+        back_count, back_missing = build_cardbacks()
+        size = sum(f.stat().st_size for f in OUT_CARDBACKS.glob("*.jpg")) / (1024 * 1024)
+        print(f"cardbacks: {back_count} written, {back_missing} without art, {size:.1f} MB")
+        return
     made, missing = build_cards()
     fonts = build_fonts()
     cardback = build_cardback()
+    back_count, back_missing = build_cardbacks()
     splash = build_splash()
     title_logo = build_title_logo()
     icon = build_icon()
@@ -214,6 +266,8 @@ def main() -> None:
     print(f"cards: {made} written, {missing} without art, {size:.1f} MB")
     print(f"fonts: {fonts} copied")
     print(f"cardback: {'written' if cardback else 'no art found'}")
+    back_size = sum(f.stat().st_size for f in OUT_CARDBACKS.glob("*.jpg")) / (1024 * 1024)
+    print(f"cardbacks: {back_count} written, {back_missing} without art, {back_size:.1f} MB")
     print(f"presplash: {'written' if splash else 'no art found'}")
     print(f"title logo: {'written' if title_logo else 'no art found'}")
     print(f"icon: {'written' if icon else 'no art found'}")

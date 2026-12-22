@@ -1763,10 +1763,13 @@ class CardbackButton(Tappable):
         kwargs.setdefault("colour", theme.PANEL_2)
         kwargs.setdefault("border", theme.GOLD_DIM)
         super().__init__(**kwargs)
-        if os.path.exists(CARDBACK_PATH):
+        # The pile wears the card back the player equipped in the Card Backs
+        # shop, falling back to the default back when none is chosen.
+        source = data.equipped_cardback_path() or CARDBACK_PATH
+        if source and os.path.exists(source):
             # The pile's own back. It fills the plate; a card back is a pattern,
             # so a clipped edge costs nothing.
-            self.add_widget(Image(source=CARDBACK_PATH, fit_mode="cover"))
+            self.add_widget(Image(source=source, fit_mode="cover"))
         else:
             # No art shipped: a plain mark still says "a pile is here".
             self.add_widget(Label(text="DECK", size=theme.FONT_MICRO,

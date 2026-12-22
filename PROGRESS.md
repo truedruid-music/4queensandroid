@@ -515,6 +515,19 @@ tap on a row opens the full card (`facade._cards_in` now carries `text` and
   dual-app or work-profile space keeps the package. Such a build needs the old
   copy removed from every space, then a reboot, then the install.
 
+- **Card Backs shop + Android deck save fix**: `tools/build_assets.py`
+  `cardbacks` writes all 58 card backs to `assets/cardbacks/<id>.jpg` from
+  `../card_art/cardbacks` and `../card_art/cardback.png` (0.8 MB). The Store
+  now links to a new `app/screens/cardbacks.py`: 56 backs sell for 1000 gold
+  each (tap arms, second tap buys and equips), the default is owned, and
+  Trivia Scholar stays a quest reward. `app/data.py` reads the desktop
+  `unlockables_data.CARDBACKS` list and saves the choice through
+  `save_equipped_cardback`; `CardbackButton` in the match draws the equipped
+  back. Saving an SP deck on a phone did not show in the list because
+  `engine/load_player_decks.py` read the shipped `engine/player_decks.xml`
+  inside the APK instead of the app-private copy; `_parse_decks` now uses
+  `game_assets.read_player_decks_xml()` for the default player file.
+
 ## Next
 
 1. Build the APK on GitHub Actions (0.1.12), then test on a 2020 phone: the

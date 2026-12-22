@@ -173,8 +173,11 @@ Learn to Play, the first row under MORE on Home, is a scrolling page for new
 players: the goal, how a turn runs, the five card types, the deckbuilding
 rules, core words and a keyword glossary.
 
-The Store sells card packs for gold: a tap arms the row and a second tap buys
-one. Your unopened packs sit under it: a tap opens one and reveals its 7 cards
+The Store sells card packs and Silver Keys for gold: a tap arms the row and a
+second tap buys one. It also opens Card Backs, where all 58 card backs from
+the desktop game are listed (56 for 1000 gold each, the default owned, the
+Trivia Scholar quiz reward locked). A tap on an owned back equips it; the
+equipped back shows on the deck pile in a match. Your unopened packs sit under it: a tap opens one and reveals its 7 cards
 one at a time (REVEAL NEXT, or SKIP for the full list of NEW or DUPLICATE
 rows). An S or S+ card throws a spark burst. Tap a card to see its face.
 Heroines lists the 35 allies with their colour and
