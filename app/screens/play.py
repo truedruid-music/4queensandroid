@@ -27,6 +27,7 @@ def _mode_name(mode: str | None) -> str:
 
 class PlayScreen(BaseScreen):
     heading = "Play"
+    back_target = "play_modes"
 
     def build(self) -> None:
         self._mode = "sp"
@@ -200,6 +201,13 @@ class PlayScreen(BaseScreen):
         # A win can open the next zone, so rebuild the rival list on entry.
         super().on_enter(*args)
         self._show(self._step)
+
+    def on_back_pressed(self) -> bool:
+        # Step 2 goes back to the deck pick; step 1 goes back to Single Player.
+        if self._step == "opponent":
+            self._show("deck")
+            return True
+        return super().on_back_pressed()
 
     def _locked(self, zone: dict) -> Panel:
         panel = Panel(size_hint_y=None, height=dp(48))

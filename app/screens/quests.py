@@ -13,7 +13,8 @@ from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.scrollview import ScrollView
 
-from app import data, theme
+from app import data, haptics, theme
+from app.fx import BurstOverlay
 from app.kit import Chip, Label, ListRow, PrimaryButton
 from app.screens.base import BaseScreen
 
@@ -83,6 +84,17 @@ class QuestsScreen(BaseScreen):
         self._count_label = None
         self._notice = ""
         super().__init__(nav=nav, **kwargs)
+        # Claiming a quest throws a small burst of sparks over the screen.
+        self._fx = BurstOverlay()
+        self._fx.pos = self.pos
+        self._fx.size = self.size
+        self.bind(pos=self._sync_fx, size=self._sync_fx)
+        self.add_widget(self._fx)
+
+    def _sync_fx(self, *_):
+        if getattr(self, "_fx", None) is not None:
+            self._fx.pos = self.pos
+            self._fx.size = self.size
 
     def build(self) -> None:
         quests = data.quests()
@@ -165,6 +177,7 @@ class QuestsScreen(BaseScreen):
     def _tap_filter(self, chip, touch, value: str):
         if not chip.collide_point(*touch.pos) or touch.button != "left":
             return False
+        haptics.tap()
         if self._family != value:
             self._family = value
             self._page = PAGE_SIZE
@@ -268,7 +281,12 @@ class QuestsScreen(BaseScreen):
             return
         result = data.claim(quest) or {}
         self._notice = str(result.get("error") or "")
+        claimed = not self._notice and not result.get("already_claimed")
         self._refresh()
+        if claimed:
+            # A small gold burst at the middle of the screen. The list has
+            # just been rebuilt, so a fixed centre is always in view.
+            self._fx.burst((self.width / 2, self.height / 2), "S")
 
     def _refresh(self, keep_scroll: bool = True) -> None:
         scroll = self.body.parent

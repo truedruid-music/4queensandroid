@@ -20,7 +20,7 @@ from kivy.uix.image import Image
 from kivy.uix.slider import Slider
 from kivy.uix.widget import Widget
 
-from app import data, theme
+from app import data, haptics, theme
 from app.kit import Chip, Label, Panel, PrimaryButton, Tappable, Title
 from app.screens.base import BaseScreen
 
@@ -148,6 +148,7 @@ class ApplySheet(Widget):
 
     def _tap_cancel(self, chip, touch):
         if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
             self._on_cancel()
         return True
 
@@ -176,6 +177,7 @@ def _slider_row(title: str, minimum: float, maximum: float, value: float,
 
 class HoloMakerScreen(BaseScreen):
     heading = "Holo Maker"
+    back_target = "cards"
 
     def __init__(self, nav=None, **kwargs):
         self._cards: list[dict] = []
@@ -514,6 +516,7 @@ class HoloMakerScreen(BaseScreen):
 
     def _tap_test(self, chip, touch):
         if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
             result = data.add_test_holo_ticket()
             if result.get("error"):
                 self._refresh_apply(str(result["error"]))

@@ -8,7 +8,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.screenmanager import Screen
 from kivy.uix.scrollview import ScrollView
 
-from app import data, theme
+from app import data, haptics, theme
 from app.kit import Chip, Label, Rule, Section, Title
 
 
@@ -17,11 +17,13 @@ class BaseScreen(Screen):
 
     heading = ""
     show_back = True
+    back_target = "home"
 
     def __init__(self, nav=None, **kwargs):
         super().__init__(**kwargs)
         self.nav = nav
         self._currency_chip = None
+        self._shown_sheet = None
 
         # The export and the phone both need an opaque surface of their own;
         # Window.clearcolor does not reach an exported screen.
@@ -75,13 +77,26 @@ class BaseScreen(Screen):
         """Fill self.body. Called once, after the shell exists."""
 
     def _on_back(self, chip, touch):
-        if chip.collide_point(*touch.pos) and touch.button == "left" and self.nav:
-            self.nav("home")
+        if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
+            self.on_back_pressed()
         return False
+
+    def on_back_pressed(self) -> bool:
+        """Go back one step: close an open sheet, else open the parent menu."""
+        sheet = self._shown_sheet
+        if sheet is not None and sheet.parent is self:
+            self.hide_sheet(sheet)
+            return True
+        target = self.back_target
+        if target and self.nav:
+            self.nav(target)
+        return True
 
     # ── sheets ──
     def show_sheet(self, sheet) -> None:
         """Pull a sheet up over the screen and clear the text behind it."""
+        self._shown_sheet = sheet
         sheet.pos = self.pos
         sheet.size = self.size
         self.body.opacity = 0
@@ -93,6 +108,8 @@ class BaseScreen(Screen):
             sheet.cleanup_holo()
         if sheet is not None and sheet.parent is self:
             self.remove_widget(sheet)
+        if sheet is self._shown_sheet:
+            self._shown_sheet = None
         self.body.opacity = 1
 
     # ── helpers ──

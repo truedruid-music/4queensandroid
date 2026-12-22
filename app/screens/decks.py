@@ -13,7 +13,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 
-from app import data, theme
+from app import data, haptics, theme
 from app.kit import Chip, Label, ListRow, Panel, PrimaryButton, Title
 from app.screens.base import BaseScreen
 
@@ -238,6 +238,7 @@ class DeckSheet(Widget):
 
     def _tap_close(self, chip, touch):
         if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
             self._on_close()
         return True
 

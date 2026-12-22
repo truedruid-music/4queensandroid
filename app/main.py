@@ -34,6 +34,7 @@ from kivy.app import App  # noqa: E402
 from kivy.clock import Clock  # noqa: E402
 from kivy.core.window import Window  # noqa: E402
 from kivy.uix.screenmanager import NoTransition, ScreenManager  # noqa: E402
+from kivy.uix.textinput import TextInput  # noqa: E402
 
 from app import audio, data, fonts, storage, theme  # noqa: E402
 from app.match import MatchScreen  # noqa: E402
@@ -54,6 +55,8 @@ class QueensApp(App):
 
     def build(self):
         Window.clearcolor = theme.BG
+        # Android sends its back button (and a desktop sends Escape) as key 27.
+        Window.bind(on_key_down=self._on_key_down)
         fonts.register()
         Clock.schedule_once(lambda *_: self._resize(), 0.2)
         storage.ensure_profile()
@@ -214,6 +217,45 @@ class QueensApp(App):
         if params and hasattr(screen, "prepare"):
             screen.prepare(**params)
         self.manager.current = name
+
+    def _on_key_down(self, window, key, scancode, codepoint, modifiers):
+        """The back key goes back one step. It never closes the app at once."""
+        if key != 27:
+            return False
+        self.handle_back()
+        return True
+
+    def _focused_text_field(self):
+        """The text field with focus on the open screen, if there is one."""
+        screen = self.manager.current_screen if self.manager else None
+        if screen is None:
+            return None
+        pending = [screen]
+        while pending:
+            widget = pending.pop()
+            if isinstance(widget, TextInput) and widget.focus:
+                return widget
+            pending.extend(widget.children)
+        return None
+
+    def handle_back(self) -> None:
+        """Close the keyboard first, then let the screen go back one step."""
+        manager = getattr(self, "manager", None)
+        if manager is None:
+            return
+        field = self._focused_text_field()
+        if field is not None:
+            # Unfocusing a TextInput releases the keyboard and hides it.
+            field.focus = False
+            return
+        screen = manager.current_screen
+        if screen is None:
+            return
+        handler = getattr(screen, "on_back_pressed", None)
+        if handler is not None:
+            handler()
+        elif manager.current != "home":
+            self.go("home")
 
     def _save_shot(self, _dt):
         target = os.path.join(ROOT, "app", "_shot.png")

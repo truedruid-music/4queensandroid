@@ -16,7 +16,7 @@ from kivy.uix.image import Image
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 
-from app import data, theme
+from app import data, haptics, theme
 from app.kit import Chip, Label, ListRow, MeterBar, Panel, PrimaryButton, Title
 from app.screens.base import BaseScreen
 
@@ -116,6 +116,7 @@ class GiftSheet(Widget):
 
     def _tap_close(self, chip, touch):
         if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
             self._on_close()
         return True
 
@@ -247,6 +248,7 @@ class HeroineSheet(Widget):
 
     def _tap_close(self, chip, touch):
         if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
             self._on_close()
         return True
 
@@ -258,6 +260,7 @@ class HeroineSheet(Widget):
 
 class HeroinesScreen(BaseScreen):
     heading = "Heroines"
+    back_target = "play_modes"
 
     def build(self) -> None:
         self._sheet = None
@@ -290,6 +293,18 @@ class HeroinesScreen(BaseScreen):
                 on_tap=lambda _row, heroine=heroine: self._open_card(heroine),
             )
             self.body.add_widget(row)
+
+    def on_back_pressed(self) -> bool:
+        gift = getattr(self, "_gift_sheet", None)
+        if gift is not None and gift.parent is self:
+            self._close_gifts()
+            return True
+        sheet = getattr(self, "_sheet", None)
+        if sheet is not None and sheet.parent is self:
+            # Same close as the sheet's button, so the list repaints.
+            self._close_card()
+            return True
+        return super().on_back_pressed()
 
     # ── the pulled-up heroine ──────────────────────────────────────────────
     def _open_card(self, heroine: dict) -> None:

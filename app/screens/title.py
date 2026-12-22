@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import os
 
+from kivy.app import App
 from kivy.clock import Clock
 from kivy.graphics import Color, Rectangle
 from kivy.metrics import dp
@@ -13,7 +14,8 @@ from kivy.uix.image import Image
 from kivy.uix.screenmanager import Screen
 from kivy.uix.widget import Widget
 
-from app import theme
+from app import haptics, theme
+from app.dialog import ExitConfirmSheet
 from app.kit import Label
 
 _ASSET = os.path.join(
@@ -50,6 +52,7 @@ class TitleScreen(Screen):
         self._pulse = None
         self._elapsed = 0.0
         self._left = False
+        self._confirm = None
 
         with self.canvas.before:
             self._bg = Color(*theme.BG)
@@ -111,9 +114,37 @@ class TitleScreen(Screen):
         self._prompt.opacity = 0.25 + 0.75 * wave
 
     def on_touch_down(self, touch):
+        if self._confirm is not None and self._confirm.parent is self:
+            # Let the confirm sheet take its buttons.
+            return super().on_touch_down(touch)
         if self._left:
             return True
         self._left = True
+        haptics.tap()
         if self.nav:
             self.nav("home")
         return True
+
+    # ── back: ask before the app closes ────────────────────────────────────
+    def on_back_pressed(self) -> bool:
+        haptics.back()
+        if self._confirm is not None and self._confirm.parent is self:
+            self._close_confirm()
+            return True
+        if self._confirm is None:
+            self._confirm = ExitConfirmSheet(on_stay=self._close_confirm,
+                                             on_leave=self._exit_app)
+        self._confirm.pos = self.pos
+        self._confirm.size = self.size
+        self.add_widget(self._confirm)
+        return True
+
+    def _close_confirm(self) -> None:
+        if self._confirm is not None and self._confirm.parent is self:
+            self.remove_widget(self._confirm)
+
+    def _exit_app(self) -> None:
+        self._close_confirm()
+        app = App.get_running_app()
+        if app is not None:
+            app.stop()

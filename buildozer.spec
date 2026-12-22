@@ -46,7 +46,7 @@ android.minapi = 24
 # Google's index (38.0.0rc1) cannot be downloaded.
 android.skip_update = True
 android.archs = arm64-v8a, armeabi-v7a
-android.permissions = INTERNET
+android.permissions = INTERNET, VIBRATE
 android.presplash_color = #12100f
 android.allow_backup = True
 

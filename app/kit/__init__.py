@@ -290,6 +290,16 @@ class Tappable(ButtonBehavior, Panel):
 
     def on_press(self):
         self.press_look()
+        self._tap_haptic()
+
+    def _tap_haptic(self) -> None:
+        """A short vibration on a phone, so every press is felt."""
+        try:
+            from app import haptics
+
+            haptics.tap()
+        except Exception:
+            pass
 
     def on_release(self):
         self.rest_look()

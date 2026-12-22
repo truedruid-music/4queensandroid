@@ -26,7 +26,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 
-from app import data, storage, theme
+from app import data, haptics, storage, theme
 from app.kit import Chip, Label, ListRow, Panel, PrimaryButton, Title
 from app.screens.base import BaseScreen
 
@@ -418,6 +418,7 @@ class MultiplayerScreen(BaseScreen):
     def _copy_id(self, chip, touch):
         if not chip.collide_point(*touch.pos) or touch.button != "left":
             return False
+        haptics.tap()
         try:
             from kivy.core.clipboard import Clipboard
 
@@ -446,6 +447,15 @@ class MultiplayerScreen(BaseScreen):
         super().on_leave(*args)
         if not self._transitioning_to_game:
             self._leave_queue()
+
+    def on_back_pressed(self) -> bool:
+        if self._direct_sheet is not None:
+            self._close_direct_sheet()
+            return True
+        if self._offer_sheet is not None:
+            # A match offer needs an answer: STAY or DECLINE.
+            return True
+        return super().on_back_pressed()
 
     def _ensure_idle_client(self) -> None:
         if self.net_client is not None:

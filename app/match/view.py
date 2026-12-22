@@ -27,7 +27,7 @@ from kivy.uix.screenmanager import Screen
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 
-from app import cup, data, theme
+from app import cup, data, haptics, theme
 from app.fx import BurstOverlay
 from app.kit import Chip, Label, MeterBar, Panel, PrimaryButton, Tappable, Title
 
@@ -847,6 +847,7 @@ class CardSheet(Widget):
 
     def _tap_close(self, chip, touch):
         if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
             self._on_close()
         return True
 
@@ -1090,12 +1091,14 @@ class PromptSheet(Widget):
     def _tap_minimise(self, chip, touch):
         if not chip.collide_point(*touch.pos) or touch.button != "left":
             return False
+        haptics.tap()
         self.set_minimised(True)
         return True
 
     def _tap_restore(self, chip, touch):
         if not chip.collide_point(*touch.pos) or touch.button != "left":
             return False
+        haptics.tap()
         self.set_minimised(False)
         return True
 
@@ -1599,6 +1602,7 @@ class JourneySheet(Widget):
 
     def _tap_close(self, chip, touch):
         if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
             self._on_close()
         return True
 
@@ -1673,6 +1677,7 @@ class UsedSheet(Widget):
 
     def _tap_close(self, chip, touch):
         if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
             self._on_close()
         return True
 
@@ -1827,6 +1832,7 @@ class DecklistSheet(Widget):
 
     def _tap_close(self, chip, touch):
         if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
             self._on_close()
         return True
 
@@ -1955,6 +1961,7 @@ class DeckPowerSheet(Widget):
 
     def _tap_close(self, chip, touch):
         if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
             self._on_close()
         return True
 
@@ -2078,6 +2085,7 @@ class FeedSheet(Widget):
 
     def _tap_close(self, chip, touch):
         if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
             self._on_close()
         return True
 
@@ -2168,6 +2176,7 @@ class PhaseSheet(Widget):
 
     def _tap_close(self, chip, touch):
         if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
             self._on_close()
         return True
 
@@ -3513,6 +3522,7 @@ class MatchScreen(Screen):
         """Read one of the rival's field cards. The card is read-only here."""
         if not chip.collide_point(*touch.pos) or touch.button != "left":
             return False
+        haptics.tap()
         self._inspect(card)
         return True
 
@@ -3530,6 +3540,7 @@ class MatchScreen(Screen):
         """Tap a used pile pill: list that pile."""
         if not chip.collide_point(*touch.pos) or touch.button != "left":
             return False
+        haptics.tap()
         self._show_used(seat)
         return True
 
@@ -3666,6 +3677,7 @@ class MatchScreen(Screen):
     def _open_journey(self, chip, touch):
         if not chip.collide_point(*touch.pos) or touch.button != "left":
             return False
+        haptics.tap()
         if not self._journey_data:
             return True
         if self._journey_sheet is None:
@@ -3682,6 +3694,7 @@ class MatchScreen(Screen):
         """The top-right turn chip opens the phase order for this turn."""
         if not chip.collide_point(*touch.pos) or touch.button != "left":
             return False
+        haptics.tap()
         if self.match is None:
             return True
         state = self.match.state()
@@ -3704,6 +3717,7 @@ class MatchScreen(Screen):
         """Open the timeline over the whole screen, so the lines are easy to read."""
         if not chip.collide_point(*touch.pos) or touch.button != "left":
             return False
+        haptics.tap()
         if self.match is None:
             return True
         if self._timeline_sheet is None:
@@ -3805,6 +3819,7 @@ class MatchScreen(Screen):
         """Tap the power chip to spend the deck power for this turn."""
         if not chip.collide_point(*touch.pos) or touch.button != "left":
             return False
+        haptics.tap()
         if self.match is None or self._busy:
             return True
         actions = self.match.actions()
@@ -3863,9 +3878,46 @@ class MatchScreen(Screen):
         self._result.size = self.size
         self.add_widget(self._result)
 
+    def on_back_pressed(self) -> bool:
+        """The phone's back key: close the top sheet, else ask to leave."""
+        haptics.back()
+        if self._confirm is not None and self._confirm.parent is self:
+            self._close_confirm()
+            return True
+        if self._sheet is not None and self._sheet.parent is self:
+            self._close_sheet()
+            return True
+        if self._used_sheet is not None and self._used_sheet.parent is self:
+            self._close_used()
+            return True
+        if self._power_sheet is not None and self._power_sheet.parent is self:
+            self._close_deck_power()
+            return True
+        if self._deck_sheet is not None and self._deck_sheet.parent is self:
+            self._close_deck()
+            return True
+        if self._phase_sheet is not None and self._phase_sheet.parent is self:
+            self._close_phases()
+            return True
+        if self._timeline_sheet is not None and self._timeline_sheet.parent is self:
+            self._close_feed()
+            return True
+        if self._journey_sheet is not None and self._journey_sheet.parent is self:
+            self._close_journey()
+            return True
+        if self._reward_sheet is not None and self._reward_sheet.parent is self:
+            # A prize pick is required before the match moves on.
+            return True
+        if self._result.parent is self:
+            self.nav("home")
+            return True
+        self._ask_leave()
+        return True
+
     def _go_home(self, chip, touch):
         """Back asks first: a live match would be lost to one stray tap."""
         if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.back()
             self._ask_leave()
         return True
 

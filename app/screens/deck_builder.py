@@ -15,7 +15,7 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 
-from app import data, theme
+from app import data, haptics, theme
 from app.kit import (Chip, Label, ListRow, Panel, PrimaryButton, Tappable, Title)
 from app.screens.base import BaseScreen
 
@@ -223,6 +223,7 @@ class PowerSheet(Widget):
 
     def _close(self, chip, touch, on_close):
         if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
             on_close()
         return True
 
@@ -247,6 +248,7 @@ class PowerSheet(Widget):
 
 class DeckBuilderScreen(BaseScreen):
     heading = "Deck Builder"
+    back_target = "decks"
 
     def build(self) -> None:
         self._mode = "sp"
@@ -465,12 +467,14 @@ class DeckBuilderScreen(BaseScreen):
     def _tap_clear_search(self, chip, touch):
         if not chip.collide_point(*touch.pos) or touch.button != "left":
             return False
+        haptics.tap()
         self._search_input.text = ""
         return True
 
     def _tap_filter(self, chip, touch, key: str, value: str):
         if not chip.collide_point(*touch.pos) or touch.button != "left":
             return False
+        haptics.tap()
         self._unfocus()
         if key == "type":
             self._type_filter = value
@@ -487,6 +491,7 @@ class DeckBuilderScreen(BaseScreen):
             return False
         if self._mode != "mp":
             return True
+        haptics.tap()
         self._unfocus()
         self._owned_only = not self._owned_only
         self._paint_filters()
@@ -496,6 +501,7 @@ class DeckBuilderScreen(BaseScreen):
     def _tap_reset(self, chip, touch):
         if not chip.collide_point(*touch.pos) or touch.button != "left":
             return False
+        haptics.tap()
         self._unfocus()
         self._search = ""
         self._search_input.text = ""
@@ -687,6 +693,13 @@ class DeckBuilderScreen(BaseScreen):
             self._note.text = (f"{total} of {DECK_SIZE} cards  ·  {name}  ·  "
                                + (f"{left} to add" if left > 0 else f"{-left} too many"))
         self._save.set_accent(total == DECK_SIZE and not issues)
+
+    def on_back_pressed(self) -> bool:
+        power = getattr(self, "_power_sheet", None)
+        if power is not None and power.parent is self:
+            self._close_powers()
+            return True
+        return super().on_back_pressed()
 
     def _save_deck(self) -> None:
         if sum(self._cards.values()) != DECK_SIZE:

@@ -23,6 +23,7 @@ def _title(match: dict) -> str:
 
 class CupScreen(BaseScreen):
     heading = cup.CUP_NAME
+    back_target = "play_modes"
 
     def build(self) -> None:
         self._deck = None
