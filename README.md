@@ -190,8 +190,8 @@ Mana Cost Trivia. Each card shows its reward and whether it is repeatable or
 one-time; optional categories and Easy/Medium/Hard (10/20/30 cards) are chips
 on the card. The games use the desktop rules, timers and gold rewards; winning
 Card Text Quiz unlocks the Trivia Scholar card back, and all 5 recall
-categories unlock the Trivia Master icon. Card Art crops come from phone flat
-art in `assets/flats/`.
+categories unlock the Trivia Master icon. Card Art crops show 34–50% of the
+phone flat art in `assets/flats/` (640 px, smooth filtered).
 
 ## Device target
 

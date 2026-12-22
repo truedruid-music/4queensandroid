@@ -528,17 +528,18 @@ tap on a row opens the full card (`facade._cards_in` now carries `text` and
   inside the APK instead of the app-private copy; `_parse_decks` now uses
   `game_assets.read_player_decks_xml()` for the default player file.
 
-- **Trivia hub + first playable version (0.1.19)**: `engine/game/trivia/` is
+- **Trivia hub + first playable version (0.1.19, art crop 0.1.20)**: `engine/game/trivia/` is
   copied from the desktop rules; `app/trivia_data.py` wraps start, timers,
   rewards, progress and a phone `ArtQuizSession`. `tools/build_assets.py
-  flats` writes `assets/flats/<n>.jpg` (139 cards, 5.4 MB). The hub
+  flats` writes `assets/flats/<n>.jpg` (139 cards, 12.9 MB). The hub
   (`app/screens/trivia_hub.py`) lists the 8 games with reward, status, recall
   category progress and difficulty/pool chips under Single Player → TRIVIA.
   `app/screens/trivia_puzzle.py` runs all 8 games in one screen: shared top
   panel with timer, typed input for games 1/3/4/5/7, 2-column checklist for
   recall, previous-card letter and chain checklist for game 4, 5 choice plates
   for game 2, QWERTY letter grid for hangman (vowels cost 2, 25 gold per card,
-  ends on 6 wrong), Kivy texture crop for art quiz (10–20% crop, no Pillow),
+  ends on 6 wrong), Kivy texture crop for art quiz (34–50% crop, linear
+  filtering, 640 px flats, no Pillow),
   and a 7-colour mana palette for game 8. Timers and rewards mirror the
   desktop (game 5 now also marks `card_text_quiz` so the Trivia Scholar reward
   unlocks). Back button closes a result sheet or returns to the hub.

@@ -76,7 +76,7 @@ GAMES = [
     {
         "id": 7,
         "name": "Card Art Quiz",
-        "desc": "Identify cards from a tiny crop of their art",
+        "desc": "Identify cards from a crop of their art",
         "reward": "75-125 gold",
         "repeatable": True,
     },

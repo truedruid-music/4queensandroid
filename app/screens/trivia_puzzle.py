@@ -364,7 +364,7 @@ class TriviaPuzzleScreen(BaseScreen):
                                     height=dp(236))
             prompt.add_widget(self._art_image)
             self._hint_label = Label(
-                text="A small crop of the card art. Name the card.",
+                text="A crop of the card art. Name the card.",
                 size=theme.FONT_MICRO, colour=theme.MUTED, halign="center",
                 size_hint_y=None, height=dp(16), shorten=True)
             prompt.add_widget(self._hint_label)
@@ -854,12 +854,18 @@ class TriviaPuzzleScreen(BaseScreen):
             texture = core.texture
             width, height = texture.size
             if width >= 100 and height >= 100:
-                fraction = random.uniform(0.10, 0.20)
+                # A third to half of the art: large enough to stay sharp at
+                # phone size, but still only part of the picture to name.
+                fraction = random.uniform(0.34, 0.50)
                 crop_w = max(40, int(width * fraction))
                 crop_h = max(40, int(height * fraction))
                 x = random.randint(0, max(0, width - crop_w))
                 y = random.randint(0, max(0, height - crop_h))
                 crop = texture.get_region(x, y, crop_w, crop_h)
+                # Smooth scaling so the crop does not look blocky when the
+                # Image widget sizes it to the phone width.
+                crop.mag_filter = "linear"
+                crop.min_filter = "linear"
                 self._ui["art_source_texture"] = texture
             else:
                 crop = texture
