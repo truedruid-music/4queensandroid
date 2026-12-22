@@ -119,7 +119,8 @@ SLIDE_STAGGER = 0.07
 SLIDE_SECONDS = 0.26
 # The play line, up to the card name. A log line often adds a sentence after
 # it ("... played Ripple in Time. Spent 1 BLUE."), and that tail is not a name.
-PLAY_LINE = re.compile(r"^(USER|OP) played ([^.]+)\.")
+PLAY_LINE = re.compile(r"^(USER|OP) played (.+?)(?: in response to [^.]+)?\.(?:\s|$)")
+ACTIVATED_LINE = re.compile(r"^Activated (.+?)\.(?:\s|$)")
 
 # The rule words a question can use, said in plain English under the question.
 MECHANIC = {
@@ -2445,6 +2446,7 @@ class MatchScreen(Screen):
         # Overlays play one at a time: card plays and turn banners queue up.
         self._overlay_queue = []
         self._overlay_active = None
+        self._overlay_retry = None
         self._turn_seen = None
         self._counter_seen = False
         self._turn_banner_event = None
@@ -3202,12 +3204,26 @@ class MatchScreen(Screen):
     def _start_next_overlay(self) -> None:
         if self._overlay_active is not None or not self._overlay_queue:
             return
+        if self._overlay_blocked_by_sheet():
+            # Hold the queue until the player closes the sheet, so no play is
+            # lost while a rule sheet or card sheet is open.
+            if self._overlay_retry is None:
+                self._overlay_retry = Clock.schedule_once(self._retry_overlay, 0.2)
+            return
         kind, payload = self._overlay_queue.pop(0)
         self._overlay_active = kind
         if kind == "flash":
             self._present_flash(*payload)
         elif kind == "banner":
             self._present_banner(*payload)
+
+    def _retry_overlay(self, _dt=None) -> None:
+        self._overlay_retry = None
+        if self._result is not None and self._result.parent is self:
+            # The result sheet is the end of the match: drop what waited for it.
+            self._overlay_queue = []
+            return
+        self._start_next_overlay()
 
     def _finish_overlay(self, kind: str) -> None:
         if self._overlay_active != kind:
@@ -3217,6 +3233,9 @@ class MatchScreen(Screen):
 
     def _reset_overlays(self) -> None:
         """Drop pending overlays and hide both overlay widgets."""
+        if self._overlay_retry is not None:
+            self._overlay_retry.cancel()
+            self._overlay_retry = None
         self._overlay_queue = []
         self._overlay_active = None
         self._hide_flash()
@@ -3292,20 +3311,28 @@ class MatchScreen(Screen):
         return "No playable cards. End the phase."
 
     def _watch_plays(self) -> None:
-        """Look for plays the feed has not announced yet, and announce the last."""
+        """Look for plays the feed has not announced yet, and queue each one."""
         match = self.match
         if match is None:
             return
         events = match.events
         index = self._play_index if 0 <= self._play_index <= len(events) else 0
-        found = None
+        found = []
         for event in events[index:]:
-            hit = PLAY_LINE.match(str(event.get("message") or "").strip())
+            message = str(event.get("message") or "").strip()
+            hit = PLAY_LINE.match(message)
             if hit:
-                found = (hit.group(1), hit.group(2))
+                found.append((hit.group(1), hit.group(2).strip()))
+                continue
+            hit = ACTIVATED_LINE.match(message)
+            if hit:
+                actor = str(event.get("actor") or "").upper()
+                if actor in ("USER", "OP"):
+                    found.append((actor, hit.group(1).strip()))
         self._play_index = len(events)
-        if found:
-            self._flash_play(*found)
+        for actor, name in found:
+            if name:
+                self._flash_play(actor, name)
 
     def _number_for(self, name: str) -> int:
         """The card number behind a play, found on the seat that holds it now."""
@@ -3382,8 +3409,6 @@ class MatchScreen(Screen):
 
     def _flash_play(self, actor: str, name: str) -> None:
         """Queue the card just played over the rival's panel and timeline."""
-        if self._overlay_blocked_by_sheet():
-            return
         mine = actor == "USER"
         info = self._card_fx_info(name)
         art = _art_path(self._number_for(name))
@@ -3399,9 +3424,6 @@ class MatchScreen(Screen):
 
     def _present_flash(self, art: str, text: str, colour, colours=None,
                        rarity: str = "", mine: bool = False) -> None:
-        if self._overlay_blocked_by_sheet():
-            self._finish_overlay("flash")
-            return
         self._flash.show(art, text, colour, colours, rarity)
         if mine:
             haptics.play(rarity)
