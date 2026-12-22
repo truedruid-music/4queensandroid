@@ -14,7 +14,11 @@ from __future__ import annotations
 # (vibrator, VibrationEffect class or None) once Android answers, else False.
 _CACHE = None
 
-DURATIONS = {"tap": 16, "back": 28, "claim": 36}
+# A 16 ms burst is below the spin-up time of many phone motors, so it can
+# feel like nothing. These are short but clearly felt.
+DURATIONS = {"tap": 30, "back": 42, "claim": 55}
+# 1..255 on phones with amplitude control; ignored on the others.
+AMPLITUDE = 200
 
 
 def _android():
@@ -31,23 +35,47 @@ def _android():
         from jnius import autoclass, cast
 
         activity = autoclass("org.kivy.android.PythonActivity").mActivity
-        Context = autoclass("android.content.Context")
-        Build = autoclass("android.os.Build")
-        vibrator = cast(
-            "android.os.Vibrator",
-            activity.getSystemService(Context.VIBRATOR_SERVICE),
-        )
-        if vibrator is None or not vibrator.hasVibrator():
+        vibrator = None
+        # Android 12+ moved the vibrator behind VibratorManager. The old
+        # service name still works on most phones; try both.
+        try:
+            manager = activity.getSystemService("vibrator_manager")
+            if manager is not None:
+                vibrator = manager.getDefaultVibrator()
+        except Exception:
+            vibrator = None
+        if vibrator is None:
+            raw = activity.getSystemService("vibrator")
+            if raw is None:
+                _CACHE = False
+                return _CACHE
+            vibrator = cast("android.os.Vibrator", raw)
+        if not vibrator.hasVibrator():
             _CACHE = False
             return _CACHE
         effect_cls = None
-        if int(Build.VERSION.SDK_INT) >= 26:
+        try:
             effect_cls = autoclass("android.os.VibrationEffect")
+        except Exception:
+            effect_cls = None
         _CACHE = (vibrator, effect_cls)
     except Exception as exc:
         print(f"[haptics] vibrator unavailable: {exc}")
         _CACHE = False
     return _CACHE
+
+
+def _feedback() -> None:
+    """Fallback: ask the window for a keyboard tap haptic."""
+    try:
+        from jnius import autoclass
+
+        activity = autoclass("org.kivy.android.PythonActivity").mActivity
+        view = activity.getWindow().getDecorView()
+        constants = autoclass("android.view.HapticFeedbackConstants")
+        view.performHapticFeedback(constants.KEYBOARD_TAP)
+    except Exception as exc:
+        print(f"[haptics] feedback failed: {exc}")
 
 
 def vibrate(pattern: str = "tap", duration_ms: int | None = None) -> None:
@@ -63,12 +91,17 @@ def vibrate(pattern: str = "tap", duration_ms: int | None = None) -> None:
     )
     try:
         if effect_cls is not None:
-            # API 26+ needs a VibrationEffect; -1 is the default strength.
-            vibrator.vibrate(effect_cls.createOneShot(milliseconds, -1))
-        else:
-            vibrator.vibrate(milliseconds)
+            try:
+                vibrator.vibrate(
+                    effect_cls.createOneShot(milliseconds, AMPLITUDE)
+                )
+                return
+            except Exception as exc:
+                print(f"[haptics] effect failed, using plain vibrate: {exc}")
+        vibrator.vibrate(milliseconds)
     except Exception as exc:
         print(f"[haptics] vibrate failed: {exc}")
+        _feedback()
 
 
 def tap() -> None:

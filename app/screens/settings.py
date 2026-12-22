@@ -1,11 +1,13 @@
-"""Settings: rows that write to settings.ini, plus an about panel."""
+"""Settings: audio sliders that write to settings.ini, plus an about panel."""
 
 from __future__ import annotations
 
 from kivy.metrics import dp
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.slider import Slider
 
 from app import audio, storage, theme
-from app.kit import Label, ListRow, MeterBar, Panel
+from app.kit import Label, Panel
 from app.screens.base import BaseScreen
 
 
@@ -14,17 +16,17 @@ class SettingsScreen(BaseScreen):
 
     def build(self) -> None:
         self._values = storage.read_settings()
+        self._loading = True
 
         self.section("AUDIO")
-        self._volume_row = ListRow(title="Music volume", subtitle="Tap to change",
-                                   on_tap=lambda _row: self._bump_volume())
-        self.body.add_widget(self._volume_row)
-        self._volume_meter = MeterBar(value=0.5)
-        self.body.add_widget(self._volume_meter)
-
-        self._sound_row = ListRow(title="Sound effects", subtitle="Tap to switch",
-                                  on_tap=lambda _row: self._toggle_sound())
-        self.body.add_widget(self._sound_row)
+        self._music_slider, self._music_value = self._volume_row(
+            "Music volume", self._percent("volume", audio.DEFAULT_MUSIC),
+            self._set_music,
+        )
+        self._sfx_slider, self._sfx_value = self._volume_row(
+            "Sound effects", self._sfx_percent(), self._set_sfx,
+        )
+        self._loading = False
 
         self.section("ABOUT")
         about = Panel(size_hint_y=None, height=dp(96))
@@ -35,31 +37,54 @@ class SettingsScreen(BaseScreen):
                                size=theme.FONT_MICRO, colour=theme.DIM))
         self.body.add_widget(about)
 
-        self._refresh()
+    def _volume_row(self, title: str, percent: int, on_change):
+        """A labelled volume slider. Returns (slider, value label)."""
+        panel = Panel(size_hint_y=None, height=dp(72),
+                      padding=[dp(10), dp(8)], spacing=dp(4))
+        head = BoxLayout(orientation="horizontal", size_hint_y=None,
+                         height=dp(20), spacing=dp(6))
+        head.add_widget(Label(text=title, size=theme.FONT_SMALL,
+                              colour=theme.TEXT))
+        value_label = Label(text=f"{percent}%", size=theme.FONT_SMALL,
+                            colour=theme.GOLD, halign="right",
+                            size_hint_x=None, width=dp(48))
+        head.add_widget(value_label)
+        panel.add_widget(head)
+        slider = Slider(min=0, max=100, value=percent, step=5,
+                        size_hint_y=None, height=dp(32))
+        slider.bind(value=lambda _slider, value: on_change(value, value_label))
+        panel.add_widget(slider)
+        self.body.add_widget(panel)
+        return slider, value_label
 
-    def _percent(self) -> int:
-        """settings.ini stores volume on the 0..1 scale the VolumeManager uses."""
+    def _percent(self, key: str, fallback: float) -> int:
+        """settings.ini stores volume on the 0..1 scale the engine uses."""
         try:
-            return max(0, min(100, round(float(self._values["volume"]) * 100)))
+            value = float(self._values.get(key, fallback))
         except (TypeError, ValueError):
-            return 50
+            value = fallback
+        return max(0, min(100, round(value * 100)))
 
-    def _refresh(self) -> None:
-        percent = self._percent()
-        self._volume_row.set_subtitle(f"{percent}%")
-        self._volume_meter.set_value(percent / 100.0)
-        self._sound_row.set_subtitle("On" if self._values["sfx"] == "on" else "Off")
+    def _sfx_percent(self) -> int:
+        if str(self._values.get("sfx", "on")).lower() == "off":
+            return 0
+        return self._percent("sfx_volume", audio.DEFAULT_SFX)
 
-    def _bump_volume(self) -> None:
-        percent = (self._percent() + 25) % 125
+    def _set_music(self, value, label) -> None:
+        if self._loading:
+            return
+        percent = int(round(float(value)))
+        label.text = f"{percent}%"
         self._values["volume"] = f"{percent / 100:.2f}"
         storage.write_settings(self._values)
-        # The change is heard at once: the loop rises or falls with the tap.
-        audio.audio.configure(self._values)
-        self._refresh()
+        audio.audio.set_music_volume(percent / 100)
 
-    def _toggle_sound(self) -> None:
-        self._values["sfx"] = "off" if self._values["sfx"] == "on" else "on"
+    def _set_sfx(self, value, label) -> None:
+        if self._loading:
+            return
+        percent = int(round(float(value)))
+        label.text = f"{percent}%"
+        self._values["sfx_volume"] = f"{percent / 100:.2f}"
+        self._values["sfx"] = "on" if percent > 0 else "off"
         storage.write_settings(self._values)
-        audio.audio.configure(self._values)
-        self._refresh()
+        audio.audio.set_sfx_volume(percent / 100)

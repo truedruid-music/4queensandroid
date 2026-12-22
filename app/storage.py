@@ -15,9 +15,10 @@ ENGINE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file
 if ENGINE_DIR not in sys.path:
     sys.path.insert(0, ENGINE_DIR)
 
-# settings.ini stores volume on the 0..1 scale the engine's VolumeManager uses.
+# settings.ini stores volume and sfx_volume on the 0..1 scale the engine uses.
 # "50" here read as 5000 percent and wrote 0 back on the first bump.
-DEFAULTS = {"volume": "0.50", "sfx": "on", "username": "Player1"}
+DEFAULTS = {"volume": "0.50", "sfx_volume": "0.70", "sfx": "on",
+            "username": "Player1"}
 
 
 def _game_assets():
