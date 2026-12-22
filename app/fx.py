@@ -29,6 +29,7 @@ FADE_START = 0.35          # share of LIFESPAN at full brightness
 GRAVITY = -dp(210)         # dp per second squared
 COUNTS = {"S": 28, "S+": 46}
 MAX_PARTICLES = 120        # the cap for one overlay, for weak phones
+MAX_STEP = 1 / 20          # longest step one tick may take, so a stall cannot skip a burst
 
 GOLD = (1.0, 0.84, 0.36)
 PALE = (1.0, 0.97, 0.84)
@@ -126,6 +127,10 @@ class BurstOverlay(Widget):
             self._event = Clock.schedule_interval(self._tick, 1 / 60)
 
     def _tick(self, dt) -> None:
+        # The first tick after a slow frame can carry the whole stall as its
+        # step. Left alone, the sparks jump out and fade, or the life ends at
+        # once and nothing shows. Cap the step so the burst always plays out.
+        dt = min(max(0.0, float(dt)), MAX_STEP)
         self._elapsed += dt
         if self._elapsed >= self._life:
             self.stop()
