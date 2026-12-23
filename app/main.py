@@ -55,6 +55,9 @@ class QueensApp(App):
 
     def build(self):
         Window.clearcolor = theme.BG
+        # Lift the screen so a focused text field stays above the Android
+        # soft keyboard. Without this the keyboard covers the field.
+        Window.softinput_mode = "below_target"
         # Android sends its back button (and a desktop sends Escape) as key 27.
         Window.bind(on_key_down=self._on_key_down)
         fonts.register()

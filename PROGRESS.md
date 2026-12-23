@@ -1,8 +1,21 @@
 # Progress note
 
-Last updated: 2026-12-20.
+Last updated: 2026-12-22.
 
 ## Done
+
+- **Phase 9ak (APK test run fixes)**: the match deck pile's card back sat too
+  high because the hidden DECK label split the button box with the image and
+  the cover fit drew past the plate. `CardbackButton` now stacks both children
+  in a `FloatLayout` that fills the plate, and uses `fit_mode="contain"` so
+  the whole back stays centered inside the frame. `main.py` sets
+  `Window.softinput_mode = "below_target"` so the screen lifts above the
+  Android keyboard and the focused field stays in view (Card Art Quiz). The
+  Chain Game prompt now adds the character count of the card to name, e.g.
+  "The next card starts with this letter · 13 characters". Check: headless
+  shots and layout probe showed the deck button art at 28,20 / 26x38 inside
+  the 30x42 plate, the chain hint read 13 for "Divine Vision"; the phone
+  keyboard lift was not checked on a device.
 
 - **Phase 9aj (Music screen)**: Settings has a new MUSIC row that opens
   `app/screens/music.py` (`MusicScreen`, back to Settings). `data.music_tracks()`

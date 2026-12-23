@@ -580,6 +580,15 @@ class TriviaPuzzleScreen(BaseScreen):
                 f"Previous card: {previous['name']}" if previous
                 else "Start the chain")
             self._chain_letter.text = str(getattr(game, "last_letter", "") or "").upper()
+            card = getattr(game, "current_card", None) or {}
+            name = str(card.get("name") or "")
+            if name:
+                count = len(name)
+                self._hint_label.text = (
+                    "The next card starts with this letter"
+                    f"  \u00b7  {count} character{'s' if count != 1 else ''}")
+            else:
+                self._hint_label.text = "The next card starts with this letter"
             status = (game.get_full_chain_status()
                       if hasattr(game, "get_full_chain_status") else [])
             for index, lbl in enumerate(self._ui.get("chain_labels", [])):

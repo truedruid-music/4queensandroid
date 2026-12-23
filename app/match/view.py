@@ -1775,11 +1775,19 @@ class CardbackButton(Tappable):
         # The pile's own back fills the plate; a card back is a pattern, so a
         # clipped edge costs nothing. The plain mark stays ready when no art
         # is shipped.
-        self._art = Image(source="", fit_mode="cover", opacity=0)
-        self.add_widget(self._art)
+        # A stack fills the plate: the hidden DECK mark must not take half
+        # the button and push the card back up out of the centre.
+        stack = FloatLayout(size_hint=(1, 1))
+        fill = {"x": 0, "y": 0}
+        self._art = Image(source="", fit_mode="contain", opacity=0,
+                          size_hint=(1, 1), pos_hint=fill)
+        stack.add_widget(self._art)
         self._fallback = Label(text="DECK", size=theme.FONT_MICRO,
-                               colour=theme.GOLD, halign="center")
-        self.add_widget(self._fallback)
+                               colour=theme.GOLD, halign="center",
+                               valign="middle", size_hint=(1, 1),
+                               pos_hint=fill)
+        stack.add_widget(self._fallback)
+        self.add_widget(stack)
         self.set_source(data.equipped_cardback_path() or CARDBACK_PATH)
 
     def set_source(self, source: str) -> None:
