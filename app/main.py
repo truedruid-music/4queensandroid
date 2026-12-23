@@ -40,8 +40,8 @@ from app import audio, data, fonts, storage, theme  # noqa: E402
 from app.match import MatchScreen  # noqa: E402
 from app.screens import (  # noqa: E402
     CardbacksScreen, CardGlossaryScreen, CardsScreen, CupScreen, DeckBuilderScreen, DecksScreen,
-    HeroinesScreen, HoloMakerScreen, HomeScreen, MultiplayerScreen, PlayModesScreen,
-    PlayScreen, QuestsScreen, SettingsScreen, StoreScreen, TitleScreen,
+    HeroinesScreen, HoloMakerScreen, HomeScreen, MultiplayerScreen, MusicScreen,
+    PlayModesScreen, PlayScreen, QuestsScreen, SettingsScreen, StoreScreen, TitleScreen,
     TriviaHubScreen, TriviaPuzzleScreen, TutorialScreen,
 )
 
@@ -63,6 +63,7 @@ class QueensApp(App):
         # Music under everything, at the saved volume.
         try:
             audio.audio.configure(storage.read_settings())
+            audio.audio.set_playlist(data.music_playlist())
             audio.audio.start_music()
         except Exception as exc:
             print(f"[app] no audio: {exc}")
@@ -76,6 +77,7 @@ class QueensApp(App):
             ("play_modes", PlayModesScreen),
             ("play", PlayScreen),
             ("settings", SettingsScreen),
+            ("music", MusicScreen),
             ("cards", CardsScreen),
             ("glossary", CardGlossaryScreen),
             ("decks", DecksScreen),

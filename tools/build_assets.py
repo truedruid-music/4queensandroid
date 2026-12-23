@@ -48,6 +48,8 @@ CARDBACK_QUALITY = 85
 OUT_FLATS = ROOT / "assets" / "flats"
 FLAT_WIDTH = 640
 FLAT_QUALITY = 88
+OUT_POWERS = ROOT / "assets" / "powers"
+POWER_ICON_SIZE = 128
 OUT_SPLASH = ROOT / "assets" / "presplash.jpg"
 OUT_TITLE_LOGO = ROOT / "assets" / "title_logo.png"
 OUT_ICON = ROOT / "assets" / "icon.png"
@@ -272,6 +274,23 @@ def build_holo() -> tuple[int, int]:
     return made, missing
 
 
+def build_power_icons() -> int:
+    """Deck Power symbols from card_art/flats/pngs/*_FX.png."""
+    OUT_POWERS.mkdir(parents=True, exist_ok=True)
+    made = 0
+    for source in sorted((SOURCE_ART / "flats" / "pngs").glob("*_FX.png")):
+        with Image.open(source) as image:
+            image = image.convert("RGBA")
+            if max(image.size) > POWER_ICON_SIZE:
+                scale = POWER_ICON_SIZE / max(image.size)
+                image = image.resize(
+                    (max(1, round(image.width * scale)),
+                     max(1, round(image.height * scale))), Image.LANCZOS)
+            image.save(OUT_POWERS / source.name, "PNG", optimize=True)
+        made += 1
+    return made
+
+
 def build_fonts() -> int:
     OUT_FONTS.mkdir(parents=True, exist_ok=True)
     copied = 0
@@ -303,11 +322,17 @@ def main() -> None:
         size = sum(f.stat().st_size for f in OUT_FLATS.glob("*.jpg")) / (1024 * 1024)
         print(f"flats: {flat_count} written, {flat_missing} without art, {size:.1f} MB")
         return
+    if len(sys.argv) > 1 and sys.argv[1] == "powers":
+        powers = build_power_icons()
+        size = sum(f.stat().st_size for f in OUT_POWERS.glob("*.png")) / 1024
+        print(f"powers: {powers} written, {size:.0f} KB")
+        return
     made, missing = build_cards()
     fonts = build_fonts()
     cardback = build_cardback()
     back_count, back_missing = build_cardbacks()
     flat_count, flat_missing = build_flats()
+    powers = build_power_icons()
     splash = build_splash()
     title_logo = build_title_logo()
     icon = build_icon()
@@ -320,6 +345,8 @@ def main() -> None:
     print(f"cardbacks: {back_count} written, {back_missing} without art, {back_size:.1f} MB")
     flat_size = sum(f.stat().st_size for f in OUT_FLATS.glob("*.jpg")) / (1024 * 1024)
     print(f"flats: {flat_count} written, {flat_missing} without art, {flat_size:.1f} MB")
+    power_size = sum(f.stat().st_size for f in OUT_POWERS.glob("*.png")) / 1024
+    print(f"powers: {powers} written, {power_size:.0f} KB")
     print(f"presplash: {'written' if splash else 'no art found'}")
     print(f"title logo: {'written' if title_logo else 'no art found'}")
     print(f"icon: {'written' if icon else 'no art found'}")

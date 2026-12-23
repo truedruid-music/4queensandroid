@@ -19,11 +19,43 @@ from kivy.uix.widget import Widget
 
 from app import data, theme
 from app.fx import BurstOverlay
-from app.kit import Chip, Label, ListRow, Panel, PrimaryButton, Section, Title
+from app.kit import (Chip, Label, ListRow, Panel, PrimaryButton, Section, Tappable,
+                     Title)
 from app.screens.base import BaseScreen
 
 # The revealed card face keeps its own 360 x 640 ratio.
 REVEAL_CARD_WIDTH = 216
+
+# The most copies of one offer a player can pick per purchase.
+QTY_MAX = 10
+
+
+class _StepButton(Tappable):
+    """A small square minus or plus button on the quantity bar."""
+
+    def __init__(self, glyph="+", on_tap=None, enabled=True, **kwargs):
+        self.on_tap = on_tap
+        self._enabled = bool(enabled)
+        kwargs.setdefault("size_hint", (None, None))
+        kwargs.setdefault("size", (dp(40), dp(40)))
+        kwargs.setdefault("padding", [0, 0])
+        kwargs.setdefault("colour", theme.PANEL_2)
+        kwargs.setdefault("border", theme.GOLD_DIM if enabled else theme.LINE)
+        super().__init__(**kwargs)
+        self.add_widget(Label(text=glyph, size=theme.FONT_HEADING,
+                              colour=theme.GOLD if enabled else theme.DIM,
+                              halign="center", valign="middle"))
+
+    def press_look(self):
+        if self._enabled:
+            super().press_look()
+
+    def rest_look(self):
+        self.reset()
+
+    def tap_action(self):
+        if self._enabled and self.on_tap:
+            self.on_tap(self)
 
 # One label and colour for each Silver Spin reel symbol.
 SPIN_SYMBOLS = {
@@ -43,6 +75,7 @@ class StoreScreen(BaseScreen):
         # build() runs inside BaseScreen.__init__, so set the state first.
         self._armed = ""
         self._status = ""
+        self._qty = {"pack": 1, "key": 1}
         self._pack = None
         self._spin = None
         self._reveal_index = 0
@@ -309,19 +342,25 @@ class StoreScreen(BaseScreen):
                                    size=theme.FONT_SMALL, colour=theme.MUTED,
                                    size_hint_y=None, height=dp(24)))
 
-    def _pack_row(self, offer: dict) -> ListRow:
+    def _pack_row(self, offer: dict):
+        """The Card Pack offer: the buy row and its quantity bar."""
         balance = data.currency()
-        short = offer["price"] - balance
+        count = self._clamp_qty("pack", offer)
+        total = offer["price"] * count
+        short = total - balance
         if self._armed == "pack":
-            chips, colour, border = [f"Buy {offer['price']}"], theme.PANEL_2, theme.GOLD
+            chips, colour, border = [f"Buy {total}"], theme.PANEL_2, theme.GOLD
             subtitle = "Tap again to buy"
         elif short > 0:
-            chips, colour, border = [str(offer["price"])], theme.BG_SOFT, theme.LINE
+            chips, colour, border = [str(total)], theme.BG_SOFT, theme.LINE
             subtitle = f"{offer['count']} cards  \u00b7  need {short} more gold"
+        elif count > 1:
+            chips, colour, border = [str(total)], theme.BG_SOFT, theme.LINE
+            subtitle = (f"{offer['count']} cards each  \u00b7  {count} packs")
         else:
-            chips, colour, border = [str(offer["price"])], theme.BG_SOFT, theme.LINE
+            chips, colour, border = [str(total)], theme.BG_SOFT, theme.LINE
             subtitle = f"{offer['count']} cards  \u00b7  the last one A or better"
-        return ListRow(
+        row = ListRow(
             title=offer["name"],
             subtitle=subtitle,
             chips=chips,
@@ -329,20 +368,27 @@ class StoreScreen(BaseScreen):
             border=border,
             on_tap=lambda _row, offer=offer: self._tap_pack(offer),
         )
+        return self._offer_slot(row, self._qty_bar("pack", offer))
 
-    def _key_row(self, offer: dict) -> ListRow:
+    def _key_row(self, offer: dict):
+        """The Silver Key offer: the buy row and its quantity bar."""
         balance = data.currency()
-        short = offer["price"] - balance
+        count = self._clamp_qty("key", offer)
+        total = offer["price"] * count
+        short = total - balance
         if self._armed == "key":
-            chips, colour, border = [f"Buy {offer['price']}"], theme.PANEL_2, theme.GOLD
+            chips, colour, border = [f"Buy {total}"], theme.PANEL_2, theme.GOLD
             subtitle = "Tap again to buy"
         elif short > 0:
-            chips, colour, border = [str(offer["price"])], theme.BG_SOFT, theme.LINE
+            chips, colour, border = [str(total)], theme.BG_SOFT, theme.LINE
             subtitle = f"1 Silver Spin  \u00b7  need {short} more gold"
+        elif count > 1:
+            chips, colour, border = [str(total)], theme.BG_SOFT, theme.LINE
+            subtitle = f"{count} Silver Spins  \u00b7  win packs and gifts"
         else:
-            chips, colour, border = [str(offer["price"])], theme.BG_SOFT, theme.LINE
+            chips, colour, border = [str(total)], theme.BG_SOFT, theme.LINE
             subtitle = "1 Silver Spin  \u00b7  win packs and gifts"
-        return ListRow(
+        row = ListRow(
             title=offer["name"],
             subtitle=subtitle,
             chips=chips,
@@ -351,6 +397,64 @@ class StoreScreen(BaseScreen):
             border=border,
             on_tap=lambda _row, offer=offer: self._tap_key(offer),
         )
+        return self._offer_slot(row, self._qty_bar("key", offer))
+
+    def _offer_slot(self, row: ListRow, bar: Panel) -> BoxLayout:
+        """Pack or key offer row with the quantity bar right below it."""
+        wrap = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(4))
+        wrap.add_widget(row)
+        wrap.add_widget(bar)
+        wrap.height = row.height + dp(4) + bar.height
+        return wrap
+
+    def _qty_max(self, offer: dict) -> int:
+        """The largest quantity the player can pay for right now (at least 1)."""
+        price = max(1, int(offer.get("price") or 1))
+        affordable = data.currency() // price
+        if affordable < 1:
+            return 1
+        return min(QTY_MAX, affordable)
+
+    def _clamp_qty(self, kind: str, offer: dict) -> int:
+        value = max(1, min(self._qty.get(kind, 1), self._qty_max(offer)))
+        self._qty[kind] = value
+        return value
+
+    def _qty_bar(self, kind: str, offer: dict) -> Panel:
+        """Minus, count, plus: pick how many copies of one offer to buy."""
+        count = self._qty.get(kind, 1)
+        top = self._qty_max(offer)
+        bar = Panel(size_hint_y=None, height=dp(48), padding=[dp(12), dp(4)],
+                    spacing=dp(8), colour=theme.BG_SOFT, border=theme.LINE)
+        line = BoxLayout(orientation="horizontal", spacing=dp(8))
+        line.add_widget(Label(text="QUANTITY", size=theme.FONT_SMALL,
+                              colour=theme.MUTED, halign="left",
+                              size_hint_x=None, width=dp(84)))
+        line.add_widget(Widget())
+        line.add_widget(_StepButton(
+            glyph="\u2212", enabled=count > 1,
+            on_tap=lambda _b, kind=kind, offer=offer: self._step_qty(kind, offer, -1),
+        ))
+        number = Label(text=str(count), size=theme.FONT_BODY,
+                       colour=theme.TEXT, halign="center",
+                       size_hint_x=None, width=dp(28))
+        line.add_widget(number)
+        line.add_widget(_StepButton(
+            glyph="+", enabled=count < top,
+            on_tap=lambda _b, kind=kind, offer=offer: self._step_qty(kind, offer, 1),
+        ))
+        bar.add_widget(line)
+        return bar
+
+    def _step_qty(self, kind: str, offer: dict, delta: int) -> None:
+        """Change one offer's quantity. Changing it disarms a pending buy."""
+        value = max(1, min(self._qty.get(kind, 1) + delta, self._qty_max(offer)))
+        if value == self._qty.get(kind, 1):
+            return
+        self._qty[kind] = value
+        self._armed = ""
+        self._status = ""
+        self._store_refresh()
 
     def _status_panel(self, text: str) -> Panel:
         note = Panel(size_hint_y=None, height=dp(44),
@@ -362,35 +466,44 @@ class StoreScreen(BaseScreen):
 
     # ── buying ──────────────────────────────────────────────────────────────
     def _tap_pack(self, offer: dict) -> None:
-        """First tap arms the row. The second tap buys the pack."""
+        """First tap arms the row. The second tap buys the packs."""
         if self._armed != "pack":
             self._armed = "pack"
             self._status = ""
             self._store_refresh()
             return
         self._armed = ""
-        answer = data.buy_pack()
+        count = self._qty.get("pack", 1)
+        answer = data.buy_pack(count)
         if answer.get("error"):
             self._status = answer["error"]
         else:
-            self._status = (f"Bought 1 {answer['name']} for {answer['price']} gold. "
-                            f"{answer['balance']} gold left.")
+            bought = answer.get("count", count)
+            many = "s" if bought != 1 else ""
+            self._status = (f"Bought {bought} {answer['name']}{many} "
+                            f"for {answer['price']} gold. {answer['balance']} gold left.")
+            self._qty["pack"] = 1
         self._store_refresh()
 
     def _tap_key(self, offer: dict) -> None:
-        """First tap arms the row. The second tap buys a Silver Key."""
+        """First tap arms the row. The second tap buys the Silver Keys."""
         if self._armed != "key":
             self._armed = "key"
             self._status = ""
             self._store_refresh()
             return
         self._armed = ""
-        answer = data.buy_silver_key()
+        count = self._qty.get("key", 1)
+        answer = data.buy_silver_key(count)
         if answer.get("error"):
             self._status = answer["error"]
         else:
-            self._status = (f"Bought 1 {answer['name']} for {answer['price']} gold. "
-                            f"{answer['balance']} gold left. You hold {answer['held']}.")
+            bought = answer.get("count", count)
+            many = "s" if bought != 1 else ""
+            self._status = (f"Bought {bought} {answer['name']}{many} "
+                            f"for {answer['price']} gold. {answer['balance']} gold left. "
+                            f"You hold {answer['held']}.")
+            self._qty["key"] = 1
         self._store_refresh()
 
     # ── the silver spin ────────────────────────────────────────────────────

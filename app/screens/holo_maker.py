@@ -39,6 +39,18 @@ ANIMATIONS = (
      "Fixed overlay with a rainbow colour tint."),
 )
 
+# The opacity controls run from 20% to 90%.
+OPACITY_MIN = 0.20
+OPACITY_MAX = 0.90
+
+
+def _opacity(value, fallback: float) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        number = fallback
+    return max(OPACITY_MIN, min(OPACITY_MAX, number))
+
 
 def _face_path(number) -> str:
     try:
@@ -155,6 +167,29 @@ class ApplySheet(Widget):
     def on_touch_down(self, touch):
         super().on_touch_down(touch)
         return True
+
+
+class _ControlGroup(BoxLayout):
+    """A group of controls that takes no room and no touch while it is hidden.
+
+    A Kivy BoxLayout does not clip: the children of a 0-height box keep their
+    own boxes, so hidden sliders still caught taps meant for the visible rows.
+    """
+
+    def on_touch_down(self, touch):
+        if self.height <= 0:
+            return False
+        return super().on_touch_down(touch)
+
+    def on_touch_move(self, touch):
+        if self.height <= 0:
+            return False
+        return super().on_touch_move(touch)
+
+    def on_touch_up(self, touch):
+        if self.height <= 0:
+            return False
+        return super().on_touch_up(touch)
 
 
 def _slider_row(title: str, minimum: float, maximum: float, value: float,
@@ -293,27 +328,29 @@ class HoloMakerScreen(BaseScreen):
             "Speed", 0.25, 3.0, self._speed, 0.01, self._on_speed)
         self.body.add_widget(speed_panel)
 
-        self._opacity_box = BoxLayout(orientation="vertical", size_hint_y=None,
-                                      spacing=dp(6))
+        self._opacity_box = _ControlGroup(orientation="vertical",
+                                          size_hint_y=None, spacing=dp(6))
         min_panel, self._min_slider, self._min_value = _slider_row(
-            "Min", 0.0, 0.60, self._opacity_min, 0.01, self._on_opacity_min)
+            "Min", OPACITY_MIN, OPACITY_MAX, self._opacity_min, 0.01,
+            self._on_opacity_min)
         max_panel, self._max_slider, self._max_value = _slider_row(
-            "Max", 0.0, 0.60, self._opacity_max, 0.01, self._on_opacity_max)
+            "Max", OPACITY_MIN, OPACITY_MAX, self._opacity_max, 0.01,
+            self._on_opacity_max)
         self._opacity_box.add_widget(min_panel)
         self._opacity_box.add_widget(max_panel)
         self._opacity_box.height = dp(56 * 2 + 6)
         self.body.add_widget(self._opacity_box)
 
-        self._fixed_box = BoxLayout(orientation="vertical", size_hint_y=None,
-                                    spacing=dp(6))
+        self._fixed_box = _ControlGroup(orientation="vertical",
+                                        size_hint_y=None, spacing=dp(6))
         fixed_panel, self._fixed_slider, self._fixed_value = _slider_row(
-            "Opacity", 0.0, 0.60, self._opacity_fixed, 0.01,
+            "Opacity", OPACITY_MIN, OPACITY_MAX, self._opacity_fixed, 0.01,
             self._on_opacity_fixed)
         self._fixed_box.add_widget(fixed_panel)
         self.body.add_widget(self._fixed_box)
 
-        self._tint_box = BoxLayout(orientation="vertical", size_hint_y=None,
-                                   spacing=dp(6))
+        self._tint_box = _ControlGroup(orientation="vertical",
+                                       size_hint_y=None, spacing=dp(6))
         rgb_sliders = []
         for idx, (title, letter) in enumerate((("Red", "R"), ("Green", "G"),
                                                ("Blue", "B"))):
@@ -407,9 +444,11 @@ class HoloMakerScreen(BaseScreen):
             if animation not in [key for key, _label, _desc in ANIMATIONS]:
                 animation = "opacity_pulse"
             self._anim = animation
-            self._opacity_min = max(0.0, min(0.60, float(cfg.get("opacity_min", 0.35))))
-            self._opacity_max = max(0.0, min(0.60, float(cfg.get("opacity_max", 0.60))))
-            self._opacity_fixed = max(0.0, min(0.60, float(cfg.get("opacity_fixed", 0.50))))
+            self._opacity_min = _opacity(cfg.get("opacity_min", 0.35), 0.35)
+            self._opacity_max = _opacity(cfg.get("opacity_max", 0.60), 0.60)
+            self._opacity_fixed = _opacity(cfg.get("opacity_fixed", 0.50), 0.50)
+            if self._opacity_min > self._opacity_max:
+                self._opacity_min = self._opacity_max
         else:
             self._pattern_id = "1"
             self._color = [1.0, 0.3, 0.6]
@@ -490,19 +529,22 @@ class HoloMakerScreen(BaseScreen):
             self._preview_holo.speed = self._speed
 
     def _on_opacity_min(self, value, label) -> None:
-        self._opacity_min = max(0.0, min(float(value), self._opacity_max))
+        self._opacity_min = max(OPACITY_MIN,
+                                min(_opacity(value, self._opacity_min),
+                                    self._opacity_max))
         label.text = f"{self._opacity_min:.2f}"
         if not self._loading and self._preview_holo is not None:
             self._preview_holo.opacity_min = self._opacity_min
 
     def _on_opacity_max(self, value, label) -> None:
-        self._opacity_max = max(float(value), self._opacity_min)
+        self._opacity_max = max(self._opacity_min,
+                                _opacity(value, self._opacity_max))
         label.text = f"{self._opacity_max:.2f}"
         if not self._loading and self._preview_holo is not None:
             self._preview_holo.opacity_max = self._opacity_max
 
     def _on_opacity_fixed(self, value, label) -> None:
-        self._opacity_fixed = max(0.0, min(0.60, float(value)))
+        self._opacity_fixed = _opacity(value, self._opacity_fixed)
         label.text = f"{self._opacity_fixed:.2f}"
         if not self._loading and self._preview_holo is not None:
             self._preview_holo.opacity_fixed = self._opacity_fixed

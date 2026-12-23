@@ -158,7 +158,9 @@ The board shows the opponent, a live rule feed, your field and hand. Tap a card
 to pull it up, then Play it (or Activate a charm). When the rules ask something
 (a colour, some cards, an order), a sheet stops the game until you answer.
 End Phase advances and lets
-the AI reply. A result sheet offers Rematch or Home. The power chip uses your
+the AI reply. A result sheet offers Rematch, Check out Deck (opens that deck
+in the Deck Builder), Match Summary (the full timeline of the match) or Home.
+The power chip uses your
 deck power when its cost is paid and shows the reason when not; the deck sheet
 lists your deck and has the power's cost, text and an ACTIVATE button. When
 either seat completes the shared Journey, gold sparks burst around the JOURNEY
@@ -170,18 +172,36 @@ Rules that ask a question (pick a mana colour, pick two cards, pick from a card
 list) show a sheet, and the game waits for the tap.
 
 Learn to Play, the first row under MORE on Home, is a scrolling page for new
-players: the goal, how a turn runs, the five card types, the deckbuilding
-rules, core words and a keyword glossary.
+players: the goal, how a turn runs, the turn states and flow (a numbered
+diagram from Turn start to Turn end, with the Counter Op branch), the five
+card types, the deckbuilding rules, core words and a keyword glossary.
 
 The Store sells card packs and Silver Keys for gold: a tap arms the row and a
-second tap buys one. It also opens Card Backs, where all 58 card backs from
+second tap buys. Each offer has a quantity bar (- count +, up to 10 or what the
+player can pay for) and the row shows the total price. It also opens Card Backs, where all 58 card backs from
 the desktop game are listed (56 for 1000 gold each, the default owned, the
 Trivia Scholar quiz reward locked). A tap on an owned back equips it; the
-equipped back shows on the deck pile in a match. Your unopened packs sit under it: a tap opens one and reveals its 7 cards
+equipped back shows on the deck pile in a match, and updates on the next match
+without an app restart. Your unopened packs sit under it: a tap opens one and reveals its 7 cards
 one at a time (REVEAL NEXT, or SKIP for the full list of NEW or DUPLICATE
 rows). An S or S+ card throws a spark burst. Tap a card to see its face.
 Heroines lists the 35 allies with their colour and
 affection, and opens their card art. Giving a gift is not wired yet.
+
+The Deck Builder filters cards by type, colour and mana cost (0-6+), and
+shows the deck's mana sources from its Items in the STATS sheet. A DECKLIST
+chip slides out a live list from the right, grouped by type and mana cost with
+each card's colour stripe and symbols. Deck Power icons from
+`card_art/flats/pngs/*_FX.png` (built into `assets/powers/` by
+`tools/build_assets.py powers`) show in the power picker and power row, in the
+match power sheet and deck sheet, and beside the power name in a match.
+
+The Holo Maker previews a pattern on an owned card with PULSE, SCROLL or
+RAINBOW, a Speed slider, Min/Max or fixed Opacity sliders from 20% to 90%,
+and RGB tint for Rainbow. Settings has a Music row that opens the Music
+screen: unlocked songs toggle ON or OFF, and the chosen songs play in the
+background. All 7 desktop songs ship in `assets/audio/`; the 4 heroine
+rewards (33% affection) show as LOCKED until they are earned.
 
 TRIVIA, under Single Player, opens a hub of the 8 desktop quiz games: Recall
 Card Names (5 card-type categories, 300 gold each), Flavor Text Quiz in multiple

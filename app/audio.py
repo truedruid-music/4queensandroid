@@ -38,7 +38,10 @@ EFFECTS = {
     "mana_yellow": "mana_yellow.wav",
 }
 
+# The seven background songs and the file each one plays from.
+MUSIC_FILES = {f"bgm_{number}": f"bg_music{number}.mp3" for number in range(1, 8)}
 MUSIC = "bg_music1.mp3"
+DEFAULT_TRACK = "bgm_1"
 
 # The music sits under the effects, so a card play still reads.
 MUSIC_LEVEL = 0.5
@@ -50,6 +53,15 @@ DEFAULT_SFX = 0.70
 
 def _path(filename: str) -> str:
     return os.path.join(AUDIO_DIR, filename)
+
+
+def music_path(track_id: str) -> str:
+    """The file for one song ID, or empty when the app does not ship it."""
+    filename = MUSIC_FILES.get(str(track_id or ""))
+    if not filename:
+        return ""
+    path = _path(filename)
+    return path if os.path.exists(path) else ""
 
 
 def _load(filename: str):
@@ -83,6 +95,11 @@ class Audio:
         self._effects = {}
         self._music = None
         self._music_started = False
+        self.playlist = [DEFAULT_TRACK]
+        self._track_id = ""
+        self._track_index = 0
+        self._running = False
+        self._music_clock = None
 
     # ── settings ───────────────────────────────────────────────────────────
     def configure(self, settings: dict) -> None:
@@ -148,30 +165,123 @@ class Audio:
             print(f"[audio] {name} did not play: {exc}")
 
     # ── music ──────────────────────────────────────────────────────────────
+    def set_playlist(self, track_ids) -> None:
+        """Use these songs, in this order. Missing files are left out."""
+        cleaned = []
+        for track_id in track_ids or []:
+            track_id = str(track_id or "").strip()
+            if track_id and track_id not in cleaned and music_path(track_id):
+                cleaned.append(track_id)
+        self.playlist = cleaned
+        if not self._running:
+            return
+        if not cleaned:
+            self._stop_current()
+            return
+        if self._track_id not in cleaned:
+            self._play_index(0)
+
+    def current_track(self) -> str:
+        """The song ID that is playing now, or empty for silence."""
+        return self._track_id
+
     def start_music(self) -> None:
-        """Start the loop once. A second call only raises the volume again."""
-        try:
-            if self._music is None:
-                self._music = _load(MUSIC)
-            if self._music is None:
-                return
-            self._music.loop = True
-            self._music.volume = self.music_volume * MUSIC_LEVEL
-            if not self._music_started:
-                self._music.play()
+        """Start the active playlist once. A second call keeps it playing."""
+        self._running = True
+        if not self.playlist:
+            self._stop_current()
+            return
+        if self._music is not None and self._track_id in self.playlist:
+            try:
+                self._music.volume = self.music_volume * MUSIC_LEVEL
+                if not self._music_started:
+                    self._music.play()
+                    self._music_started = True
+            except Exception as exc:
+                print(f"[audio] music did not start: {exc}")
+            return
+        self._play_index(max(0, min(self._track_index, len(self.playlist) - 1)))
+
+    def _play_index(self, index: int) -> None:
+        """Play the song at index, trying the next one when a file will not load."""
+        if not self.playlist:
+            self._stop_current()
+            return
+        for step in range(len(self.playlist)):
+            pos = (index + step) % len(self.playlist)
+            track_id = self.playlist[pos]
+            filename = MUSIC_FILES.get(track_id)
+            if not filename or not music_path(track_id):
+                continue
+            sound = _load(filename)
+            if sound is None:
+                continue
+            self._stop_current()
+            self._music = sound
+            self._track_id = track_id
+            self._track_index = pos
+            try:
+                # One active song loops on its own; a list moves on at the end.
+                sound.loop = len(self.playlist) == 1
+                sound.volume = self.music_volume * MUSIC_LEVEL
+                sound.play()
                 self._music_started = True
-        except Exception as exc:
-            print(f"[audio] music did not start: {exc}")
+            except Exception as exc:
+                print(f"[audio] {track_id} did not play: {exc}")
+                self._music = None
+                self._track_id = ""
+                self._music_started = False
+                continue
+            self._ensure_music_clock()
+            return
+        self._stop_current()
+
+    def _ensure_music_clock(self) -> None:
+        if self._music_clock is None:
+            from kivy.clock import Clock
+
+            self._music_clock = Clock.schedule_interval(self._poll_music, 0.5)
+
+    def _poll_music(self, _dt=None) -> None:
+        """Move to the next song when this one ends."""
+        if not self._running or self._music is None:
+            return
+        try:
+            state = getattr(self._music, "state", "")
+        except Exception:
+            return
+        if state != "stop":
+            return
+        self._music = None
+        self._music_started = False
+        index = (self._track_index + 1) % max(1, len(self.playlist))
+        self._play_index(index)
+
+    def _stop_current(self) -> None:
+        if self._music is not None:
+            try:
+                self._music.stop()
+            except Exception:
+                pass
+        self._music = None
+        self._music_started = False
+        self._track_id = ""
+        clock = self._music_clock
+        self._music_clock = None
+        if clock is not None:
+            try:
+                clock.cancel()
+            except Exception:
+                pass
 
     def stop_music(self) -> None:
+        self._running = False
         try:
-            if self._music is not None and self._music_started:
-                self._music.stop()
-                self._music_started = False
+            self._stop_current()
         except Exception as exc:
             print(f"[audio] music did not stop: {exc}")
 
 
 audio = Audio()
 
-__all__ = ["audio", "Audio", "EFFECTS", "MUSIC"]
+__all__ = ["audio", "Audio", "EFFECTS", "MUSIC", "MUSIC_FILES", "music_path"]

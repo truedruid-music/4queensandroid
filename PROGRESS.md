@@ -4,6 +4,79 @@ Last updated: 2026-12-20.
 
 ## Done
 
+- **Phase 9aj (Music screen)**: Settings has a new MUSIC row that opens
+  `app/screens/music.py` (`MusicScreen`, back to Settings). `data.music_tracks()`
+  lists the 7 songs from `unlockables_data.MUSIC_TRACKS` with unlocked and
+  active state; the 4 heroines' 33% affection tracks show LOCKED. An unlocked
+  row toggles ON/OFF through `data.save_music_playlist` (settings.ini
+  `active_playlist`; locked songs keep their saved state) and
+  `audio.audio.set_playlist`. `app/audio.py` now plays the active playlist:
+  one song loops, a list moves to the next song when one ends, unknown ids
+  drop out and an empty list is silence. The 6 missing desktop songs
+  (`bg_music2..7.mp3`) are copied into `assets/audio/` (about 38 MB more in the
+  APK). `main.py` sets the playlist before `start_music`. Check: data probe
+  toggled bgm_2 off/on, refused locked bgm_7, dropped unknown ids; shots of
+  Settings and Music showed the new row, 3 ON songs and 4 LOCKED songs; the
+  row callback fired in the shot probe. Phone playback not checked.
+
+- **Phase 9ai (Holo Maker slider fix, opacity range)**: the Speed (and Min/Max)
+  slider did not answer a touch. A Kivy BoxLayout does not clip, so the hidden
+  zero-height RGB and opacity boxes kept their children's touch boxes on top of
+  the visible rows. New `_ControlGroup` in `app/screens/holo_maker.py` returns
+  False from every touch event while its height is 0. The Min, Max and fixed
+  Opacity sliders now run from 20% to 90% (defaults stay 35%/60%/50%), with
+  the same clamp on save and load. Check: a touch-drag on the Speed slider
+  changed the value 1.00 -> 2.58 and the preview speed; the slider ranges read
+  0.2..0.9.
+
+- **Phase 9ah (Learn to Play turn flow)**: the Learn to Play screen has a new
+  TURN STATES AND FLOW section after A TURN. `TURN_STATES` in
+  `app/screens/tutorial.py` lists the six engine states in order (Turn start,
+  Draw, Main one, Counter Op, Main two, Turn end). `_turn_flow` draws each
+  state as a numbered panel with a short rule line, linked by a gold down
+  arrow (`_FlowArrow`). The Counter Op note says only Action cards can be
+  played there; Main two only happens after a counter Action. A note points
+  to the turn chip in a match, which shows the same list with the current
+  state lit in gold.
+
+- **Phase 9ag (result sheet options)**: the match result sheet now lists four
+  buttons: REMATCH (or THE CUP / MULTIPLAYER as before), CHECK OUT DECK, MATCH
+  SUMMARY and HOME. CHECK OUT DECK (`MatchScreen._check_out_deck`) opens the
+  played deck in the Deck Builder screen. MATCH SUMMARY
+  (`MatchScreen._show_summary`) opens the full-screen FeedSheet titled MATCH
+  SUMMARY with every timeline line from the finished match. `FeedSheet.show`
+  takes an optional `title`; `_open_feed_sheet` is shared with the timeline
+  chip. The panel grows to fit four buttons (up to 400 dp). Check: panel render
+  showed all four buttons at 412 x 916 and each callback fired; tap on a phone
+  not checked.
+
+- **Phase 9af (store quantity polish, card back refresh)**: the Store offers
+  (Card Pack, Silver Key) each get a quantity bar with - and + buttons and a
+  count, up to 10 or the number the player can pay for. The row chip shows the
+  total price and the subtitle the count. `data.buy_pack(count)` and
+  `data.buy_silver_key(count)` charge and grant several at once; a buy resets
+  the count to 1. The match deck pile (`CardbackButton`) now re-reads
+  `data.equipped_cardback_path()` on every refresh, so a card back equipped in
+  the shop shows in the next match without restarting the app. Check: headless
+  store shot showed both quantity bars and the armed total; data run bought 3
+  packs for 750 gold and 3 keys for 450 gold; card back test showed the new
+  path and fallback when no art is present.
+
+- **Phase 9ae (deck builder polish, 0.1.20)**: the rarity filter is replaced by
+  a mana cost filter (Any cost, 0-5, 6+) on `app/screens/deck_builder.py`.
+  `data.deck_stats` adds `mana_sources` and `mana_source_items`, inferred by
+  scanning Item rules text for colour words; the STATS sheet shows a MANA
+  SOURCES (ITEMS) section with each colour and item count. A right-side
+  `DecklistDrawer` slides in from a DECKLIST chip, lists the deck live grouped
+  by type then mana cost, with the card's colour stripe, name, copies and mana
+  symbols. Deck power icons from `card_art/flats/pngs/*_FX.png` are built to
+  `assets/powers/` (128 px, 16 files) by `tools/build_assets.py powers`;
+  `data.deck_powers`/`data.power_icon` give the phone path. Icons show in the
+  builder power row and picker (`kit.ListRow` now takes an icon), in the match
+  footer, the deck sheet power line and the deck power sheet. Check: render
+  shots of builder, decklist, cost filter, power picker, stats and power sheet
+  looked right; data check confirmed item source counts and filter buckets.
+
 - **Phase 9ad (online on Cloudflare, no idle ticks)**: the Deno Deploy relay
   is replaced by a Cloudflare Worker with two Durable Objects
   (`../relay-worker/`). Same HTTP and WebSocket paths. New lobby WebSocket

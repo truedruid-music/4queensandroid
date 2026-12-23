@@ -919,15 +919,15 @@ class CardSheet(Widget):
 
 
 class ResultSheet(Widget):
-    """Match over: who won, and the two ways on."""
+    """Match over: who won, and the ways on."""
 
-    def __init__(self, on_home, on_rematch, **kwargs):
+    def __init__(self, on_home, on_rematch, on_deck=None, on_summary=None, **kwargs):
         super().__init__(**kwargs)
         with self.canvas.before:
             self._dim = Color(0, 0, 0, 0.8)
             self._scrim = Rectangle(pos=self.pos, size=self.size)
         self.bind(pos=self._sync, size=self._sync)
-        panel = Panel(padding=[dp(20), dp(20)], spacing=dp(10))
+        panel = Panel(padding=[dp(20), dp(20)], spacing=dp(8))
         self._panel = panel
         panel.add_widget(Label(text="MATCH OVER", size=theme.FONT_MICRO,
                                colour=theme.GOLD, size_hint_y=None, height=dp(18)))
@@ -942,16 +942,23 @@ class ResultSheet(Widget):
         panel.add_widget(self._reward)
         panel.add_widget(Label(text="", size=theme.FONT_MICRO, size_hint_y=None,
                                height=dp(6)))
-        self._rematch = PrimaryButton(text="REMATCH", on_tap=lambda _b: on_rematch())
+        self._rematch = PrimaryButton(text="REMATCH", height=dp(48),
+                                      on_tap=lambda _b: on_rematch())
         panel.add_widget(self._rematch)
-        panel.add_widget(PrimaryButton(text="HOME", accent=False,
+        panel.add_widget(PrimaryButton(text="CHECK OUT DECK", accent=False,
+                                       height=dp(48),
+                                       on_tap=lambda _b: on_deck and on_deck()))
+        panel.add_widget(PrimaryButton(text="MATCH SUMMARY", accent=False,
+                                       height=dp(48),
+                                       on_tap=lambda _b: on_summary and on_summary()))
+        panel.add_widget(PrimaryButton(text="HOME", accent=False, height=dp(48),
                                        on_tap=lambda _b: on_home()))
         self.add_widget(panel)
 
     def _sync(self, *_):
         self._scrim.pos = self.pos
         self._scrim.size = self.size
-        height = min(self.height * 0.42, dp(270))
+        height = min(self.height * 0.62, dp(400))
         self._panel.pos = (self.x, self.y)
         self._panel.size = (self.width, height)
 
@@ -1765,15 +1772,29 @@ class CardbackButton(Tappable):
         super().__init__(**kwargs)
         # The pile wears the card back the player equipped in the Card Backs
         # shop, falling back to the default back when none is chosen.
-        source = data.equipped_cardback_path() or CARDBACK_PATH
-        if source and os.path.exists(source):
-            # The pile's own back. It fills the plate; a card back is a pattern,
-            # so a clipped edge costs nothing.
-            self.add_widget(Image(source=source, fit_mode="cover"))
+        # The pile's own back fills the plate; a card back is a pattern, so a
+        # clipped edge costs nothing. The plain mark stays ready when no art
+        # is shipped.
+        self._art = Image(source="", fit_mode="cover", opacity=0)
+        self.add_widget(self._art)
+        self._fallback = Label(text="DECK", size=theme.FONT_MICRO,
+                               colour=theme.GOLD, halign="center")
+        self.add_widget(self._fallback)
+        self.set_source(data.equipped_cardback_path() or CARDBACK_PATH)
+
+    def set_source(self, source: str) -> None:
+        """Show the current equipped card back, or the plain DECK mark."""
+        path = str(source or "")
+        show = bool(path and os.path.exists(path))
+        if show:
+            if self._art.source != path:
+                self._art.source = path
+                self._art.reload()
+            self._art.opacity = 1
+            self._fallback.opacity = 0
         else:
-            # No art shipped: a plain mark still says "a pile is here".
-            self.add_widget(Label(text="DECK", size=theme.FONT_MICRO,
-                                  colour=theme.GOLD, halign="center"))
+            self._art.opacity = 0
+            self._fallback.opacity = 1
 
     def press_look(self):
         self.set_colour(theme.PANEL_3)
@@ -1840,9 +1861,15 @@ class DecklistSheet(Widget):
         self._status = Label(text="", size=theme.FONT_MICRO, colour=theme.MUTED,
                              size_hint_y=None, height=dp(16))
         self._panel.add_widget(self._status)
+        power_row = BoxLayout(orientation="horizontal", size_hint_y=None,
+                              height=dp(18), spacing=dp(4))
+        self._power_icon = Image(source="", size_hint=(None, 1), width=dp(18),
+                                 allow_stretch=True, keep_ratio=True, opacity=0)
+        power_row.add_widget(self._power_icon)
         self._power_line = Label(text="", size=theme.FONT_MICRO, colour=theme.GOLD,
                                  size_hint_y=None, height=dp(16), shorten=True)
-        self._panel.add_widget(self._power_line)
+        power_row.add_widget(self._power_line)
+        self._panel.add_widget(power_row)
 
         scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
                             bar_color=(*theme.GOLD_DIM[:3], 0.5))
@@ -1891,6 +1918,15 @@ class DecklistSheet(Widget):
 
         power_name = self._power.get("name") or "None"
         self._power_line.text = f"Deck Power  \u00b7  {power_name}"
+        icon = (self._power.get("icon")
+                or data.power_icon(self._power.get("id")
+                                   or self._power.get("name") or ""))
+        if icon and os.path.exists(str(icon)):
+            self._power_icon.source = str(icon)
+            self._power_icon.reload()
+            self._power_icon.opacity = 1
+        else:
+            self._power_icon.opacity = 0
         self._sync()
         return self
 
@@ -1960,9 +1996,15 @@ class DeckPowerSheet(Widget):
         head.add_widget(close)
         self._panel.add_widget(head)
 
+        title_row = BoxLayout(orientation="horizontal", size_hint_y=None,
+                              height=dp(28), spacing=dp(6))
+        self._power_icon = Image(source="", size_hint=(None, 1), width=dp(26),
+                                 allow_stretch=True, keep_ratio=True, opacity=0)
+        title_row.add_widget(self._power_icon)
         self._title = Title(text="", size=theme.FONT_HEADING, size_hint_y=None,
-                            height=dp(24), shorten=True)
-        self._panel.add_widget(self._title)
+                            height=dp(28), shorten=True)
+        title_row.add_widget(self._title)
+        self._panel.add_widget(title_row)
         self._status = Label(text="Used once a turn, for its mana cost.",
                              size=theme.FONT_MICRO, colour=theme.MUTED,
                              size_hint_y=None, height=dp(16), shorten=True)
@@ -2000,6 +2042,14 @@ class DeckPowerSheet(Widget):
         self._activate_button.set_accent(self._can_use)
         self._activate_button.opacity = 1 if self._can_use else 0.5
         self._title.text = power.get("name") or "No deck power"
+        icon = (power.get("icon")
+                or data.power_icon(power.get("id") or power.get("name") or ""))
+        if icon and os.path.exists(str(icon)):
+            self._power_icon.source = str(icon)
+            self._power_icon.reload()
+            self._power_icon.opacity = 1
+        else:
+            self._power_icon.opacity = 0
         cost = {str(key).upper(): int(value or 0)
                 for key, value in (power.get("cost") or {}).items()}
         self._list.clear_widgets()
@@ -2101,7 +2151,8 @@ class FeedSheet(Widget):
         self.add_widget(self._panel)
 
         head = BoxLayout(size_hint_y=None, height=dp(28), spacing=dp(8))
-        head.add_widget(Chip(text="TIMELINE", colour=theme.GOLD))
+        self._chip = Chip(text="TIMELINE", colour=theme.GOLD)
+        head.add_widget(self._chip)
         head.add_widget(Label(text="", size=theme.FONT_MICRO))
         close = Chip(text="CLOSE", colour=theme.GOLD, filled=True)
         close.bind(on_touch_down=self._tap_close)
@@ -2137,8 +2188,9 @@ class FeedSheet(Widget):
         self._panel.pos = self.pos
         self._panel.size = self.size
 
-    def show(self, text: str) -> "FeedSheet":
+    def show(self, text: str, title: str | None = None) -> "FeedSheet":
         """Fill the sheet, then start at the newest line at the bottom."""
+        self._chip.text = title or "TIMELINE"
         self._feed.text = text
         self._fit_feed()
         Clock.schedule_once(self._scroll_bottom, 0.02)
@@ -2428,9 +2480,15 @@ class MatchScreen(Screen):
         self._hint = Label(text="", size=theme.FONT_MICRO, colour=theme.MUTED,
                            size_hint_y=None, height=dp(16))
         left.add_widget(self._hint)
+        power_row = BoxLayout(orientation="horizontal", size_hint_y=None,
+                              height=dp(18), spacing=dp(3))
+        self._power_icon = Image(source="", size_hint=(None, 1), width=dp(16),
+                                 allow_stretch=True, keep_ratio=True, opacity=0)
+        power_row.add_widget(self._power_icon)
         self._power = Label(text="", size=theme.FONT_MICRO, colour=theme.GOLD,
                             size_hint_y=None, height=dp(16))
-        left.add_widget(self._power)
+        power_row.add_widget(self._power)
+        left.add_widget(power_row)
         line.add_widget(left)
         self._end_button = PrimaryButton(text="END PHASE", height=dp(48),
                                          on_tap=lambda _b: self._end())
@@ -2442,7 +2500,9 @@ class MatchScreen(Screen):
 
         self._sheet = CardSheet(on_close=self._close_sheet, on_action=self._use_card)
         self._result = ResultSheet(on_home=lambda: self.nav("home"),
-                                   on_rematch=self._rematch)
+                                   on_rematch=self._rematch,
+                                   on_deck=self._check_out_deck,
+                                   on_summary=self._show_summary)
         self._prompt = PromptSheet()
         self._prompt.on_inspect = self._inspect
         self._flash_event = None
@@ -3128,6 +3188,20 @@ class MatchScreen(Screen):
             return
         self.prepare(self.deck_id, self.opponent, skirmish=self._skirmish)
 
+    def _check_out_deck(self) -> None:
+        """Open the deck from the result panel in the Deck Builder."""
+        if self._network is not None:
+            self._cleanup_network()
+        deck = next((row for row in data.decks()
+                     if row.get("id") == self.deck_id), None)
+        if deck is None:
+            deck = {"id": self.deck_id, "name": "Deck"}
+        self.nav("deckbuilder", deck=deck)
+
+    def _show_summary(self) -> None:
+        """Open the full timeline of the match that just ended."""
+        self._open_feed_sheet("MATCH SUMMARY")
+
     # ── painting ───────────────────────────────────────────────────────────
     def refresh(self) -> None:
         match = self.match
@@ -3164,8 +3238,18 @@ class MatchScreen(Screen):
         self._queue_floats(self._mana, mine_steps)
         self._queue_floats(self._opp_mana, rival_steps)
         self._hint.text = self._hint_text(actions)
+        # A card back equipped since the last match must show on this pile.
+        self._deck_button.set_source(data.equipped_cardback_path() or CARDBACK_PATH)
         power = me.get("power") or "No power"
         self._power.text = str(power).replace("_", " ").title()
+        icon = data.power_icon(str(power))
+        if icon and os.path.exists(icon):
+            if self._power_icon.source != icon:
+                self._power_icon.source = icon
+                self._power_icon.reload()
+            self._power_icon.opacity = 1
+        else:
+            self._power_icon.opacity = 0
         ready = bool(actions.get("can_power"))
         self._power_chip._bg_colour.rgba = theme.GOLD_DIM if ready else theme.PANEL_3
         self._power_chip.color = theme.BG if ready else theme.MUTED
@@ -3893,15 +3977,21 @@ class MatchScreen(Screen):
         haptics.tap()
         if self.match is None:
             return True
+        self._open_feed_sheet()
+        return True
+
+    def _open_feed_sheet(self, title: str | None = None) -> None:
+        """Show every timeline line over the whole screen."""
+        if self.match is None:
+            return
         if self._timeline_sheet is None:
             self._timeline_sheet = FeedSheet(on_close=self._close_feed)
         self._timeline_sheet.pos = self.pos
         self._timeline_sheet.size = self.size
-        self._timeline_sheet.show(self._feed_text(whole=True))
+        self._timeline_sheet.show(self._feed_text(whole=True), title=title)
         if self._timeline_sheet.parent is not self:
             self.add_widget(self._timeline_sheet)
         slide_in(self._timeline_sheet)
-        return True
 
     def _close_feed(self) -> None:
         sheet = self._timeline_sheet

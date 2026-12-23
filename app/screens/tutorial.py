@@ -6,7 +6,10 @@ engine enforce, so a new deck and a first match match what is written here.
 
 from __future__ import annotations
 
+from kivy.graphics import Color, Line
 from kivy.metrics import dp
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.widget import Widget
 
 from app import theme
 from app.kit import Label, Panel, Title
@@ -18,6 +21,25 @@ TURN_STEPS = (
     "Play cards from your Hand, then tap END PHASE. The rival takes a turn.",
     "Your Hand holds 7 cards. Discard down to 7 at the end of your turn.",
     "A girl cost needs that many Heroines on your field to pay it.",
+)
+
+# The six states of one turn, in the order the engine runs them.
+TURN_STATES = (
+    ("Turn start", "Mana refills. Start-of-turn effects run."),
+    ("Draw", "Draw 1 card. There is no draw on turn 1."),
+    ("Main one", "Play cards and activate charms."),
+    ("Counter Op", "The other player may answer with an Action. "
+                   "Only Action cards can be played in this window."),
+    ("Main two", "Only after a counter Action. The turn owner plays "
+                 "again."),
+    ("Turn end", "End-of-turn effects run. Discard down to 7. "
+                 "The turn passes to the other player."),
+)
+
+TURN_FLOW_NOTE = (
+    "Each turn runs through these states in order. Tap the turn chip in a "
+    "match to see this list with the current state lit in gold. If the "
+    "other player plays no Action in Counter Op, Main two is skipped."
 )
 
 CARD_TYPES = (
@@ -73,6 +95,30 @@ KEYWORDS = (
 )
 
 
+class _FlowArrow(Widget):
+    """A short gold down arrow between two turn states."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("size_hint_y", None)
+        kwargs.setdefault("height", dp(18))
+        super().__init__(**kwargs)
+        with self.canvas:
+            self._colour = Color(*theme.GOLD_DIM)
+            self._stem = Line(width=dp(2))
+            self._head = Line(width=dp(2))
+        self.bind(pos=self._sync, size=self._sync)
+        self._sync()
+
+    def _sync(self, *_):
+        cx = self.center_x
+        top = self.top
+        tip = self.y + dp(2)
+        self._stem.points = [cx, top, cx, tip + dp(7)]
+        self._head.points = [cx - dp(5), tip + dp(8),
+                             cx, tip,
+                             cx + dp(5), tip + dp(8)]
+
+
 class TutorialScreen(BaseScreen):
     heading = "Learn to Play"
 
@@ -82,6 +128,9 @@ class TutorialScreen(BaseScreen):
 
         self.section("A TURN")
         self.body.add_widget(self._bullets(TURN_STEPS))
+
+        self.section("TURN STATES AND FLOW")
+        self.body.add_widget(self._turn_flow())
 
         self.section("CARD TYPES")
         for name, text in CARD_TYPES:
@@ -141,6 +190,36 @@ class TutorialScreen(BaseScreen):
                           valign="top", size_hint_y=None, height=dp(18))
             self._wrap(label)
             panel.add_widget(label)
+        return panel
+
+    def _turn_flow(self) -> Panel:
+        """The turn states in order, linked by down arrows."""
+        panel = self._panel()
+        note = Label(text=TURN_FLOW_NOTE, size=theme.FONT_SMALL,
+                     colour=theme.MUTED, wrap=True, halign="left",
+                     valign="top", size_hint_y=None, height=dp(18))
+        self._wrap(note)
+        panel.add_widget(note)
+        for index, (name, text) in enumerate(TURN_STATES, start=1):
+            if index > 1:
+                panel.add_widget(_FlowArrow())
+            row = Panel(size_hint_y=None, colour=theme.PANEL_2,
+                        border=theme.GOLD_DIM,
+                        padding=[dp(10), dp(8)], spacing=dp(2))
+            row.bind(minimum_height=row.setter("height"))
+            head = BoxLayout(size_hint_y=None, height=dp(22), spacing=dp(6))
+            head.add_widget(Label(text=str(index), size=theme.FONT_LABEL,
+                                  colour=theme.GOLD, size_hint_x=None,
+                                  width=dp(18)))
+            head.add_widget(Label(text=name, size=theme.FONT_LABEL,
+                                  colour=theme.GOLD, shorten=True))
+            row.add_widget(head)
+            body = Label(text=text, size=theme.FONT_SMALL, colour=theme.TEXT,
+                         wrap=True, halign="left", valign="top",
+                         size_hint_y=None, height=dp(18))
+            self._wrap(body)
+            row.add_widget(body)
+            panel.add_widget(row)
         return panel
 
     def _entry(self, name: str, text: str, colour=None) -> Panel:

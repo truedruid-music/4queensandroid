@@ -11,6 +11,8 @@ Sizing rules that keep this sane on a phone:
 
 from __future__ import annotations
 
+import os
+
 from kivy.animation import Animation
 from kivy.graphics import (Color, Ellipse, PopMatrix, PushMatrix, Rectangle,
                            RoundedRectangle, Scale)
@@ -425,9 +427,11 @@ class Tappable(ButtonBehavior, Panel):
 class ListRow(Tappable):
     """One tappable row: primary line, optional secondary line, chips on the right."""
 
-    def __init__(self, title="", subtitle="", chips=None, on_tap=None, tint=None, **kwargs):
+    def __init__(self, title="", subtitle="", chips=None, on_tap=None, tint=None,
+                 icon=None, **kwargs):
         self.on_tap = on_tap
         self._selected = False
+        self._icon = None
         # Two lines: the title gets the full width, the meta row below holds the
         # subtitle and the chips. Side by side, the chips leave no room for a
         # deck name.
@@ -441,11 +445,14 @@ class ListRow(Tappable):
         # One line only: a wrapping title pushes the chips off the row.
         line = BoxLayout(orientation="horizontal", size_hint_y=None,
                          height=dp(22), spacing=dp(6))
+        self._line = line
         self._title = Label(text=title, size=theme.FONT_BODY, shorten=True)
         line.add_widget(self._title)
         line.add_widget(Label(text="\u203a", size=theme.FONT_HEADING, colour=theme.DIM,
                               size_hint_x=None, width=dp(14), halign="right"))
         self.add_widget(line)
+        if icon:
+            self.set_icon(icon)
 
         meta = BoxLayout(orientation="horizontal", size_hint_y=None,
                          height=dp(22), spacing=dp(6))
@@ -465,6 +472,26 @@ class ListRow(Tappable):
 
     def set_title(self, text: str) -> None:
         self._title.text = text
+
+    def set_icon(self, source: str, size: float = 28) -> None:
+        """Show a small picture before the title, or hide it when empty."""
+        path = str(source or "")
+        if not path or not os.path.exists(path):
+            if self._icon is not None:
+                self._icon.opacity = 0
+            return
+        if self._icon is None:
+            from kivy.uix.image import Image
+
+            self._icon = Image(source=path, size_hint=(None, 1), width=dp(size),
+                               allow_stretch=True, keep_ratio=True)
+            # BoxLayout lays children out in reverse, so the last child sits
+            # at the left edge of the line.
+            self._line.add_widget(self._icon, index=len(self._line.children))
+        else:
+            self._icon.source = path
+            self._icon.reload()
+        self._icon.opacity = 1
 
     def set_subtitle(self, text: str) -> None:
         if self._subtitle is not None:

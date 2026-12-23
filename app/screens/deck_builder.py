@@ -2,7 +2,8 @@
 
 SP decks only show cards the player owns through SP progress. MP decks show
 every card in the pool, whether owned or not. Both modes have search, type,
-colour and rarity filters, tap-for-details, and the deck rules in the footer.
+colour and cost filters, tap-for-details, a slide-out decklist and the deck
+rules in the footer.
 """
 
 from __future__ import annotations
@@ -44,7 +45,7 @@ COLOURS = (
     ("YELLOW", "Yellow"),
     ("NONE", "No colour"),
 )
-RARITIES = ("ALL", "S+", "S", "A", "B", "C")
+COSTS = ("ALL",) + tuple(data.MANA_CURVE_BINS)
 MODE_TITLES = {"sp": "SP Deck Builder", "mp": "MP Deck Builder"}
 CURVE_BINS = data.MANA_CURVE_BINS
 
@@ -57,6 +58,11 @@ def _copy_cap(card: dict, mode: str) -> int:
         owned = int(card.get("owned") or 0)
         return max(0, min(limit, owned))
     return limit
+
+
+def _card_cost(card: dict) -> int:
+    """Total printed mana cost of a card (the same figure the curve uses)."""
+    return sum(int(value or 0) for value in (card.get("costs") or {}).values())
 
 
 def _card_colours(card: dict) -> set[str]:
@@ -238,6 +244,7 @@ class PowerSheet(Widget):
             row = ListRow(
                 title=power["name"],
                 subtitle=power["text"],
+                icon=power.get("icon") or None,
                 chips=["In use"] if power["id"] == current else None,
                 colour=theme.PANEL_2 if power["id"] == current else theme.BG_SOFT,
                 border=theme.GOLD_DIM if power["id"] == current else theme.LINE,
@@ -434,6 +441,21 @@ class DeckStatsSheet(Widget):
                 name.title(),
                 f"{int(mana.get(name) or 0)} pips  \u00b7  {int(mana_cards.get(name) or 0)} cards"))
 
+        self._body.add_widget(Section(text="MANA SOURCES (ITEMS)"))
+        sources = stats.get("mana_sources") or {}
+        source_order = [name for name in (*theme.MANA_ORDER, "VIOLET")
+                        if int(sources.get(name) or 0)]
+        if not source_order:
+            self._body.add_widget(self._row("From Items", "None", theme.DIM))
+        for name in source_order:
+            self._body.add_widget(self._row(
+                name.title(), str(int(sources.get(name) or 0)),
+                theme.mana_colour(name)))
+        items = int(stats.get("mana_source_items") or 0)
+        if items:
+            self._body.add_widget(self._row(
+                "Items that make mana", str(items), theme.MUTED))
+
         self._body.add_widget(Section(text="MANA CURVE"))
         chart = CurveChart()
         chart.set_counts(stats.get("curve") or {})
@@ -476,6 +498,174 @@ class DeckStatsSheet(Widget):
         return True
 
 
+class DecklistDrawer(Widget):
+    """A live decklist that slides out from the right over the builder.
+
+    Rows are sorted by card type, then mana cost, and wear the card's own
+    colour stripe. The list refreshes while the drawer is open.
+    """
+
+    def __init__(self, on_close, **kwargs):
+        super().__init__(**kwargs)
+        self._on_close = on_close
+        self._sliding = False
+        self._drawer_width = dp(288)
+        with self.canvas.before:
+            self._dim = Color(0, 0, 0, 0)
+            self._scrim = Rectangle(pos=self.pos, size=self.size)
+
+        self._panel = Panel(size_hint=(None, None), radius=0,
+                            padding=[dp(10), dp(8)], spacing=dp(6),
+                            colour=theme.PANEL, border=theme.LINE)
+        self.add_widget(self._panel)
+
+        head = BoxLayout(size_hint_y=None, height=dp(38), spacing=dp(8))
+        head.add_widget(Chip(text="DECKLIST", colour=theme.GOLD))
+        self._count = Label(text=f"0 / {DECK_SIZE}", size=theme.FONT_MICRO,
+                            colour=theme.MUTED, halign="right", shorten=True)
+        head.add_widget(self._count)
+        close = Chip(text="Close", colour=theme.MUTED, min_width=dp(58),
+                     min_height=dp(30))
+        close.bind(on_touch_down=self._tap_close)
+        head.add_widget(close)
+        self._panel.add_widget(head)
+
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
+                            bar_color=(*theme.GOLD_DIM[:3], 0.5))
+        self._list = BoxLayout(orientation="vertical", size_hint_y=None,
+                               spacing=dp(3))
+        self._list.bind(minimum_height=self._list.setter("height"))
+        scroll.add_widget(self._list)
+        self._panel.add_widget(scroll)
+        self.bind(pos=self._sync, size=self._sync)
+
+    def _width(self) -> float:
+        return min(self._drawer_width, self.width * 0.84)
+
+    def _sync(self, *_):
+        self._scrim.pos = self.pos
+        self._scrim.size = self.size
+        width = self._width()
+        self._panel.size = (width, self.height)
+        self._panel.y = self.y
+        if not self._sliding:
+            self._panel.x = self.right - width
+
+    def open_in(self, parent) -> "DecklistDrawer":
+        if self.parent is not parent:
+            parent.add_widget(self)
+        self.pos = parent.pos
+        self.size = parent.size
+        self._sync()
+        self._panel.x = self.right
+        self._dim.rgba = (0, 0, 0, 0)
+        self._sliding = True
+        anim = Animation(x=self.right - self._width(), d=0.18, t="out_cubic")
+        anim.bind(on_complete=self._slide_done)
+        anim.start(self._panel)
+        Animation(a=0.55, d=0.18).start(self._dim)
+        return self
+
+    def close(self, immediate: bool = False) -> None:
+        if self.parent is None:
+            return
+        if immediate:
+            self._sliding = False
+            self.parent.remove_widget(self)
+            return
+        self._sliding = True
+        anim = Animation(x=self.right, d=0.16, t="in_cubic")
+        anim.bind(on_complete=lambda *_a: self._finish_close())
+        anim.start(self._panel)
+        Animation(a=0.0, d=0.16).start(self._dim)
+
+    def _slide_done(self, *_):
+        self._sliding = False
+
+    def _finish_close(self, *_):
+        self._sliding = False
+        if self.parent is not None:
+            self.parent.remove_widget(self)
+
+    def _tap_close(self, chip, touch):
+        if chip.collide_point(*touch.pos) and touch.button == "left":
+            haptics.tap()
+            self._on_close()
+            return True
+        return False
+
+    def set_cards(self, cards, deck_name: str = "") -> "DecklistDrawer":
+        """Fill the list: grouped by type, then mana cost, then name."""
+        self._list.clear_widgets()
+        groups: dict[str, list[tuple[dict, int]]] = {}
+        total = 0
+        for card, qty in cards or []:
+            qty = int(qty or 0)
+            if qty <= 0:
+                continue
+            kind = str(card.get("type") or "").upper() or "OTHER"
+            groups.setdefault(kind, []).append((card, qty))
+            total += qty
+        self._count.text = f"{total} / {DECK_SIZE}"
+        if not groups:
+            self._list.add_widget(Label(
+                text="No cards in the deck yet.", size=theme.FONT_SMALL,
+                colour=theme.DIM, size_hint_y=None, height=dp(40)))
+            return self
+        labels = {"HEROINE": "Heroines", "ACTION": "Actions", "EVENT": "Events",
+                  "ITEM": "Items", "CHARM": "Charms"}
+        order = ([kind for kind in data.CARD_TYPE_ORDER if kind in groups]
+                 + sorted(kind for kind in groups
+                          if kind not in data.CARD_TYPE_ORDER))
+        for kind in order:
+            rows = groups[kind]
+            count = sum(qty for _card, qty in rows)
+            self._list.add_widget(Section(
+                text=f"{labels.get(kind, kind.title()).upper()}  \u00b7  {count}"))
+            rows.sort(key=lambda item: (_card_cost(item[0])
+                                        + int(item[0].get("girl_cost") or 0),
+                                        str(item[0].get("name") or "").lower()))
+            for card, qty in rows:
+                self._list.add_widget(self._card_row(card, qty))
+        return self
+
+    @staticmethod
+    def _card_row(card: dict, qty: int) -> Panel:
+        row = Panel(orientation="horizontal", size_hint_y=None, height=dp(42),
+                    padding=[dp(8), dp(4)], spacing=dp(6),
+                    colour=theme.BG_SOFT, border=theme.LINE,
+                    tint=theme.card_colours(card.get("costs"), card.get("type"),
+                                            card.get("text")))
+        row.add_widget(Label(text=str(card.get("name") or "Card"),
+                             size=theme.FONT_SMALL, colour=theme.TEXT,
+                             shorten=True))
+        row.add_widget(Label(text=f"x{int(qty)}", size=theme.FONT_MICRO,
+                             colour=theme.GOLD, halign="right", shorten=True,
+                             size_hint_x=None, width=dp(24)))
+        costs = card.get("costs") or {}
+        girl = int(card.get("girl_cost") or 0)
+        if costs or girl:
+            from app.match.view import ManaCost
+
+            row.add_widget(ManaCost(costs, girl))
+        else:
+            row.add_widget(Label(text="0", size=theme.FONT_MICRO,
+                                 colour=theme.MUTED, halign="right",
+                                 size_hint_x=None, width=dp(14)))
+        return row
+
+    def on_touch_down(self, touch):
+        if self._sliding:
+            return True
+        if self._panel.collide_point(*touch.pos):
+            super().on_touch_down(touch)
+            return True
+        if touch.button == "left":
+            haptics.tap()
+            self._on_close()
+        return True
+
+
 class DeckBuilderScreen(BaseScreen):
     heading = "Deck Builder"
     back_target = "decks"
@@ -494,15 +684,17 @@ class DeckBuilderScreen(BaseScreen):
         self._power_sheet = None
         self._card_sheet = None
         self._stats_sheet = None
+        self._decklist = None
+        self._decklist_open = False
 
         self._search = ""
         self._type_filter = "ALL"
         self._colour_filter = "ALL"
-        self._rarity_filter = "ALL"
+        self._cost_filter = "ALL"
         self._owned_only = False
         self._type_chips: dict[str, Chip] = {}
         self._colour_chips: dict[str, Chip] = {}
-        self._rarity_chips: dict[str, Chip] = {}
+        self._cost_chips: dict[str, Chip] = {}
 
         name_panel = Panel(size_hint_y=None, height=dp(48), padding=[dp(10), dp(6)])
         # An empty background image: the panel behind it is the field.
@@ -573,9 +765,9 @@ class DeckBuilderScreen(BaseScreen):
         self._type_box, self._type_chips = self._filter_row(
             "type", [(value, TYPE_LABELS[value]) for value in TYPES])
         self._colour_box, self._colour_chips = self._filter_row("colour", COLOURS)
-        self._rarity_box, self._rarity_chips = self._filter_row(
-            "rarity", [(value, "Any rarity" if value == "ALL" else value)
-                       for value in RARITIES])
+        self._cost_box, self._cost_chips = self._filter_row(
+            "cost", [(value, "Any cost" if value == "ALL" else value)
+                     for value in COSTS])
         self._owned_chip = Chip(text="Owned only", colour=theme.GOLD,
                                 min_height=dp(26))
         self._owned_chip.bind(on_touch_down=self._tap_owned)
@@ -584,6 +776,11 @@ class DeckBuilderScreen(BaseScreen):
         self._result_label = Label(text="", size=theme.FONT_MICRO,
                                    colour=theme.MUTED, shorten=True)
         result_row.add_widget(self._result_label)
+        self._decklist_chip = Chip(text="DECKLIST", colour=theme.GOLD,
+                                   min_height=dp(24))
+        self._decklist_chip.color = theme.GOLD
+        self._decklist_chip.bind(on_touch_down=self._tap_decklist)
+        result_row.add_widget(self._decklist_chip)
         self._stats_chip = Chip(text="STATS", colour=theme.GOLD, min_height=dp(24))
         self._stats_chip.color = theme.GOLD
         self._stats_chip.bind(on_touch_down=self._tap_stats)
@@ -629,6 +826,7 @@ class DeckBuilderScreen(BaseScreen):
         self._close_powers()
         self._close_card()
         self._close_stats()
+        self._close_decklist(immediate=True)
         powers = data.deck_powers()
         fallback = powers[0]["id"] if powers else ""
         self._full_pool = data.cards(owned_only=False)
@@ -666,7 +864,7 @@ class DeckBuilderScreen(BaseScreen):
         self._search_input.text = ""
         self._type_filter = "ALL"
         self._colour_filter = "ALL"
-        self._rarity_filter = "ALL"
+        self._cost_filter = "ALL"
         self._owned_only = False
         self._sync_owned_chip()
         self._paint_filters()
@@ -679,10 +877,10 @@ class DeckBuilderScreen(BaseScreen):
     def _sync_owned_chip(self) -> None:
         if self._mode == "mp":
             if self._owned_chip.parent is None:
-                self._rarity_box.add_widget(self._owned_chip)
+                self._cost_box.add_widget(self._owned_chip)
         else:
-            if self._owned_chip.parent is self._rarity_box:
-                self._rarity_box.remove_widget(self._owned_chip)
+            if self._owned_chip.parent is self._cost_box:
+                self._cost_box.remove_widget(self._owned_chip)
             self._owned_only = False
 
     def _refresh_power_row(self) -> None:
@@ -692,6 +890,7 @@ class DeckBuilderScreen(BaseScreen):
         text = chosen.get("text") or "Tap to choose a power."
         self._power_row.set_title(f"Deck power: {name}")
         self._power_row.set_subtitle(text)
+        self._power_row.set_icon(chosen.get("icon") or "")
 
     # ── filters and search ──────────────────────────────────────────────────
     def _paint_filters(self) -> None:
@@ -699,8 +898,8 @@ class DeckBuilderScreen(BaseScreen):
             self._paint_chip(chip, value == self._type_filter)
         for value, chip in self._colour_chips.items():
             self._paint_chip(chip, value == self._colour_filter)
-        for value, chip in self._rarity_chips.items():
-            self._paint_chip(chip, value == self._rarity_filter)
+        for value, chip in self._cost_chips.items():
+            self._paint_chip(chip, value == self._cost_filter)
         self._paint_chip(self._owned_chip, self._mode == "mp" and self._owned_only)
         active = self._filters_active()
         self._reset_chip.color = theme.GOLD if active else theme.DIM
@@ -713,7 +912,7 @@ class DeckBuilderScreen(BaseScreen):
         return bool(self._search
                     or self._type_filter != "ALL"
                     or self._colour_filter != "ALL"
-                    or self._rarity_filter != "ALL"
+                    or self._cost_filter != "ALL"
                     or (self._mode == "mp" and self._owned_only))
 
     def _unfocus(self) -> None:
@@ -744,8 +943,8 @@ class DeckBuilderScreen(BaseScreen):
             self._type_filter = value
         elif key == "colour":
             self._colour_filter = value
-        elif key == "rarity":
-            self._rarity_filter = value
+        elif key == "cost":
+            self._cost_filter = value
         self._paint_filters()
         self._fill_list()
         return True
@@ -771,7 +970,7 @@ class DeckBuilderScreen(BaseScreen):
         self._search_input.text = ""
         self._type_filter = "ALL"
         self._colour_filter = "ALL"
-        self._rarity_filter = "ALL"
+        self._cost_filter = "ALL"
         self._owned_only = False
         self._paint_filters()
         self._fill_list()
@@ -795,6 +994,51 @@ class DeckBuilderScreen(BaseScreen):
 
     def _close_stats(self) -> None:
         self.hide_sheet(getattr(self, "_stats_sheet", None))
+
+    # ── the live decklist ────────────────────────────────────────────────
+    def _tap_decklist(self, chip, touch):
+        if not chip.collide_point(*touch.pos) or touch.button != "left":
+            return False
+        haptics.tap()
+        self._unfocus()
+        if self._decklist_open:
+            self._close_decklist()
+        else:
+            self._open_decklist()
+        return True
+
+    def _decklist_cards(self) -> list[tuple[dict, int]]:
+        """(card, copies) for every card in the deck as it is now."""
+        rows = []
+        for key, qty in self._cards.items():
+            qty = int(qty or 0)
+            if qty <= 0:
+                continue
+            card = self._all_by_key.get(key) or self._by_key.get(key)
+            if card is None:
+                _set_id, number = data._key_parts(key)
+                card = {"name": f"Card {number}", "type": "", "costs": {},
+                        "girl_cost": 0, "text": ""}
+            rows.append((card, qty))
+        return rows
+
+    def _open_decklist(self) -> None:
+        if self._decklist is None:
+            self._decklist = DecklistDrawer(on_close=self._close_decklist)
+        self._decklist.set_cards(self._decklist_cards(), self._name_input.text)
+        self._decklist.open_in(self)
+        self._decklist_open = True
+
+    def _close_decklist(self, immediate: bool = False) -> None:
+        self._decklist_open = False
+        drawer = getattr(self, "_decklist", None)
+        if drawer is not None:
+            drawer.close(immediate=immediate)
+
+    def _refresh_decklist(self) -> None:
+        if self._decklist_open and self._decklist is not None:
+            self._decklist.set_cards(self._decklist_cards(),
+                                     self._name_input.text)
 
     def _refresh_stats_view(self) -> None:
         if not hasattr(self, "_curve"):
@@ -827,8 +1071,12 @@ class DeckBuilderScreen(BaseScreen):
         if self._type_filter != "ALL":
             if str(card.get("type") or "").upper() != self._type_filter:
                 return False
-        if self._rarity_filter != "ALL":
-            if str(card.get("rarity") or "").upper() != self._rarity_filter:
+        if self._cost_filter != "ALL":
+            cost = _card_cost(card)
+            if self._cost_filter == "6+":
+                if cost < 6:
+                    return False
+            elif cost != int(self._cost_filter):
                 return False
         if self._colour_filter != "ALL":
             colours = _card_colours(card)
@@ -935,6 +1183,7 @@ class DeckBuilderScreen(BaseScreen):
             row.set_count(new, card)
         self._refresh_footer()
         self._refresh_stats_view()
+        self._refresh_decklist()
 
     # ── the card details ───────────────────────────────────────────────────
     def _open_card(self, card: dict) -> None:
@@ -1007,6 +1256,9 @@ class DeckBuilderScreen(BaseScreen):
         self._save.set_accent(total == DECK_SIZE and not issues)
 
     def on_back_pressed(self) -> bool:
+        if self._decklist_open:
+            self._close_decklist()
+            return True
         power = getattr(self, "_power_sheet", None)
         if power is not None and power.parent is self:
             self._close_powers()
@@ -1028,4 +1280,5 @@ class DeckBuilderScreen(BaseScreen):
             self._note.text = str(result["error"])
             return
         print(f"[deck] saved deck {result.get('id')} ({self._mode})")
+        self._close_decklist(immediate=True)
         self.nav("decks")

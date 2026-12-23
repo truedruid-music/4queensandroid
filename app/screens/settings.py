@@ -7,7 +7,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.slider import Slider
 
 from app import audio, storage, theme
-from app.kit import Label, Panel
+from app.kit import Label, ListRow, Panel
 from app.screens.base import BaseScreen
 
 
@@ -27,6 +27,13 @@ class SettingsScreen(BaseScreen):
             "Sound effects", self._sfx_percent(), self._set_sfx,
         )
         self._loading = False
+
+        self.section("MUSIC")
+        self.body.add_widget(ListRow(
+            title="Music",
+            subtitle="Turn unlocked songs on or off",
+            on_tap=lambda _row: self.nav and self.nav("music"),
+        ))
 
         self.section("ABOUT")
         about = Panel(size_hint_y=None, height=dp(96))

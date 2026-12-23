@@ -11,12 +11,14 @@ knowing where the value came from.
 from __future__ import annotations
 
 import os
+import re
 import sys
 import xml.etree.ElementTree as ET
 
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE_DIR = os.path.join(APP_DIR, "engine")
 HOLO_ASSET_DIR = os.path.join(APP_DIR, "assets", "holofx")
+POWER_ICON_DIR = os.path.join(APP_DIR, "assets", "powers")
 CARDBACK_ASSET_DIR = os.path.join(APP_DIR, "assets", "cardbacks")
 DEFAULT_CARDBACK_ASSET = os.path.join(APP_DIR, "assets", "cardback.jpg")
 if ENGINE_DIR not in sys.path:
@@ -383,21 +385,24 @@ def pack_offer() -> dict:
     }
 
 
-def buy_pack() -> dict:
-    """Buy one pack with gold. Returns the new balance, or an error string."""
+def buy_pack(count: int = 1) -> dict:
+    """Buy one or more packs with gold. Returns the new balance, or an error."""
     card_economy, _game_assets, _loader = _engine()
     offer = pack_offer()
+    count = max(1, _int(count))
+    total = offer["price"] * count
     balance = currency()
-    if balance < offer["price"]:
-        return {"error": f"Need {offer['price'] - balance} more gold."}
+    if balance < total:
+        return {"error": f"Need {total - balance} more gold."}
     try:
-        balance = card_economy.add_currency(-offer["price"])
-        held = card_economy.add_inventory_item(PACK_ITEM, 1)
+        balance = card_economy.add_currency(-total)
+        held = card_economy.add_inventory_item(PACK_ITEM, count)
     except Exception as exc:
         print(f"[data] buy pack failed: {exc}")
         return {"error": str(exc)}
     return {"ok": True, "balance": int(balance), "held": _int(held),
-            "name": offer["name"], "price": offer["price"]}
+            "name": offer["name"], "price": total, "count": count,
+            "unit_price": offer["price"]}
 
 
 def open_pack() -> dict:
@@ -465,21 +470,24 @@ def silver_key_count() -> int:
         return 0
 
 
-def buy_silver_key() -> dict:
-    """Buy one Silver Key with gold. Returns the new balance, or an error."""
+def buy_silver_key(count: int = 1) -> dict:
+    """Buy one or more Silver Keys with gold. Returns the balance, or an error."""
     card_economy, _game_assets, _loader = _engine()
     offer = silver_key_offer()
+    count = max(1, _int(count))
+    total = offer["price"] * count
     balance = currency()
-    if balance < offer["price"]:
-        return {"error": f"Need {offer['price'] - balance} more gold."}
+    if balance < total:
+        return {"error": f"Need {total - balance} more gold."}
     try:
-        balance = card_economy.add_currency(-offer["price"])
-        held = card_economy.add_inventory_item(SILVER_KEY_ITEM, 1)
+        balance = card_economy.add_currency(-total)
+        held = card_economy.add_inventory_item(SILVER_KEY_ITEM, count)
     except Exception as exc:
         print(f"[data] buy silver key failed: {exc}")
         return {"error": str(exc)}
     return {"ok": True, "balance": int(balance), "held": _int(held),
-            "name": offer["name"], "price": offer["price"]}
+            "name": offer["name"], "price": total, "count": count,
+            "unit_price": offer["price"]}
 
 
 def _gift_summary(item_id: str) -> dict | None:
@@ -597,6 +605,21 @@ def add_item(item_id: str, quantity: int = 1) -> int:
     return int(card_economy.add_inventory_item(item_id, int(quantity)))
 
 
+def power_icon(power_id: str) -> str:
+    """Phone asset path for a power's symbol, or "" when it has none."""
+    try:
+        import deck_power_loader
+
+        filename = deck_power_loader.icon_filename(
+            deck_power_loader.resolve_power(power_id))
+    except Exception:
+        return ""
+    if not filename:
+        return ""
+    path = os.path.join(POWER_ICON_DIR, filename)
+    return path if os.path.exists(path) else ""
+
+
 def deck_powers() -> list[dict]:
     """The deck powers a player deck may use: name, display name, rule text."""
     _card_economy, _game_assets, _loader = _engine()
@@ -611,6 +634,7 @@ def deck_powers() -> list[dict]:
                 "id": name,
                 "name": deck_power_loader.display_name(name),
                 "text": deck_power_loader.text_of(name),
+                "icon": power_icon(name),
                 # The cost draws as colour-coded rows in the match deck sheet.
                 "cost": dict(deck_power_loader.cost_of(name) or {}),
             })
@@ -703,6 +727,24 @@ RARITY_ORDER = ("S+", "S", "A", "B", "C")
 MANA_CURVE_BINS = ("0", "1", "2", "3", "4", "5", "6+")
 HEROINE_COST_MINIMUM = 13
 
+# Words an Item uses to name the mana it makes.
+ITEM_MANA_WORDS = (
+    ("WHITE", "white"),
+    ("BLACK", "black"),
+    ("BLUE", "blue"),
+    ("GREEN", "green"),
+    ("PINK", "pink"),
+    ("YELLOW", "yellow"),
+    ("VIOLET", "violet"),
+)
+
+
+def item_mana_colours(text: str) -> list[str]:
+    """Mana colours an Item's rules text names, in a stable order."""
+    lowered = str(text or "").lower()
+    return [colour for colour, word in ITEM_MANA_WORDS
+            if re.search(rf"\b{word}\b", lowered)]
+
 
 def deck_stats(card_counts: dict, pool: list[dict] | None = None) -> dict:
     """Numbers for the deck builder: types, mana pips, curve and heroines.
@@ -722,6 +764,8 @@ def deck_stats(card_counts: dict, pool: list[dict] | None = None) -> dict:
         "mana": {},
         "mana_cards": {},
         "mana_total": 0,
+        "mana_sources": {},
+        "mana_source_items": 0,
         "curve": {label: 0 for label in MANA_CURVE_BINS},
         "paid": 0,
         "free": 0,
@@ -748,6 +792,13 @@ def deck_stats(card_counts: dict, pool: list[dict] | None = None) -> dict:
         stats["types"][kind] = stats["types"].get(kind, 0) + qty
         if rarity:
             stats["rarities"][rarity] = stats["rarities"].get(rarity, 0) + qty
+        if kind == "ITEM":
+            produced = item_mana_colours(card.get("text"))
+            if produced:
+                stats["mana_source_items"] += qty
+            for colour in produced:
+                stats["mana_sources"][colour] = (
+                    stats["mana_sources"].get(colour, 0) + qty)
         cost = 0
         for name, amount in (card.get("costs") or {}).items():
             amount = _int(amount)
@@ -1526,3 +1577,73 @@ def overview() -> dict:
         "decks": len(decks()),
         "opponents": len(opponents()),
     }
+
+
+# ── Music ───────────────────────────────────────────────────────────────────
+
+def music_tracks() -> list[dict]:
+    """The background songs, with unlocked and on/off state for each one."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        import unlockables_data
+
+        tracks = list(unlockables_data.MUSIC_TRACKS)
+    except Exception as exc:
+        print(f"[data] music list failed: {exc}")
+        return []
+    try:
+        unlocked = set(card_economy.get_unlocked_items() or set())
+    except Exception as exc:
+        print(f"[data] music unlocks failed: {exc}")
+        unlocked = set()
+    try:
+        saved = set(card_economy.load_active_playlist() or [])
+    except Exception as exc:
+        print(f"[data] music playlist read failed: {exc}")
+        saved = set()
+    from app.audio import music_path
+
+    rows = []
+    for item in tracks:
+        track_id = str(item.get("id") or "")
+        path = music_path(track_id)
+        is_open = bool(path) and unlockables_data.is_unlocked(track_id, unlocked)
+        rows.append({
+            "id": track_id,
+            "name": str(item.get("name") or track_id),
+            "description": str(item.get("description") or ""),
+            "unlock_type": str(item.get("unlock_type") or "default"),
+            "unlocked": is_open,
+            "active": is_open and track_id in saved,
+            "path": path,
+        })
+    return rows
+
+
+def music_playlist() -> list[str]:
+    """The song IDs to play now: unlocked and switched on."""
+    return [row["id"] for row in music_tracks() if row.get("active")]
+
+
+def save_music_playlist(active_ids) -> list[str]:
+    """Save the toggles. Locked songs keep their old saved state."""
+    card_economy, _game_assets, _loader = _engine()
+    wanted = {str(track_id) for track_id in (active_ids or [])}
+    try:
+        old = set(card_economy.load_active_playlist() or [])
+    except Exception:
+        old = set()
+    rows = music_tracks()
+    saved = []
+    for row in rows:
+        track_id = row["id"]
+        if row.get("unlocked"):
+            if track_id in wanted:
+                saved.append(track_id)
+        elif track_id in old:
+            saved.append(track_id)
+    try:
+        card_economy.save_active_playlist(saved)
+    except Exception as exc:
+        print(f"[data] music save failed: {exc}")
+    return music_playlist()
