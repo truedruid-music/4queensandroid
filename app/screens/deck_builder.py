@@ -2,8 +2,9 @@
 
 SP decks only show cards the player owns through SP progress. MP decks show
 every card in the pool, whether owned or not. Both modes have search, type,
-colour and cost filters, tap-for-details, a slide-out decklist and the deck
-rules in the footer.
+colour and cost filters, tap-for-details, a slide-out decklist whose cards
+can be selected and have copies added or removed, and the deck rules in the
+footer.
 """
 
 from __future__ import annotations
@@ -48,6 +49,7 @@ COLOURS = (
 COSTS = ("ALL",) + tuple(data.MANA_CURVE_BINS)
 MODE_TITLES = {"sp": "SP Deck Builder", "mp": "MP Deck Builder"}
 CURVE_BINS = data.MANA_CURVE_BINS
+DECKLIST_HINT = "Tap a card for details  \u00b7  \u2212 / + change copies"
 
 
 def _copy_cap(card: dict, mode: str) -> int:
@@ -498,17 +500,132 @@ class DeckStatsSheet(Widget):
         return True
 
 
+class DecklistRow(Tappable):
+    """One card in the decklist: tap to select it, minus and plus change copies."""
+
+    def __init__(self, card: dict, count: int, mode: str, on_step, on_select,
+                 selected: bool = False, **kwargs):
+        self._card = card
+        self._mode = mode
+        self._count = int(count or 0)
+        self._on_select = on_select
+        self._selected = False
+        kwargs.setdefault("orientation", "horizontal")
+        kwargs.setdefault("size_hint_y", None)
+        kwargs.setdefault("height", dp(58))
+        kwargs.setdefault("padding", [dp(8), dp(5)])
+        kwargs.setdefault("spacing", dp(6))
+        kwargs.setdefault("colour", theme.BG_SOFT)
+        kwargs.setdefault("border", theme.LINE)
+        kwargs.setdefault("tint", theme.card_colours(card.get("costs"), card.get("type"),
+                                                     card.get("text")))
+        super().__init__(**kwargs)
+
+        left = BoxLayout(orientation="vertical", spacing=dp(2))
+        self._left = left
+        # The name and its copy count sit together on the top line. The name
+        # keeps its natural width beside the count, and shortens only when the
+        # pair will not fit.
+        self._name_label = Label(text=str(card.get("name") or "Card"),
+                                 size=theme.FONT_SMALL, colour=theme.TEXT,
+                                 shorten=True, shorten_from="right",
+                                 size_hint_x=None)
+        self._count_label = Label(text="", size=theme.FONT_SMALL, colour=theme.GOLD,
+                                  size_hint_x=None, width=dp(22), halign="left")
+        top = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(20),
+                        spacing=dp(5))
+        top.add_widget(self._name_label)
+        top.add_widget(self._count_label)
+        left.add_widget(top)
+        meta = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(18),
+                         spacing=dp(5))
+        costs = card.get("costs") or {}
+        girl = int(card.get("girl_cost") or 0)
+        if costs or girl:
+            from app.match.view import ManaCost
+
+            meta.add_widget(ManaCost(costs, girl))
+        else:
+            meta.add_widget(Label(text="0", size=theme.FONT_MICRO, colour=theme.MUTED))
+        kind = str(card.get("type") or "").title()
+        if kind:
+            meta.add_widget(Label(text=kind, size=theme.FONT_MICRO,
+                                  colour=theme.MUTED, shorten=True))
+        left.add_widget(meta)
+        self.add_widget(left)
+
+        box = BoxLayout(size_hint_x=None, spacing=dp(4))
+        box.bind(minimum_width=box.setter("width"))
+        self._minus = Stepper("\u2212", lambda: on_step(card, -1))
+        self._plus = Stepper("+", lambda: on_step(card, 1))
+        box.add_widget(self._minus)
+        box.add_widget(self._plus)
+        self.add_widget(box)
+        left.bind(width=self._fit_name)
+        self.set_count(count, card)
+        self.set_selected(selected)
+
+    def _fit_name(self, *_):
+        """Keep the count just after the name, cutting the name when it is long."""
+        try:
+            natural = self._name_label.get_extents(self._name_label.text)[2]
+        except Exception:
+            natural = self._left.width
+        room = max(dp(32), self._left.width - self._count_label.width - dp(5))
+        self._name_label.width = min(room, max(dp(24), natural))
+
+    def tap_action(self):
+        self.set_selected(True)
+        if self._on_select:
+            self._on_select(self._card)
+
+    def press_look(self):
+        self.set_colour(theme.PANEL_3)
+
+    def rest_look(self):
+        self._paint_row()
+
+    def _paint_row(self) -> None:
+        if self._selected:
+            self.set_colour(theme.PANEL_2)
+            self.set_border(theme.GOLD)
+        else:
+            self.set_colour(theme.BG_SOFT)
+            self.set_border(theme.GOLD_DIM if self._count else theme.LINE)
+
+    def set_selected(self, selected: bool) -> None:
+        """Mark this row as the picked card: gold edge, lighter plate."""
+        self._selected = bool(selected)
+        self._paint_row()
+
+    def set_count(self, count: int, card: dict) -> None:
+        self._card = card
+        self._count = int(count or 0)
+        cap = _copy_cap(card, self._mode)
+        self._count_label.text = f"x{self._count}"
+        self._fit_name()
+        self._plus.opacity = 0.42 if self._count >= cap else 1.0
+        self._minus.opacity = 0.42 if self._count <= 0 else 1.0
+        self._paint_row()
+
+
 class DecklistDrawer(Widget):
     """A live decklist that slides out from the right over the builder.
 
     Rows are sorted by card type, then mana cost, and wear the card's own
-    colour stripe. The list refreshes while the drawer is open.
+    colour stripe. Each row can be picked for the card details, and its minus
+    and plus buttons add or remove a copy. The list refreshes while the drawer
+    is open and keeps its place.
     """
 
-    def __init__(self, on_close, **kwargs):
+    def __init__(self, on_close, on_step=None, on_select=None, **kwargs):
         super().__init__(**kwargs)
         self._on_close = on_close
+        self._on_step = on_step
+        self._on_select = on_select
         self._sliding = False
+        self._selected_key = None
+        self._rows: dict[str, DecklistRow] = {}
         self._drawer_width = dp(288)
         with self.canvas.before:
             self._dim = Color(0, 0, 0, 0)
@@ -530,13 +647,18 @@ class DecklistDrawer(Widget):
         head.add_widget(close)
         self._panel.add_widget(head)
 
-        scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
-                            bar_color=(*theme.GOLD_DIM[:3], 0.5))
+        self._hint = Label(text=DECKLIST_HINT, size=theme.FONT_MICRO,
+                           colour=theme.MUTED, size_hint_y=None, height=dp(16),
+                           shorten=True)
+        self._panel.add_widget(self._hint)
+
+        self._scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
+                                  bar_color=(*theme.GOLD_DIM[:3], 0.5))
         self._list = BoxLayout(orientation="vertical", size_hint_y=None,
                                spacing=dp(3))
         self._list.bind(minimum_height=self._list.setter("height"))
-        scroll.add_widget(self._list)
-        self._panel.add_widget(scroll)
+        self._scroll.add_widget(self._list)
+        self._panel.add_widget(self._scroll)
         self.bind(pos=self._sync, size=self._sync)
 
     def _width(self) -> float:
@@ -557,6 +679,7 @@ class DecklistDrawer(Widget):
         self.pos = parent.pos
         self.size = parent.size
         self._sync()
+        self._scroll.scroll_y = 1
         self._panel.x = self.right
         self._dim.rgba = (0, 0, 0, 0)
         self._sliding = True
@@ -571,6 +694,7 @@ class DecklistDrawer(Widget):
             return
         if immediate:
             self._sliding = False
+            self._reset_pick()
             self.parent.remove_widget(self)
             return
         self._sliding = True
@@ -584,8 +708,13 @@ class DecklistDrawer(Widget):
 
     def _finish_close(self, *_):
         self._sliding = False
+        self._reset_pick()
         if self.parent is not None:
             self.parent.remove_widget(self)
+
+    def _reset_pick(self) -> None:
+        self._selected_key = None
+        self._set_hint("")
 
     def _tap_close(self, chip, touch):
         if chip.collide_point(*touch.pos) and touch.button == "left":
@@ -594,9 +723,12 @@ class DecklistDrawer(Widget):
             return True
         return False
 
-    def set_cards(self, cards, deck_name: str = "") -> "DecklistDrawer":
+    def set_cards(self, cards, deck_name: str = "",
+                  mode: str = "sp") -> "DecklistDrawer":
         """Fill the list: grouped by type, then mana cost, then name."""
+        scroll_y = self._scroll.scroll_y
         self._list.clear_widgets()
+        self._rows = {}
         groups: dict[str, list[tuple[dict, int]]] = {}
         total = 0
         for card, qty in cards or []:
@@ -607,6 +739,10 @@ class DecklistDrawer(Widget):
             groups.setdefault(kind, []).append((card, qty))
             total += qty
         self._count.text = f"{total} / {DECK_SIZE}"
+        present = {data._card_key(card) for rows in groups.values()
+                   for card, _qty in rows}
+        if self._selected_key not in present:
+            self._selected_key = None
         if not groups:
             self._list.add_widget(Label(
                 text="No cards in the deck yet.", size=theme.FONT_SMALL,
@@ -626,33 +762,38 @@ class DecklistDrawer(Widget):
                                         + int(item[0].get("girl_cost") or 0),
                                         str(item[0].get("name") or "").lower()))
             for card, qty in rows:
-                self._list.add_widget(self._card_row(card, qty))
+                key = data._card_key(card)
+                row = DecklistRow(card, qty, mode, on_step=self._step_card,
+                                  on_select=self._select,
+                                  selected=key == self._selected_key)
+                self._rows[key] = row
+                self._list.add_widget(row)
+        # A change made from this list keeps the drawer at the same place.
+        self._scroll.scroll_y = scroll_y
+        Clock.schedule_once(lambda _dt: setattr(self._scroll, "scroll_y", scroll_y), 0)
         return self
 
-    @staticmethod
-    def _card_row(card: dict, qty: int) -> Panel:
-        row = Panel(orientation="horizontal", size_hint_y=None, height=dp(42),
-                    padding=[dp(8), dp(4)], spacing=dp(6),
-                    colour=theme.BG_SOFT, border=theme.LINE,
-                    tint=theme.card_colours(card.get("costs"), card.get("type"),
-                                            card.get("text")))
-        row.add_widget(Label(text=str(card.get("name") or "Card"),
-                             size=theme.FONT_SMALL, colour=theme.TEXT,
-                             shorten=True))
-        row.add_widget(Label(text=f"x{int(qty)}", size=theme.FONT_MICRO,
-                             colour=theme.GOLD, halign="right", shorten=True,
-                             size_hint_x=None, width=dp(24)))
-        costs = card.get("costs") or {}
-        girl = int(card.get("girl_cost") or 0)
-        if costs or girl:
-            from app.match.view import ManaCost
+    def _set_hint(self, message: str = "") -> None:
+        """The line under the title: a copy-limit note, or the how-to hint."""
+        self._hint.text = str(message) if message else DECKLIST_HINT
+        self._hint.color = theme.GOLD if message else theme.MUTED
 
-            row.add_widget(ManaCost(costs, girl))
-        else:
-            row.add_widget(Label(text="0", size=theme.FONT_MICRO,
-                                 colour=theme.MUTED, halign="right",
-                                 size_hint_x=None, width=dp(14)))
-        return row
+    def _select(self, card: dict) -> None:
+        """Pick one card: a gold edge on its row, then its details sheet."""
+        key = data._card_key(card)
+        self._selected_key = key
+        for row_key, row in self._rows.items():
+            row.set_selected(row_key == key)
+        self._set_hint("")
+        if self._on_select is not None:
+            self._on_select(card)
+
+    def _step_card(self, card: dict, delta: int) -> None:
+        """Ask the builder to add or remove a copy, and show any limit note."""
+        message = ""
+        if self._on_step is not None:
+            message = self._on_step(card, delta) or ""
+        self._set_hint(message)
 
     def on_touch_down(self, touch):
         if self._sliding:
@@ -1024,8 +1165,11 @@ class DeckBuilderScreen(BaseScreen):
 
     def _open_decklist(self) -> None:
         if self._decklist is None:
-            self._decklist = DecklistDrawer(on_close=self._close_decklist)
-        self._decklist.set_cards(self._decklist_cards(), self._name_input.text)
+            self._decklist = DecklistDrawer(on_close=self._close_decklist,
+                                            on_step=self._step,
+                                            on_select=self._open_card)
+        self._decklist.set_cards(self._decklist_cards(), self._name_input.text,
+                                 self._mode)
         self._decklist.open_in(self)
         self._decklist_open = True
 
@@ -1038,7 +1182,7 @@ class DeckBuilderScreen(BaseScreen):
     def _refresh_decklist(self) -> None:
         if self._decklist_open and self._decklist is not None:
             self._decklist.set_cards(self._decklist_cards(),
-                                     self._name_input.text)
+                                     self._name_input.text, self._mode)
 
     def _refresh_stats_view(self) -> None:
         if not hasattr(self, "_curve"):
@@ -1156,7 +1300,8 @@ class DeckBuilderScreen(BaseScreen):
         scroll.scroll_y = 1
         Clock.schedule_once(lambda _dt: setattr(scroll, "scroll_y", 1), 0)
 
-    def _step(self, card: dict, delta: int) -> None:
+    def _step(self, card: dict, delta: int) -> str:
+        """Add or remove copies. Returns a limit note, or "" when it worked."""
         key = data._card_key(card)
         number = card["number"]
         current = self._cards.get(key, 0)
@@ -1165,14 +1310,15 @@ class DeckBuilderScreen(BaseScreen):
         if delta > 0 and current >= cap:
             kind = str(card.get("type") or "").upper()
             if self._mode == "sp" and int(card.get("owned") or 0) <= 0:
-                self._note.text = f"{name} is not owned in SP."
+                note = f"{name} is not owned in SP."
             elif kind == "HEROINE" and cap == 1:
-                self._note.text = f"{name}: a Heroine can only have 1 copy."
+                note = f"{name}: a Heroine can only have 1 copy."
             elif self._mode == "sp" and cap < MAX_COPIES:
-                self._note.text = f"{name}: only {cap} owned in SP."
+                note = f"{name}: only {cap} owned in SP."
             else:
-                self._note.text = f"{name}: {cap} copies is the limit."
-            return
+                note = f"{name}: {cap} copies is the limit."
+            self._note.text = note
+            return note
         new = max(0, min(cap, current + delta))
         if new:
             self._cards[key] = new
@@ -1184,6 +1330,7 @@ class DeckBuilderScreen(BaseScreen):
         self._refresh_footer()
         self._refresh_stats_view()
         self._refresh_decklist()
+        return ""
 
     # ── the card details ───────────────────────────────────────────────────
     def _open_card(self, card: dict) -> None:
@@ -1256,6 +1403,15 @@ class DeckBuilderScreen(BaseScreen):
         self._save.set_accent(total == DECK_SIZE and not issues)
 
     def on_back_pressed(self) -> bool:
+        sheet = self._shown_sheet
+        if sheet is not None and sheet.parent is self:
+            if sheet is self._card_sheet:
+                self._close_card()
+            elif sheet is self._stats_sheet:
+                self._close_stats()
+            else:
+                self.hide_sheet(sheet)
+            return True
         if self._decklist_open:
             self._close_decklist()
             return True

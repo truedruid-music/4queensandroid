@@ -191,7 +191,9 @@ affection, and opens their card art. Giving a gift is not wired yet.
 The Deck Builder filters cards by type, colour and mana cost (0-6+), and
 shows the deck's mana sources from its Items in the STATS sheet. A DECKLIST
 chip slides out a live list from the right, grouped by type and mana cost with
-each card's colour stripe and symbols. Deck Power icons from
+each card's colour stripe and symbols. Tap a card in the decklist to select it
+and open its details, or use its − and + buttons to add or remove a copy
+without closing the drawer. Deck Power icons from
 `card_art/flats/pngs/*_FX.png` (built into `assets/powers/` by
 `tools/build_assets.py powers`) show in the power picker and power row, in the
 match power sheet and deck sheet, and beside the power name in a match.

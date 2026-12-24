@@ -1,8 +1,22 @@
 # Progress note
 
-Last updated: 2026-12-22.
+Last updated: 2026-12-24.
 
 ## Done
+
+- **Phase 9al (decklist copy controls, 0.1.21)**: each row in the Deck Builder's
+  `DecklistDrawer` is now a `DecklistRow` (`Tappable`): a tap selects the card
+  (gold edge, lighter plate) and opens its `CardSheet` details, and a minus and
+  plus stepper on the row adds or removes a copy through the builder's `_step`.
+  The main list, footer, stats and drawer count update live, the drawer keeps
+  its scroll position across a rebuild, and a copy-limit note shows in the
+  drawer's hint line (otherwise the line stays the how-to hint). SP owned
+  limits and the one-copy Heroine limit use the same cap as the main list.
+  Back closes the card details first, then the drawer. Check: headless touch
+  run on the builder (33 checks: add, minus, cap note, remove, select, details
+  sheet above the drawer, back order, scroll kept, SP owned and Heroine caps)
+  passed; render shots of the open drawer, a selected row and the details
+  sheet looked right. Not checked on a phone.
 
 - **Phase 9ak (APK test run fixes)**: the match deck pile's card back sat too
   high because the hidden DECK label split the button box with the image and
