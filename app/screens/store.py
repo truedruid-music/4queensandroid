@@ -138,6 +138,19 @@ class StoreScreen(BaseScreen):
         self._store_slots["pack"] = row
         self.body.add_widget(row)
 
+        mixer = data.mixer_offer()
+        self.section("MIXER BUNDLE")
+        self.body.add_widget(ListRow(
+            title=mixer["name"],
+            subtitle=(f"{mixer['count']} picks  \u00b7  {mixer['choices']} choices a round"
+                      f"  \u00b7  1 guaranteed Heroine"),
+            chips=[str(mixer["price"])],
+            tint=[theme.MANA["VIOLET"]],
+            colour=theme.PANEL_2,
+            border=theme.MANA["VIOLET"],
+            on_tap=lambda _row: self.nav("mixer"),
+        ))
+
         self._key_section = Section(text=f"SILVER KEYS  \u00b7  {keys} HELD")
         self.body.add_widget(self._key_section)
         row = self._key_row(key_offer)
@@ -146,6 +159,13 @@ class StoreScreen(BaseScreen):
         spin = self._spin_slot(keys)
         self._store_slots["spin"] = spin
         self.body.add_widget(spin)
+
+        golden = data.golden_key_count()
+        self._golden_section = Section(text=f"GOLDEN KEYS  \u00b7  {golden} HELD")
+        self.body.add_widget(self._golden_section)
+        gold_spin = self._golden_spin_slot(golden)
+        self._store_slots["gold_spin"] = gold_spin
+        self.body.add_widget(gold_spin)
 
         if self._status:
             panel = self._status_panel(self._status)
@@ -169,7 +189,8 @@ class StoreScreen(BaseScreen):
             on_tap=lambda _row: self.nav("cardbacks"),
         ))
 
-        note = Panel(size_hint_y=None, height=dp(86),
+        note = Panel(size_hint_y=None, height=dp(114),
+                     padding=[dp(12), dp(8)], spacing=dp(4),
                      colour=theme.BG_SOFT, border=theme.LINE)
         note.add_widget(Label(
             text=f"A pack holds {offer['count']} cards. The last one is A or better.",
@@ -182,6 +203,10 @@ class StoreScreen(BaseScreen):
         note.add_widget(Label(
             text="A Silver Spin wins packs or gifts for your heroines.",
             size=theme.FONT_SMALL, colour=theme.SILVER,
+            size_hint_y=None, height=dp(20), shorten=True))
+        note.add_widget(Label(
+            text="A Gold Key Spin always wins a rare prize like packs or a Heroine.",
+            size=theme.FONT_SMALL, colour=theme.GOLD,
             size_hint_y=None, height=dp(20), shorten=True))
         self.body.add_widget(note)
 
@@ -201,6 +226,24 @@ class StoreScreen(BaseScreen):
             text="No Silver Keys. Buy one above.",
             size=theme.FONT_SMALL, colour=theme.DIM,
             size_hint_y=None, height=dp(24),
+        )
+
+    def _golden_spin_slot(self, keys: int):
+        """The Gold Key Spin row, or a note when no keys are held."""
+        if keys:
+            return ListRow(
+                title="Gold Key Spin",
+                subtitle="Use 1 Golden Key for a guaranteed prize",
+                chips=["SPIN"],
+                tint=[theme.GOLD],
+                colour=theme.PANEL_2,
+                border=theme.GOLD,
+                on_tap=lambda _row: self._do_gold_spin(),
+            )
+        return Label(
+            text="No Golden Keys. Win AI matches or the Court Cup to earn one.",
+            size=theme.FONT_SMALL, colour=theme.DIM,
+            size_hint_y=None, height=dp(24), shorten=True,
         )
 
     def _open_slot(self, held: int):
@@ -243,11 +286,14 @@ class StoreScreen(BaseScreen):
         key_offer = data.silver_key_offer()
         held = data.pack_count()
         keys = data.silver_key_count()
+        golden = data.golden_key_count()
         self._swap_slot("pack", self._pack_row(offer))
         self._swap_slot("key", self._key_row(key_offer))
         self._key_section.set_text(f"SILVER KEYS  \u00b7  {keys} HELD")
+        self._golden_section.set_text(f"GOLDEN KEYS  \u00b7  {golden} HELD")
         self._packs_section.set_text(f"YOUR PACKS  {held}")
         self._swap_slot("spin", self._spin_slot(keys))
+        self._swap_slot("gold_spin", self._golden_spin_slot(golden))
         self._swap_slot("open", self._open_slot(held))
         if self._store_status_widget is not None:
             old = self._store_status_widget
@@ -506,9 +552,9 @@ class StoreScreen(BaseScreen):
             self._qty["key"] = 1
         self._store_refresh()
 
-    # ── the silver spin ────────────────────────────────────────────────────
-    def _do_spin(self) -> None:
-        answer = data.silver_spin()
+    # ── the silver and gold spins ──────────────────────────────────────────
+    def _run_spin(self, golden: bool = False) -> None:
+        answer = data.golden_key_spin() if golden else data.silver_spin()
         if answer.get("error"):
             self._status = str(answer["error"])
             self._spin = None
@@ -521,9 +567,16 @@ class StoreScreen(BaseScreen):
         self._status = ""
         self._refresh()
 
+    def _do_spin(self) -> None:
+        self._run_spin(False)
+
+    def _do_gold_spin(self) -> None:
+        self._run_spin(True)
+
     def _build_spin(self) -> None:
         spin = self._spin or {}
-        self.section("SILVER SPIN RESULT")
+        golden = str(spin.get("key_type") or "silver") == "golden"
+        self.section("GOLD KEY SPIN RESULT" if golden else "SILVER SPIN RESULT")
         reels = [str(s) for s in (spin.get("reels") or [])]
         if reels:
             row = BoxLayout(orientation="horizontal", size_hint_y=None,
@@ -534,10 +587,11 @@ class StoreScreen(BaseScreen):
 
         won = bool(spin.get("is_win"))
         name = str(spin.get("item_name") or "Nothing")
+        accent = theme.GOLD if golden else theme.SILVER
         self.body.add_widget(Title(
             text=name if won else "No Match",
             size=theme.FONT_TITLE,
-            colour=theme.SILVER if won else theme.MUTED,
+            colour=accent if won else theme.MUTED,
             size_hint_y=None, height=dp(34), shorten=True,
         ))
         lines = self._spin_lines(spin)
@@ -550,10 +604,15 @@ class StoreScreen(BaseScreen):
                                        colour=theme.MUTED, size_hint_y=None,
                                        height=dp(20), shorten=True))
             self.body.add_widget(panel)
+        if golden:
+            left_line = (f"Golden Keys: {spin.get('golden_keys_left', 0)}   \u00b7   "
+                         f"Packs: {spin.get('packs_left', 0)}")
+        else:
+            left_line = (f"Silver Keys: {spin.get('keys_left', 0)}   \u00b7   "
+                         f"Packs: {spin.get('packs_left', 0)}")
         self.body.add_widget(Label(
-            text=f"Silver Keys: {spin.get('keys_left', 0)}   \u00b7   "
-                 f"Packs: {spin.get('packs_left', 0)}",
-            size=theme.FONT_SMALL, colour=theme.SILVER,
+            text=left_line,
+            size=theme.FONT_SMALL, colour=accent,
             size_hint_y=None, height=dp(24),
         ))
 
@@ -570,6 +629,9 @@ class StoreScreen(BaseScreen):
         if not spin.get("is_win"):
             return ["The reels did not match. Try another key."]
         if item_id == data.PACK_ITEM:
+            quantity = int(spin.get("quantity") or 1)
+            if quantity > 1:
+                return [f"{quantity} packs are under YOUR PACKS, ready to open."]
             return ["The pack is under YOUR PACKS, ready to open."]
         if item_id.startswith("gift_"):
             gift = spin.get("gift") or {}
@@ -594,6 +656,10 @@ class StoreScreen(BaseScreen):
             return ["Your key came back. Spin again."]
         if item_id == "golden_key":
             return ["A Golden Key is now in your inventory."]
+        if item_id == "mixer_bundle_ticket":
+            return ["A Mixer Bundle Ticket is now in your inventory."]
+        if item_id in ("inv_clickfxtix", "clickfx_ticket"):
+            return ["A Click-FX Ticket is now in your inventory."]
         return ["Added to your inventory."]
 
     # ── opening ─────────────────────────────────────────────────────────────
@@ -627,8 +693,10 @@ class StoreScreen(BaseScreen):
 
     def _tap_main(self) -> None:
         if self._spin is not None:
-            if data.silver_key_count() > 0:
-                self._do_spin()
+            golden = str(self._spin.get("key_type") or "silver") == "golden"
+            left = data.golden_key_count() if golden else data.silver_key_count()
+            if left > 0:
+                self._run_spin(golden)
             else:
                 self._back_to_store()
             return
@@ -682,9 +750,11 @@ class StoreScreen(BaseScreen):
     # ── the footer ──────────────────────────────────────────────────────────
     def _paint_footer(self) -> None:
         if self._spin is not None:
-            left = data.silver_key_count()
-            self._note.text = (f"{left} silver key{'s' if left != 1 else ''} left."
-                               if left else "No Silver Keys left.")
+            golden = str(self._spin.get("key_type") or "silver") == "golden"
+            left = data.golden_key_count() if golden else data.silver_key_count()
+            key_name = "golden key" if golden else "silver key"
+            self._note.text = (f"{left} {key_name}{'s' if left != 1 else ''} left."
+                               if left else f"No {'Golden' if golden else 'Silver'} Keys left.")
             self._main.set_text("SPIN AGAIN" if left else "BACK TO STORE")
             if left:
                 self._store_button.set_text("STORE")
@@ -770,3 +840,9 @@ class StoreScreen(BaseScreen):
         if data.silver_key_count() <= 0:
             data.buy_silver_key()
         self._do_spin()
+
+    def demo_gold_spin(self) -> None:
+        """Run one Gold Key Spin for the screenshot runner."""
+        if data.golden_key_count() <= 0:
+            data.add_item(data.GOLDEN_KEY_ITEM, 1)
+        self._do_gold_spin()

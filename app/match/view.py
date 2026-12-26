@@ -985,6 +985,10 @@ class ResultSheet(Widget):
         if item:
             name = item.get("item_name") or item.get("item_id") or "a prize"
             bits.append(f"{name} to your inventory")
+        golden_key = int(reward.get("golden_key") or 0)
+        if golden_key:
+            many = "s" if golden_key != 1 else ""
+            bits.append(f"Golden Key{many} to your inventory")
         self._reward.text = "  \u00b7  ".join(bits) or "No reward this time."
         self.opacity = 1
         self.disabled = False

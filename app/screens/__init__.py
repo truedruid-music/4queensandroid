@@ -11,6 +11,7 @@ from app.screens.heroines import HeroinesScreen
 from app.screens.holo_maker import HoloMakerScreen
 from app.screens.home import HomeScreen
 from app.screens.multiplayer import MultiplayerScreen
+from app.screens.mixer import MixerScreen
 from app.screens.music import MusicScreen
 from app.screens.play import PlayScreen
 from app.screens.play_modes import PlayModesScreen
@@ -24,6 +25,6 @@ from app.screens.tutorial import TutorialScreen
 
 __all__ = ["BaseScreen", "CardbacksScreen", "CardGlossaryScreen", "CardsScreen", "CupScreen",
            "DeckBuilderScreen", "DecksScreen", "HeroinesScreen", "HoloMakerScreen", "HomeScreen",
-           "MultiplayerScreen", "MusicScreen", "PlayModesScreen", "PlayScreen", "QuestsScreen",
+           "MixerScreen", "MultiplayerScreen", "MusicScreen", "PlayModesScreen", "PlayScreen", "QuestsScreen",
            "SettingsScreen", "StoreScreen", "TitleScreen", "TriviaHubScreen", "TriviaPuzzleScreen",
            "TutorialScreen"]

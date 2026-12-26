@@ -11,6 +11,7 @@ knowing where the value came from.
 from __future__ import annotations
 
 import os
+import random
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -359,6 +360,7 @@ def claim(quest: dict) -> dict:
 
 PACK_ITEM = "pack_standard"
 SILVER_KEY_ITEM = "silver_key"
+GOLDEN_KEY_ITEM = "golden_key"
 SILVER_KEY_PRICE = 150
 SPIN_HEROINE_AFFECTION = 10
 
@@ -449,6 +451,125 @@ def open_pack() -> dict:
     return {"ok": True, "cards": rows, "left": _int(left), "balance": currency()}
 
 
+MIXER_NAME = "Mixer Bundle"
+
+
+def mixer_offer() -> dict:
+    """The Mixer Bundle the store sells: its price and draft rules."""
+    card_economy, _game_assets, _loader = _engine()
+    config = getattr(card_economy, "ECONOMY_CONFIG", {}).get("draft", {}) or {}
+    return {
+        "name": MIXER_NAME,
+        "price": _int(config.get("cost")) or 1500,
+        "count": _int(config.get("card_count")) or 15,
+        "choices": _int(config.get("choices_per_round")) or 3,
+        "guaranteed_heroine": bool(config.get("guaranteed_heroine", True)),
+    }
+
+
+def start_mixer() -> dict:
+    """Charge for a Mixer Bundle. Returns the new balance, or an error."""
+    card_economy, _game_assets, _loader = _engine()
+    offer = mixer_offer()
+    balance = currency()
+    if balance < offer["price"]:
+        return {"error": f"Need {offer['price'] - balance} more gold."}
+    try:
+        balance = card_economy.add_currency(-offer["price"])
+    except Exception as exc:
+        print(f"[data] start mixer failed: {exc}")
+        return {"error": str(exc)}
+    return {"ok": True, "balance": int(balance), "price": offer["price"]}
+
+
+def new_mixer_draft():
+    """A fresh Mixer draft session. Cards are added only on finish."""
+    card_economy, _game_assets, _loader = _engine()
+    offer = mixer_offer()
+    return card_economy.DraftState(
+        total_picks=offer["count"],
+        choices_per_round=offer["choices"],
+        guaranteed_heroine=offer["guaranteed_heroine"],
+    )
+
+
+def _owned_counts() -> dict:
+    """Collection copy counts keyed by (set id, card number)."""
+    _card_economy, game_assets, _loader = _engine()
+    counts: dict = {}
+    try:
+        root = ET.fromstring(game_assets.read_collection_xml())
+        for node in root.findall("card"):
+            number = _int(node.get("card_number"))
+            quantity = _int(node.get("quantity"))
+            set_id = (node.get("set_identifier") or "SET1").upper()
+            if number and quantity > 0:
+                counts[(set_id, number)] = counts.get((set_id, number), 0) + quantity
+    except Exception as exc:
+        print(f"[data] collection read failed: {exc}")
+    return counts
+
+
+def _mixer_card_row(card: dict) -> dict:
+    """One Mixer choice or pick in the shape the phone screens use."""
+    cost = dict(card.get("mana_cost") or {})
+    return {
+        "number": _int(card.get("card_number")),
+        "set": str(card.get("set_identifier") or "SET1").upper(),
+        "name": str(card.get("name") or "Card"),
+        "type": str(card.get("card_type") or "ACTION").upper(),
+        "rarity": str(card.get("rarity") or "").upper(),
+        "text": " ".join(str(card.get("text") or "").split()),
+        "costs": {key: _int(value) for key, value in cost.items()
+                  if key != "GIRL" and _int(value)},
+        "girl_cost": _int(cost.get("GIRL")),
+    }
+
+
+def mixer_choice_rows(cards: list) -> list[dict]:
+    """Normalise offered cards and add the player's copy count."""
+    owned = _owned_counts()
+    rows = []
+    for card in cards or []:
+        row = _mixer_card_row(card)
+        row["owned"] = owned.get((row["set"], row["number"]), 0)
+        rows.append(row)
+    return rows
+
+
+def mixer_pick(state, card_number: int, set_identifier: str,
+               choices: list) -> dict | None:
+    """Lock one offered card into the draft. Returns the card, or None."""
+    try:
+        selected = state.pick_choice(int(card_number), choices,
+                                     set_identifier=str(set_identifier or "SET1"))
+    except Exception as exc:
+        print(f"[data] mixer pick failed: {exc}")
+        return None
+    return _mixer_card_row(selected) if selected else None
+
+
+def mixer_finish(picks: list) -> dict:
+    """Add the picks to the collection, refund maxed copies, count the quest."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        summary = card_economy.add_cards_to_collection(list(picks or [])) or {}
+        rates = getattr(card_economy, "RARITY_REFUND_RATES", {}) or {}
+        refund = 0
+        for skipped in summary.get("skipped_cards") or []:
+            rarity = str(skipped.get("rarity") or "C").upper()
+            refund += _int(rates.get(rarity))
+        if refund > 0:
+            card_economy.add_currency(refund)
+        card_economy.increment_quest_progress("draft_complete", 1)
+    except Exception as exc:
+        print(f"[data] mixer finish failed: {exc}")
+        return {"error": str(exc)}
+    return {"ok": True, "added": _int(summary.get("added")),
+            "skipped": _int(summary.get("skipped")), "refund": refund,
+            "balance": currency()}
+
+
 def silver_key_offer() -> dict:
     """The Silver Key the store sells: its price in gold."""
     card_economy, _game_assets, _loader = _engine()
@@ -467,6 +588,16 @@ def silver_key_count() -> int:
         return _int(card_economy.get_inventory_count(SILVER_KEY_ITEM))
     except Exception as exc:
         print(f"[data] silver key read failed: {exc}")
+        return 0
+
+
+def golden_key_count() -> int:
+    """How many Golden Keys the player holds."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        return _int(card_economy.get_inventory_count(GOLDEN_KEY_ITEM))
+    except Exception as exc:
+        print(f"[data] golden key read failed: {exc}")
         return 0
 
 
@@ -510,6 +641,43 @@ def _gift_summary(item_id: str) -> dict | None:
         return None
 
 
+def _settle_spin_prize(card_economy, result: dict, key_item: str,
+                       key_name: str) -> dict:
+    """Grant one spin result and return the prize details, or an error."""
+    item_id = str(result.get("item_id") or "nothing")
+    quantity = max(0, _int(result.get("quantity")))
+    gift = None
+    heroine = None
+    if item_id == "nothing" or quantity <= 0:
+        quantity = 0
+    elif item_id.startswith("heroine_"):
+        number = _int(item_id.split("_", 1)[1])
+        card = next((row for row in cards(owned_only=False)
+                     if row["number"] == number), None)
+        if card is None:
+            card_economy.add_inventory_item(key_item, 1)
+            return {"error": f"That heroine card was not found. Your {key_name} was put back."}
+        summary = card_economy.add_cards_to_collection([{
+            "card_number": number,
+            "set_identifier": card.get("set") or "SET1",
+            "rarity": card.get("rarity") or "S",
+        }]) or {}
+        affection = int(card_economy.add_heroine_affection(
+            number, SPIN_HEROINE_AFFECTION))
+        heroine = {
+            "number": number,
+            "name": card["name"],
+            "added": _int(summary.get("added")) > 0,
+            "affection": affection,
+        }
+    else:
+        card_economy.add_inventory_item(item_id, quantity)
+        if item_id.startswith("gift_"):
+            gift = _gift_summary(item_id)
+    return {"item_id": item_id, "quantity": quantity,
+            "gift": gift, "heroine": heroine}
+
+
 def silver_spin() -> dict:
     """Spend one Silver Key on the spin and grant its pack, gift or key."""
     card_economy, _game_assets, _loader = _engine()
@@ -531,37 +699,8 @@ def silver_spin() -> dict:
             pass
         return {"error": "The Silver Spin could not run. Your key was put back."}
 
-    item_id = str(result.get("item_id") or "nothing")
-    quantity = max(0, _int(result.get("quantity")))
-    gift = None
-    heroine = None
     try:
-        if item_id == "nothing" or quantity <= 0:
-            quantity = 0
-        elif item_id.startswith("heroine_"):
-            number = _int(item_id.split("_", 1)[1])
-            card = next((row for row in cards(owned_only=False)
-                         if row["number"] == number), None)
-            if card is None:
-                card_economy.add_inventory_item(SILVER_KEY_ITEM, 1)
-                return {"error": "That heroine card was not found. Your key was put back."}
-            summary = card_economy.add_cards_to_collection([{
-                "card_number": number,
-                "set_identifier": card.get("set") or "SET1",
-                "rarity": card.get("rarity") or "S",
-            }]) or {}
-            affection = int(card_economy.add_heroine_affection(
-                number, SPIN_HEROINE_AFFECTION))
-            heroine = {
-                "number": number,
-                "name": card["name"],
-                "added": _int(summary.get("added")) > 0,
-                "affection": affection,
-            }
-        else:
-            card_economy.add_inventory_item(item_id, quantity)
-            if item_id.startswith("gift_"):
-                gift = _gift_summary(item_id)
+        settled = _settle_spin_prize(card_economy, result, SILVER_KEY_ITEM, "Silver Key")
     except Exception as exc:
         print(f"[data] silver spin reward failed: {exc}")
         try:
@@ -569,9 +708,14 @@ def silver_spin() -> dict:
         except Exception:
             pass
         return {"error": "The prize could not be saved. Your key was put back."}
+    if settled.get("error"):
+        return settled
 
+    item_id = settled["item_id"]
+    quantity = settled["quantity"]
     return {
         "ok": True,
+        "key_type": "silver",
         "item_id": item_id,
         "item_name": str(result.get("item_name") or "Nothing"),
         "quantity": quantity,
@@ -579,9 +723,64 @@ def silver_spin() -> dict:
         "is_win": bool(result.get("is_win")) and item_id != "nothing" and quantity > 0,
         "reels": [str(s) for s in (result.get("reel_symbols") or [])],
         "reel_stops": list(result.get("reel_stops") or []),
-        "gift": gift,
-        "heroine": heroine,
+        "gift": settled["gift"],
+        "heroine": settled["heroine"],
         "keys_left": silver_key_count(),
+        "golden_keys_left": golden_key_count(),
+        "packs_left": pack_count(),
+        "balance": currency(),
+    }
+
+
+def golden_key_spin() -> dict:
+    """Spend one Golden Key on a spin. Every Golden Key wins a prize."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        _left, took = card_economy.remove_inventory_item(GOLDEN_KEY_ITEM, 1)
+    except Exception as exc:
+        print(f"[data] golden key spin key failed: {exc}")
+        return {"error": str(exc)}
+    if not took:
+        return {"error": "You have no Golden Keys. Win AI matches or the Court Cup to earn one."}
+
+    try:
+        result = card_economy.spin_golden_key() or {}
+    except Exception as exc:
+        print(f"[data] golden key spin failed: {exc}")
+        try:
+            card_economy.add_inventory_item(GOLDEN_KEY_ITEM, 1)
+        except Exception:
+            pass
+        return {"error": "The Gold Key Spin could not run. Your key was put back."}
+
+    try:
+        settled = _settle_spin_prize(card_economy, result, GOLDEN_KEY_ITEM, "Golden Key")
+    except Exception as exc:
+        print(f"[data] golden key spin reward failed: {exc}")
+        try:
+            card_economy.add_inventory_item(GOLDEN_KEY_ITEM, 1)
+        except Exception:
+            pass
+        return {"error": "The prize could not be saved. Your key was put back."}
+    if settled.get("error"):
+        return settled
+
+    item_id = settled["item_id"]
+    quantity = settled["quantity"]
+    return {
+        "ok": True,
+        "key_type": "golden",
+        "item_id": item_id,
+        "item_name": str(result.get("item_name") or "Nothing"),
+        "quantity": quantity,
+        "tier": _int(result.get("tier")),
+        "is_win": item_id != "nothing" and quantity > 0,
+        "reels": [],
+        "reel_stops": [],
+        "gift": settled["gift"],
+        "heroine": settled["heroine"],
+        "keys_left": silver_key_count(),
+        "golden_keys_left": golden_key_count(),
         "packs_left": pack_count(),
         "balance": currency(),
     }
@@ -908,6 +1107,7 @@ def match_reward(deck_id: str, opponent: dict, won: bool, heroines_played: int,
         print(f"[data] match gold failed: {exc}")
 
     item = None
+    golden_key = 0
     opponent = opponent or {}
     if won:
         try:
@@ -924,6 +1124,14 @@ def match_reward(deck_id: str, opponent: dict, won: bool, heroines_played: int,
         except Exception as exc:
             print(f"[data] match drop failed: {exc}")
         if sp_progress:
+            # A small chance at a Golden Key after a single-player win.
+            try:
+                drop_rate = float(getattr(card_economy, "KEY_DROP_RATE", 0.05) or 0.05)
+                if random.random() < drop_rate:
+                    card_economy.add_inventory_item(GOLDEN_KEY_ITEM, 1)
+                    golden_key = 1
+            except Exception as exc:
+                print(f"[data] golden key drop failed: {exc}")
             try:
                 opponent_id = opponent.get("id")
                 if opponent_id not in (None, ""):
@@ -937,7 +1145,8 @@ def match_reward(deck_id: str, opponent: dict, won: bool, heroines_played: int,
                 card_economy.increment_quest_progress("defeat_opponents", 1)
             except Exception as exc:
                 print(f"[data] skirmish quest progress failed: {exc}")
-    return {"gold": gold, "item": item, "balance": currency()}
+    return {"gold": gold, "item": item, "golden_key": golden_key,
+            "balance": currency()}
 
 
 def deck_cards_for_network(deck_id: str) -> list[dict]:

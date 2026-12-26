@@ -40,7 +40,7 @@ from app import audio, data, fonts, storage, theme  # noqa: E402
 from app.match import MatchScreen  # noqa: E402
 from app.screens import (  # noqa: E402
     CardbacksScreen, CardGlossaryScreen, CardsScreen, CupScreen, DeckBuilderScreen, DecksScreen,
-    HeroinesScreen, HoloMakerScreen, HomeScreen, MultiplayerScreen, MusicScreen,
+    HeroinesScreen, HoloMakerScreen, HomeScreen, MixerScreen, MultiplayerScreen, MusicScreen,
     PlayModesScreen, PlayScreen, QuestsScreen, SettingsScreen, StoreScreen, TitleScreen,
     TriviaHubScreen, TriviaPuzzleScreen, TutorialScreen,
 )
@@ -87,6 +87,7 @@ class QueensApp(App):
             ("deckbuilder", DeckBuilderScreen),
             ("quests", QuestsScreen),
             ("store", StoreScreen),
+            ("mixer", MixerScreen),
             ("cardbacks", CardbacksScreen),
             ("heroines", HeroinesScreen),
             ("holo_maker", HoloMakerScreen),
@@ -112,6 +113,11 @@ class QueensApp(App):
                 self.manager.current = sheets[self.shot]
                 Clock.schedule_once(
                     lambda *_: self.manager.current_screen.demo_open(), 1.6)
+            if self.shot in ("mixer", "mixer_pick"):
+                self.manager.current = "mixer"
+                if self.shot == "mixer_pick":
+                    Clock.schedule_once(
+                        lambda *_: self.manager.current_screen.demo_draft(), 0.6)
             if self.shot == "cup":
                 self.manager.current = "cup"
             if self.shot == "holo":

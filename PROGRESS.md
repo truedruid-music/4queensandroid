@@ -4,6 +4,16 @@ Last updated: 2026-12-24.
 
 ## Done
 
+- **Phase 9am (Gold Keys, Gold Key Spin)**: single-player AI wins now roll a
+  5% Golden Key drop (`KEY_DROP_RATE`) through `data.match_reward`, shown on the
+  result sheet. The Court Cup champion prize adds 1 Golden Key beside the gold
+  and pack. The Store lists a GOLDEN KEYS section with a Gold Key Spin row when
+  keys are held; `data.golden_key_spin()` spends one key on the rules'
+  `spin_golden_key` table (always wins: packs, Silver Key, gifts, tickets or a
+  Heroine). Check: data probe forced drops, ran repeated Gold Key Spins,
+  verified a Cup final pays the key, and a headless store run showed the Gold
+  Key Spin view. Not checked on a phone.
+
 - **Phase 9al (decklist copy controls, 0.1.21)**: each row in the Deck Builder's
   `DecklistDrawer` is now a `DecklistRow` (`Tappable`): a tap selects the card
   (gold edge, lighter plate) and opens its `CardSheet` details, and a minus and

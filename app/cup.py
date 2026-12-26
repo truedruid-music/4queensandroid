@@ -25,6 +25,7 @@ ROUND_NAMES = ["Quarterfinal", "Semifinal", "Final"]
 
 CHAMPION_PRIZE = 3000
 PACK_PRIZE = 1  # standard card packs handed over with the Cup
+KEY_PRIZE = 1  # Golden Keys handed over to the champion
 # Gold for the round the run ended in (1 = lost the quarterfinal).
 LOSS_PRIZE = {1: 200, 2: 600, 3: 1200}
 
@@ -188,10 +189,11 @@ def record(won: bool) -> dict:
 
     if played >= len(ROUND_NAMES):
         state.update({"active": False, "finished": True, "won": True,
-                      "prize": CHAMPION_PRIZE})
+                      "prize": CHAMPION_PRIZE, "keys": KEY_PRIZE})
         save(state)
-        _pay(CHAMPION_PRIZE, packs=PACK_PRIZE)
-        return {"message": f"The Court Cup is yours: {CHAMPION_PRIZE} gold and a card pack.",
+        _pay(CHAMPION_PRIZE, packs=PACK_PRIZE, keys=KEY_PRIZE)
+        return {"message": (f"The Court Cup is yours: {CHAMPION_PRIZE} gold, "
+                           f"a card pack and a Golden Key."),
                 "finished": True, "prize": CHAMPION_PRIZE, "won": True}
 
     state["round"] = played + 1
@@ -243,7 +245,7 @@ def _simulate(a: dict, b: dict) -> int:
     return 0 if random.random() < 0.5 else 1
 
 
-def _pay(gold: int, packs: int = 0) -> None:
+def _pay(gold: int, packs: int = 0, keys: int = 0) -> None:
     if gold:
         try:
             data.add_gold(gold)
@@ -254,6 +256,11 @@ def _pay(gold: int, packs: int = 0) -> None:
             data.add_item("pack_standard", packs)
         except Exception as exc:
             print(f"[cup] pack failed: {exc}")
+    if keys:
+        try:
+            data.add_item("golden_key", keys)
+        except Exception as exc:
+            print(f"[cup] key failed: {exc}")
 
 
 # ── what the screen draws ──────────────────────────────────────────────────
@@ -293,4 +300,4 @@ def entry_prize(state: dict | None) -> str:
     """One line about what the run is worth from here."""
     state = state or {}
     played = int(state.get("round", 1))
-    return f"Win it all: {CHAMPION_PRIZE} gold and a card pack."
+    return f"Win it all: {CHAMPION_PRIZE} gold, a card pack and a Golden Key."

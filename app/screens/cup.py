@@ -169,8 +169,9 @@ class CupScreen(BaseScreen):
         panel.add_widget(Label(text="The Cup is yours." if won else "The run ends here.",
                                size=theme.FONT_HEADING, colour=theme.GOLD,
                                size_hint_y=None, height=dp(26)))
-        panel.add_widget(Label(text=f"Prize: {state.get('prize', 0)} gold"
-                                    + (" and a card pack." if won else "."),
+        prize_line = f"Prize: {state.get('prize', 0)} gold"
+        prize_line += ", a pack and a Golden Key." if won else "."
+        panel.add_widget(Label(text=prize_line,
                                size=theme.FONT_SMALL,
                                size_hint_y=None, height=dp(18)))
         played = len(state.get("results") or [])
