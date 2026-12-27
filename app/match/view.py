@@ -43,6 +43,7 @@ MANA_DIR = os.path.join(
     "assets", "mana",
 )
 CARDBACK_PATH = os.path.join(os.path.dirname(ART_DIR), "cardback.jpg")
+DREAM_ICON_PATH = os.path.join(os.path.dirname(ART_DIR), "overlays", "DreamCopy.png")
 
 
 def _mana_icon(name) -> str:
@@ -200,6 +201,8 @@ def _card_dict(card) -> dict:
         data.setdefault("id", data.get("number", ""))
         data.setdefault("ref", card)
         data.setdefault("owner", owner)
+        data.setdefault("dreamed", bool(card.get("is_dream_created",
+                                                  card.get("is_dreamed", False))))
         return data
     costs = {key: value for key, value in (getattr(card, "mana_cost", {}) or {}).items()
              if value}
@@ -213,6 +216,7 @@ def _card_dict(card) -> dict:
         "girl_cost": int(getattr(card, "girl_cost", 0) or 0),
         "frozen": bool(getattr(card, "is_frozen", False)),
         "silenced": bool(getattr(card, "is_silenced", False)),
+        "dreamed": bool(getattr(card, "is_dream_created", False)),
         "playable": False,
         "activatable": False,
         "owner": owner,
@@ -395,6 +399,8 @@ class PlayFlash(Widget):
         self.bind(pos=self._sync, size=self._sync, pop=self._sync)
         self._art = Image(fit_mode="contain")
         self.add_widget(self._art)
+        self._dream = Image(source="", fit_mode="contain", opacity=0)
+        self.add_widget(self._dream)
         # A card the asset build wrote no face for still gets its name, big.
         self._word = Label(text="", size=theme.FONT_TITLE, colour=theme.GOLD,
                            wrap=True, halign="center", valign="middle")
@@ -420,6 +426,12 @@ class PlayFlash(Widget):
         foot = self.y + (self.height - face_h) / 2
         self._art.size = (face_w, face_h)
         self._art.pos = (left, foot)
+        if self._dream.opacity > 0:
+            dream_size = face_w * 0.28
+            dream_margin = face_w * 0.05
+            self._dream.size = (dream_size, dream_size)
+            self._dream.pos = (left + face_w - dream_size - dream_margin,
+                               foot + face_h - dream_size - dream_margin)
         self._glow.pos = (left - dp(8), foot - dp(8))
         self._glow.size = (face_w + dp(16), face_h + dp(16))
         self._word.pos = (self.x + margin, self.y + margin)
@@ -427,10 +439,16 @@ class PlayFlash(Widget):
         self._word.text_size = (room_w, None)
 
     def show(self, art: str, text: str, colour, colours=None,
-             rarity: str = "") -> "PlayFlash":
+             rarity: str = "", dreamed: bool = False) -> "PlayFlash":
         """Show the face with a colour tint, rim glow and a quick pop."""
         if art:
             self._art.source = art
+        if dreamed and os.path.exists(DREAM_ICON_PATH):
+            if self._dream.source != DREAM_ICON_PATH:
+                self._dream.source = DREAM_ICON_PATH
+            self._dream.opacity = 1
+        else:
+            self._dream.opacity = 0
         self._word.text = "" if art else text
         self._word.color = colour
         palette = [tuple(tint[:3]) for tint in (colours or []) if tint]
@@ -491,11 +509,22 @@ class CardRow(Tappable):
                      colour=theme.TEXT if self._usable else theme.MUTED,
                      shorten=True, **kwargs)
 
+    def _dream_badge(self, size):
+        """The Dream copy mark, or None when this card is not a Dream copy."""
+        if not self.card.get("dreamed") or not os.path.exists(DREAM_ICON_PATH):
+            return None
+        return Image(source=DREAM_ICON_PATH, fit_mode="contain",
+                     size_hint=(None, None), size=(size, size),
+                     pos_hint={"center_y": 0.5})
+
     def _add_roomy(self) -> None:
         self._name = self._name_label(theme.FONT_BODY, dp(22))
         self.add_widget(self._name)
         meta = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(18),
                          spacing=dp(6))
+        badge = self._dream_badge(dp(16))
+        if badge is not None:
+            meta.add_widget(badge)
         meta.add_widget(Label(text=self._meta_text(), size=theme.FONT_MICRO, markup=True,
                               colour=theme.DIM, shorten=True))
         # The cost wears the game's own mana symbols, not letters.
@@ -516,6 +545,9 @@ class CardRow(Tappable):
         right = BoxLayout(orientation="horizontal", size_hint_x=None, spacing=dp(4),
                           pos_hint={"center_y": 0.5})
         right.bind(minimum_width=right.setter("width"))
+        badge = self._dream_badge(dp(16))
+        if badge is not None:
+            right.add_widget(badge)
         # The cost always shows, even when the card can be played now: the gold
         # edge already says it is ready. A card with no cost says what it is.
         if self._has_cost():
@@ -648,6 +680,8 @@ class CardSheet(Widget):
         self._face = Widget()
         self._art = Image(fit_mode="contain")
         self._face.add_widget(self._art)
+        self._dream = Image(source="", fit_mode="contain", opacity=0)
+        self._face.add_widget(self._dream)
         self._face.bind(pos=self._sync_face, size=self._sync_face)
         self.add_widget(self._face)
 
@@ -731,6 +765,17 @@ class CardSheet(Widget):
     def _sync_face(self, *_):
         self._art.pos = self._face.pos
         self._art.size = self._face.size
+        self._place_dream()
+
+    def _place_dream(self) -> None:
+        """Put the Dream copy mark over the top-right corner of the face."""
+        x, y, w, h = self._art_rect()
+        if w <= 0 or h <= 0:
+            return
+        size = w * 0.28
+        margin = w * 0.05
+        self._dream.size = (size, size)
+        self._dream.pos = (x + w - size - margin, y + h - size - margin)
 
     # ── holo overlay ───────────────────────────────────────────────────────
     def cleanup_holo(self) -> None:
@@ -886,8 +931,15 @@ class CardSheet(Widget):
         art = _art_path(number)
         self._art.source = art
         self._has_art = bool(art)
+        if card.get("dreamed") and os.path.exists(DREAM_ICON_PATH):
+            if self._dream.source != DREAM_ICON_PATH:
+                self._dream.source = DREAM_ICON_PATH
+            self._dream.opacity = 1
+        else:
+            self._dream.opacity = 0
         self._refresh_holo_toggle(number)
         self._sync()
+        self._place_dream()
         self._start_holo(number)
         usable = can_play or can_activate
         self._action.set_accent(usable)
@@ -1013,14 +1065,20 @@ class CardFace(Tappable):
         kwargs.setdefault("colour", theme.PANEL_2)
         kwargs.setdefault("border", theme.GOLD_DIM)
         super().__init__(**kwargs)
+        face = FloatLayout(size_hint=(1, 1))
         art = _art_path(card.get("number"))
         if art:
-            self.add_widget(Image(source=art, fit_mode="contain"))
+            face.add_widget(Image(source=art, fit_mode="contain"))
         else:
             # No face ships for this card: its name is all there is.
-            self.add_widget(Label(text=card.get("name", "Card"),
+            face.add_widget(Label(text=card.get("name", "Card"),
                                   size=theme.FONT_MICRO, colour=theme.TEXT,
                                   wrap=True, halign="center", valign="middle"))
+        if card.get("dreamed") and os.path.exists(DREAM_ICON_PATH):
+            face.add_widget(Image(source=DREAM_ICON_PATH, fit_mode="contain",
+                                  size_hint=(0.28, 0.28),
+                                  pos_hint={"right": 0.95, "top": 0.95}))
+        self.add_widget(face)
 
     def press_look(self):
         self.set_colour(theme.PANEL_3)
@@ -3433,6 +3491,20 @@ class MatchScreen(Screen):
             if name:
                 self._flash_play(actor, name)
 
+    def _card_for_name(self, name: str):
+        """The card row on either seat with this name, if still on screen."""
+        match = self.match
+        if match is None:
+            return None
+        state = match.state()
+        for seat in ("me", "opponent"):
+            zones = state.get(seat) or {}
+            for zone in ("field", "used", "hand"):
+                for card in zones.get(zone) or []:
+                    if card.get("name") == name:
+                        return card
+        return None
+
     def _number_for(self, name: str) -> int:
         """The card number behind a play, found on the seat that holds it now."""
         match = self.match
@@ -3510,7 +3582,15 @@ class MatchScreen(Screen):
         """Queue the card just played over the rival's panel and timeline."""
         mine = actor == "USER"
         info = self._card_fx_info(name)
-        art = _art_path(self._number_for(name))
+        shown = self._card_for_name(name)
+        number = 0
+        if shown is not None:
+            try:
+                number = int(shown.get("number") or 0)
+            except (TypeError, ValueError):
+                number = 0
+        dreamed = bool(shown.get("dreamed")) if shown is not None else False
+        art = _art_path(number or self._number_for(name))
         text = f"You played {name}." if mine else f"Opponent played {name}."
         colour = theme.GOLD if mine else theme.BLUE
         palette = mana_palette(info.get("mana") or [])
@@ -3519,11 +3599,12 @@ class MatchScreen(Screen):
             if kind_colour:
                 palette = [tuple(kind_colour[:3])]
         rarity = str(info.get("rarity") or "")
-        self._queue_overlay("flash", (art, text, colour, palette, rarity, mine))
+        self._queue_overlay("flash", (art, text, colour, palette, rarity, mine, dreamed))
 
     def _present_flash(self, art: str, text: str, colour, colours=None,
-                       rarity: str = "", mine: bool = False) -> None:
-        self._flash.show(art, text, colour, colours, rarity)
+                       rarity: str = "", mine: bool = False,
+                       dreamed: bool = False) -> None:
+        self._flash.show(art, text, colour, colours, rarity, dreamed=dreamed)
         if mine:
             haptics.play(rarity)
         # From the bottom of the rival's panel down to the foot of the timeline.

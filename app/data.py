@@ -767,6 +767,7 @@ def golden_key_spin() -> dict:
 
     item_id = settled["item_id"]
     quantity = settled["quantity"]
+    symbol = _golden_reel_symbol(item_id)
     return {
         "ok": True,
         "key_type": "golden",
@@ -775,8 +776,8 @@ def golden_key_spin() -> dict:
         "quantity": quantity,
         "tier": _int(result.get("tier")),
         "is_win": item_id != "nothing" and quantity > 0,
-        "reels": [],
-        "reel_stops": [],
+        "reels": [symbol, symbol, symbol],
+        "reel_stops": [0, 0, 0],
         "gift": settled["gift"],
         "heroine": settled["heroine"],
         "keys_left": silver_key_count(),
@@ -784,6 +785,21 @@ def golden_key_spin() -> dict:
         "packs_left": pack_count(),
         "balance": currency(),
     }
+
+
+def _golden_reel_symbol(item_id: str) -> str:
+    """The reel symbol the Gold Key Spin shows for its prize."""
+    if item_id.startswith("gift_"):
+        return "G"
+    if item_id.startswith("heroine_"):
+        return "H"
+    if item_id in (SILVER_KEY_ITEM, GOLDEN_KEY_ITEM):
+        return "K"
+    if item_id == "mixer_bundle_ticket":
+        return "M"
+    if item_id in ("inv_clickfxtix", "clickfx_ticket"):
+        return "C"
+    return "P"
 
 
 def spend(amount: int) -> int:

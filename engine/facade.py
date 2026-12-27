@@ -845,6 +845,7 @@ def _card_row(card, playable: bool = False, activatable: bool = False) -> dict[s
         "girl_cost": int(getattr(card, "girl_cost", 0) or 0),
         "frozen": bool(getattr(card, "is_frozen", False)),
         "silenced": bool(getattr(card, "is_silenced", False)),
+        "dreamed": bool(getattr(card, "is_dream_created", False)),
         "playable": bool(playable),
         "activatable": bool(activatable),
         "owner": str(getattr(getattr(card, "owner", None), "name", "") or ""),
@@ -1040,6 +1041,7 @@ def _cards_in(deck, state_name: str) -> list[dict[str, Any]]:
             # A used pile lists its cards in a sheet, so it needs their text.
             "text": getattr(card, "text", "") or "",
             "girl_cost": int(getattr(card, "girl_cost", 0) or 0),
+            "dreamed": bool(getattr(card, "is_dream_created", False)),
         })
     return rows
 

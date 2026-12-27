@@ -54,6 +54,7 @@ OUT_SPLASH = ROOT / "assets" / "presplash.jpg"
 OUT_TITLE_LOGO = ROOT / "assets" / "title_logo.png"
 OUT_ICON = ROOT / "assets" / "icon.png"
 OUT_HOLO = ROOT / "assets" / "holofx"
+OUT_OVERLAYS = ROOT / "assets" / "overlays"
 
 WIDTH = 360
 QUALITY = 82
@@ -65,6 +66,7 @@ SPLASH_BG = (18, 16, 15)
 ICON_SIZE = 512
 HOLO_COUNT = 36
 HOLO_QUALITY = 85
+OVERLAY_ICON_SIZE = 256
 
 
 def _text(node, tag: str) -> str:
@@ -291,6 +293,23 @@ def build_power_icons() -> int:
     return made
 
 
+def build_overlay_icons() -> int:
+    """Card state overlays (the Dream copy mark) from desktop flats."""
+    OUT_OVERLAYS.mkdir(parents=True, exist_ok=True)
+    source = SOURCE_ART / "flats" / "pngs" / "DreamCopy.png"
+    if not source.exists():
+        return 0
+    with Image.open(source) as image:
+        image = image.convert("RGBA")
+        if max(image.size) > OVERLAY_ICON_SIZE:
+            scale = OVERLAY_ICON_SIZE / max(image.size)
+            image = image.resize(
+                (max(1, round(image.width * scale)),
+                 max(1, round(image.height * scale))), Image.LANCZOS)
+        image.save(OUT_OVERLAYS / "DreamCopy.png", "PNG", optimize=True)
+    return 1
+
+
 def build_fonts() -> int:
     OUT_FONTS.mkdir(parents=True, exist_ok=True)
     copied = 0
@@ -327,12 +346,17 @@ def main() -> None:
         size = sum(f.stat().st_size for f in OUT_POWERS.glob("*.png")) / 1024
         print(f"powers: {powers} written, {size:.0f} KB")
         return
+    if len(sys.argv) > 1 and sys.argv[1] == "overlays":
+        overlays = build_overlay_icons()
+        print(f"overlays: {overlays} written")
+        return
     made, missing = build_cards()
     fonts = build_fonts()
     cardback = build_cardback()
     back_count, back_missing = build_cardbacks()
     flat_count, flat_missing = build_flats()
     powers = build_power_icons()
+    overlays = build_overlay_icons()
     splash = build_splash()
     title_logo = build_title_logo()
     icon = build_icon()
@@ -347,6 +371,7 @@ def main() -> None:
     print(f"flats: {flat_count} written, {flat_missing} without art, {flat_size:.1f} MB")
     power_size = sum(f.stat().st_size for f in OUT_POWERS.glob("*.png")) / 1024
     print(f"powers: {powers} written, {power_size:.0f} KB")
+    print(f"overlays: {overlays} written")
     print(f"presplash: {'written' if splash else 'no art found'}")
     print(f"title logo: {'written' if title_logo else 'no art found'}")
     print(f"icon: {'written' if icon else 'no art found'}")
