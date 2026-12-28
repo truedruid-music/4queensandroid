@@ -1066,14 +1066,18 @@ class CardFace(Tappable):
         kwargs.setdefault("border", theme.GOLD_DIM)
         super().__init__(**kwargs)
         face = FloatLayout(size_hint=(1, 1))
+        # A FloatLayout leaves a child without pos_hint at (0, 0), so the
+        # picture must ask for the layout's own corner to stay in the frame.
+        fill = {"x": 0, "y": 0}
         art = _art_path(card.get("number"))
         if art:
-            face.add_widget(Image(source=art, fit_mode="contain"))
+            face.add_widget(Image(source=art, fit_mode="contain", pos_hint=fill))
         else:
             # No face ships for this card: its name is all there is.
             face.add_widget(Label(text=card.get("name", "Card"),
                                   size=theme.FONT_MICRO, colour=theme.TEXT,
-                                  wrap=True, halign="center", valign="middle"))
+                                  wrap=True, halign="center", valign="middle",
+                                  pos_hint=fill))
         if card.get("dreamed") and os.path.exists(DREAM_ICON_PATH):
             face.add_widget(Image(source=DREAM_ICON_PATH, fit_mode="contain",
                                   size_hint=(0.28, 0.28),
