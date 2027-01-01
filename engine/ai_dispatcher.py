@@ -11,6 +11,18 @@ import ai_effects_helpers as ai_helpers
 import set2_ai_helpers
 
 
+# Normal helpers saved while run_ai_card_logic has AI helpers swapped in.
+# Handlers that deliberately give a choice to the human opponent (card 88
+# Suppressed Insights, Riva, Aimi, Solstice Voyage) must use these, not the
+# swapped ai_* functions.
+_ORIGINAL_HELPERS = {}
+
+
+def normal_helper(name):
+    """Return the normal helper, even while an AI card effect is running."""
+    return _ORIGINAL_HELPERS.get(name, getattr(normal_helpers, name))
+
+
 def run_ai_card_logic(card, ctx, evaluator=None, on_complete=None):
     """Run a card effect using AI helpers instead of UI modals.
 
@@ -85,6 +97,7 @@ def run_ai_card_logic(card, ctx, evaluator=None, on_complete=None):
         if hasattr(normal_helpers, name):
             original_functions[name] = getattr(normal_helpers, name)
             setattr(normal_helpers, name, ai_fn)
+    _ORIGINAL_HELPERS.update(original_functions)
 
     try:
         debug(f"[AI] Running effect for card {card.name} using AI helpers")
@@ -99,6 +112,8 @@ def run_ai_card_logic(card, ctx, evaluator=None, on_complete=None):
     finally:
         for name, orig_fn in original_functions.items():
             setattr(normal_helpers, name, orig_fn)
+            if _ORIGINAL_HELPERS.get(name) is orig_fn:
+                _ORIGINAL_HELPERS.pop(name, None)
 
 
 

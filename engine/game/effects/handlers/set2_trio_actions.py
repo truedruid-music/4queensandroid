@@ -881,15 +881,21 @@ def set2_trio_59_solstice_voyage(card, ctx, on_complete=None):
                 options.append("Discard exactly 3 Items (Put the Heroine into your Hand)")
             options.append("Decline")
 
+            # Unswapped helpers: the AI dispatcher patches helpers.* to ai_*
+            # while the OP bot plays, and this choice belongs to the human.
+            from ai_dispatcher import normal_helper
+            reduce_helper = normal_helper("reduce_mana_capacity_choice")
+            discard_helper = normal_helper("discard_exactly_n_items")
+
             def _apply(choice):
                 if "Reduce" in choice:
                     def _after_reduce():
                         _flip_to_deck_top(opponent)
-                    helpers.reduce_mana_capacity_choice(ctx, opponent, on_complete=_after_reduce)
+                    reduce_helper(ctx, opponent, on_complete=_after_reduce)
                 elif "Discard" in choice:
                     def _after_discard():
                         _give_to_hand(opponent)
-                    helpers.discard_exactly_n_items(ctx, opponent, 3, on_complete=_after_discard)
+                    discard_helper(ctx, opponent, 3, on_complete=_after_discard)
                 else:
                     if on_complete:
                         on_complete()

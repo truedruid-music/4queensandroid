@@ -630,10 +630,13 @@ def suppressed_insights(card, ctx, on_complete=None):
         _mode == "sim" or 
         (_mode == "ai" and getattr(ctx.get_inactive_player(), "name", "") == "OP")
     )
-    impact_helper = (
-        ai_effects_helpers.ai_impact_x_card_types_from_state
-        if opponent_chooser_is_ai else helpers.impact_x_card_types_from_state
-    )
+    if opponent_chooser_is_ai:
+        impact_helper = ai_effects_helpers.ai_impact_x_card_types_from_state
+    else:
+        # The AI dispatcher swaps helpers.* to ai_* while the OP bot plays.
+        # Use the unswapped helper so the human opponent gets the modal.
+        from ai_dispatcher import normal_helper
+        impact_helper = normal_helper("impact_x_card_types_from_state")
 
     match gamestate:
         case InGameState.MAIN_ONE | InGameState.MAIN_TWO | InGameState.COUNTER_OP:

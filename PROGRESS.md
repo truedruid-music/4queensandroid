@@ -4,6 +4,17 @@ Last updated: 2027-01-01.
 
 ## Done
 
+- **Phase 9ap (card 88 opponent choice)**: When the AI played Card 88
+  Suppressed Insights, the opponent's "shuffle a card of your choice" step
+  picked at random instead of asking the player. The AI dispatcher swaps
+  `helpers.*` for `ai_*` while an OP card runs, so the handler's choice of the
+  normal helper still got the AI helper. `ai_dispatcher.normal_helper(name)`
+  now returns the unswapped helper, and the human-opponent decision paths in
+  card 88, SET2 #5 Riva, SET2 #12 Aimi and Solstice Voyage use it.
+  Version 0.1.28.
+  Check: headless AI-mode test of card 88 asked `pick_cards` with the user's
+  hand and shuffled the chosen card, then ran the Weave and completed.
+
 - **Phase 9ao (match summary fix, list type tags, decision previews)**:
   - The MATCH SUMMARY sheet listed every timeline line in one Label. A long
     match made that one texture taller than a phone GPU allows, so the sheet

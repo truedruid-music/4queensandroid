@@ -56,10 +56,13 @@ def set2_heroine_12_aimi(card, ctx, on_complete=None):
         _mode == "sim"
         or (_mode == "ai" and getattr(opponent, "name", "") == "OP")
     )
-    impact_helper = (
-        ai_effects_helpers.ai_impact_x_card_types_from_state
-        if opponent_chooser_is_ai else helpers.impact_x_card_types_from_state
-    )
+    if opponent_chooser_is_ai:
+        impact_helper = ai_effects_helpers.ai_impact_x_card_types_from_state
+    else:
+        # Unswapped helper: the AI dispatcher patches helpers.* to ai_* while
+        # the OP bot plays, and this decision belongs to the human opponent.
+        from ai_dispatcher import normal_helper
+        impact_helper = normal_helper("impact_x_card_types_from_state")
 
     # Track the remote decision so the opponent's private state is reconciled
     # once the effect resolves. Only one branch runs per play, but the list
@@ -217,10 +220,13 @@ def set2_heroine_5_riva(card, ctx, on_complete=None):
         _mode == "sim"
         or (_mode == "ai" and getattr(opponent, "name", "") == "OP")
     )
-    impact_helper = (
-        ai_effects_helpers.ai_impact_x_card_types_from_state
-        if opponent_chooser_is_ai else helpers.impact_x_card_types_from_state
-    )
+    if opponent_chooser_is_ai:
+        impact_helper = ai_effects_helpers.ai_impact_x_card_types_from_state
+    else:
+        # Unswapped helper: the AI dispatcher patches helpers.* to ai_* while
+        # the OP bot plays, and this decision belongs to the human opponent.
+        from ai_dispatcher import normal_helper
+        impact_helper = normal_helper("impact_x_card_types_from_state")
 
     # Track every remote decision so the opponent's private hand state is
     # reconciled after the whole Riva chain (flip + flip + shuffle) resolves.
