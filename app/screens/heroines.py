@@ -299,6 +299,7 @@ class HeroinesScreen(BaseScreen):
         self._sheet = None
         self._gift_sheet = None
         self._gift_heroine = None
+        self._claim_pending = False
         rows = data.heroines()
         gifts = data.gift_count()
         self._hero_data = {int(row["number"]): row for row in rows}
@@ -417,9 +418,24 @@ class HeroinesScreen(BaseScreen):
         self._refresh_sheet(fresh)
 
     def _claim(self, heroine: dict, threshold: int) -> None:
+        """Claim on the next frame, so the tapped row is not replaced mid-touch."""
+        if getattr(self, "_claim_pending", False):
+            return
+        self._claim_pending = True
+        hero = dict(heroine)
+        Clock.schedule_once(lambda *_args: self._do_claim(hero, int(threshold)), 0)
+
+    def _do_claim(self, heroine: dict, threshold: int) -> None:
+        self._claim_pending = False
+        label = next((str(m.get("label") or "")
+                      for m in data.affection_milestones(heroine)
+                      if int(m.get("pct") or 0) == threshold), "")
         result = data.claim_affection(int(heroine["number"]), threshold)
-        if self._sheet is not None and result.get("error"):
-            self._sheet.say(str(result["error"]))
+        if self._sheet is not None:
+            if result.get("error"):
+                self._sheet.say(str(result["error"]))
+            else:
+                self._sheet.say(f"{label or 'Milestone'} claimed.")
         fresh = self._sync_rows().get(int(heroine["number"])) or self._fresh(heroine["number"])
         self._refresh_sheet(fresh)
 
@@ -462,4 +478,5 @@ class HeroinesScreen(BaseScreen):
             if int(row["number"]) == int(number):
                 return row
         return {"number": number, "name": f"Card {number}", "vibe": "",
-                "type": "HEROINE", "text": "", "progress": 0, "claimed": 0}
+                "type": "HEROINE", "text": "", "progress": 0, "claimed": 0,
+                "claimed_pcts": []}

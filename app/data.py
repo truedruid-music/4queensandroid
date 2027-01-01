@@ -1389,6 +1389,13 @@ def heroines() -> list[dict]:
             vibe = get_vibe_display_name(get_heroine_vibe(number))
         except Exception:
             vibe = get_heroine_vibe(number).title()
+        claimed_pcts = []
+        for value in entry.get("rewards_claimed") or ():
+            try:
+                claimed_pcts.append(int(value))
+            except (TypeError, ValueError):
+                continue
+        claimed_pcts = sorted(set(claimed_pcts))
         rows.append({
             "number": number,
             "name": card["name"],
@@ -1396,7 +1403,8 @@ def heroines() -> list[dict]:
             "type": card["type"],
             "vibe": vibe,
             "progress": _int(entry.get("progress")),
-            "claimed": len(entry.get("rewards_claimed") or ()),
+            "claimed": len(claimed_pcts),
+            "claimed_pcts": claimed_pcts,
         })
     rows.sort(key=lambda row: (-row["progress"], row["number"]))
     return rows
@@ -1473,12 +1481,16 @@ def affection_milestones(heroine: dict) -> list[dict]:
         return []
     progress = int(heroine.get("progress") or 0)
     claimed = int(heroine.get("claimed") or 0)
+    claimed_pcts = heroine.get("claimed_pcts")
     rows = []
     for index, threshold in enumerate(AFFECTION_THRESHOLDS):
         pct = int(threshold["pct"])
-        # rewards_claimed is a set on disk; the row only carries its size, so a
-        # milestone counts as claimed once that many have been taken.
-        taken = index < claimed
+        if claimed_pcts is not None:
+            # Exact thresholds let a player claim 66% before 33%.
+            taken = pct in claimed_pcts
+        else:
+            # Older callers only carry the count of claimed milestones.
+            taken = index < claimed
         rows.append({
             "pct": pct,
             "label": threshold.get("label", f"{pct}%"),

@@ -4,6 +4,19 @@ Last updated: 2027-01-01.
 
 ## Done
 
+- **Phase 9aq (Heroines milestone claim freeze)**: Tapping the 66%
+  "Holo Style / Click Effect" milestone on a heroine's sheet rebuilt the
+  sheet's milestone list and the Heroines list during the tap's own touch-up.
+  `HeroinesScreen._claim` now schedules the claim for the next frame (as the
+  gift pick already did) and ignores a double tap while it waits. The claim
+  also shows a short confirmation line. `data.heroines()` now carries the real
+  claimed milestones (`claimed_pcts`), so claiming 66% before 33% marks the
+  66% Holo row Taken instead of leaving it looking claimable.
+  Version 0.1.30.
+  Check: headless data check on a copy of the player profile (claim 66 then
+  33, milestones flagged per threshold); the screen was not viewed because
+  Kivy cannot open a window here.
+
 - **Phase 9ap (card 88 opponent choice)**: When the AI played Card 88
   Suppressed Insights, the opponent's "shuffle a card of your choice" step
   picked at random instead of asking the player. The AI dispatcher swaps
