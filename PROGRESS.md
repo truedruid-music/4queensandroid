@@ -128,6 +128,18 @@ Last updated: 2027-01-01.
   Settings and Music showed the new row, 3 ON songs and 4 LOCKED songs; the
   row callback fired in the shot probe. Phone playback not checked.
 
+- **Phase 9aj (Learn to Play: Journeys and Deck Powers)**: the Learn to Play
+  screen has a new JOURNEYS section and a new DECK POWERS section after DECK
+  BUILDING. `JOURNEY_STEPS` in `app/screens/tutorial.py` walks the six stages
+  (Sealed, Opens, Race, Claim, Prize, Next) with the same numbered panels and
+  gold down arrows as the turn flow. `JOURNEY_GOALS` lists what a Journey can
+  ask, `JOURNEY_LIST` lists all 11 Journeys with their goal text from
+  `journeys.json`, and `JOURNEY_REWARD_GROUPS` lists the reward options by
+  kind. `DECK_POWER_POINTS` explains the one-power-per-deck rule, how to use
+  it, the once-per-turn limit and that it is not a card play;
+  `DECK_POWER_LIST` lists the nine player powers from `deck_powers.json`.
+  WORDS gains "Deck Power" and "Journey".
+
 - **Phase 9ai (Holo Maker slider fix, opacity range)**: the Speed (and Min/Max)
   slider did not answer a touch. A Kivy BoxLayout does not clip, so the hidden
   zero-height RGB and opacity boxes kept their children's touch boxes on top of

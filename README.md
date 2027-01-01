@@ -174,7 +174,10 @@ list) show a sheet, and the game waits for the tap.
 Learn to Play, the first row under MORE on Home, is a scrolling page for new
 players: the goal, how a turn runs, the turn states and flow (a numbered
 diagram from Turn start to Turn end, with the Counter Op branch), the five
-card types, the deckbuilding rules, core words and a keyword glossary.
+card types, the deckbuilding rules, Journeys (the sealed-to-claim flow, the
+goals they can ask, every Journey in the game and the prize list), Deck Powers
+(how they work, how to use them and the nine player powers), core words and a
+keyword glossary.
 
 The Store sells card packs and Silver Keys for gold: a tap arms the row and a
 second tap buys. Each offer has a quantity bar (- count +, up to 10 or what the
