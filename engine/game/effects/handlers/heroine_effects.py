@@ -1550,15 +1550,32 @@ def eirwyn_spirit_harvester(card, ctx, on_complete=None):
                 # Draw 2
                 helpers.draw(ctx, amount=2, on_complete=on_complete)
             elif my_hand >= 1 and op_hand > my_hand:
-                # Opponent discards 1 randomly
-                helpers.impact_x_card_types_from_state(
+                # Opponent Discards 1 card of their choice. Only let the AI
+                # pick for an AI opponent; a human opponent gets the modal.
+                opponent = ctx.get_inactive_player()
+                _mode = getattr(ctx, "game_mode", "human")
+                opponent_chooser_is_ai = (
+                    _mode == "sim"
+                    or (_mode == "ai" and getattr(opponent, "name", "") == "OP")
+                )
+                if opponent_chooser_is_ai:
+                    impact_helper = ai_effects_helpers.ai_impact_x_card_types_from_state
+                else:
+                    # The AI dispatcher swaps helpers.* to ai_* while the OP
+                    # bot plays. Use the unswapped helper for the human.
+                    from ai_dispatcher import normal_helper
+                    impact_helper = normal_helper("impact_x_card_types_from_state")
+                impact_helper(
                     ctx,
                     impactChoice="DESTROY",
                     cardTypes=["HEROINE","ITEM","ACTION","EVENT","CHARM"],
                     fromStates=["HAND"],
                     whichPlayer="opponent",
                     xNum=1,
-                    isRandom=True,
+                    isRandom=False,
+                    decision_player="opponent",
+                    target_player=opponent,
+                    question="Eirwyn: choose a card from your Hand to Discard.",
                     on_complete=on_complete
                 )
             else:

@@ -11,9 +11,17 @@ Last updated: 2027-01-01.
   normal helper still got the AI helper. `ai_dispatcher.normal_helper(name)`
   now returns the unswapped helper, and the human-opponent decision paths in
   card 88, SET2 #5 Riva, SET2 #12 Aimi and Solstice Voyage use it.
-  Version 0.1.28.
+  Audited all SET1 and SET2 cards that give the opponent a choice. Eirwyn
+  (SET1 #34) was the one other card that picked for the player: "they
+  Discard 1" used a random pick. It now asks the human opponent for the card
+  with the normal modal, and still lets an AI opponent pick.
+  The How to Play screen's CARD TYPES entries now show the same punch shape
+  beside each type name, in the type colour.
+  Version 0.1.29.
   Check: headless AI-mode test of card 88 asked `pick_cards` with the user's
-  hand and shuffled the chosen card, then ran the Weave and completed.
+  hand and shuffled the chosen card, then ran the Weave and completed. A
+  headless Eirwyn test asked the human for the discard and let the AI pick
+  when the human owned Eirwyn. The How to Play screen was not viewed.
 
 - **Phase 9ao (match summary fix, list type tags, decision previews)**:
   - The MATCH SUMMARY sheet listed every timeline line in one Label. A long

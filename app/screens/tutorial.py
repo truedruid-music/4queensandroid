@@ -13,6 +13,7 @@ from kivy.uix.widget import Widget
 
 from app import theme
 from app.kit import Label, Panel, Title
+from app.match.view import TypePunch
 from app.screens.base import BaseScreen
 
 TURN_STEPS = (
@@ -135,7 +136,8 @@ class TutorialScreen(BaseScreen):
         self.section("CARD TYPES")
         for name, text in CARD_TYPES:
             colour = theme.TYPE_COLOUR.get(name.upper(), theme.GOLD)
-            self.body.add_widget(self._entry(name, text, colour=colour))
+            self.body.add_widget(self._entry(name, text, colour=colour,
+                                             kind=name.upper()))
 
         self.section("DECK BUILDING")
         self.body.add_widget(self._bullets(DECK_RULES))
@@ -222,12 +224,22 @@ class TutorialScreen(BaseScreen):
             panel.add_widget(row)
         return panel
 
-    def _entry(self, name: str, text: str, colour=None) -> Panel:
+    def _entry(self, name: str, text: str, colour=None, kind=None) -> Panel:
         panel = self._panel()
         panel.spacing = dp(4)
-        panel.add_widget(Label(text=name, size=theme.FONT_LABEL,
-                               colour=colour or theme.GOLD,
-                               size_hint_y=None, height=dp(20), shorten=True))
+        if kind:
+            # The same punch shape the card lists use, so a player can link
+            # the word to the mark on a row.
+            head = BoxLayout(orientation="horizontal", size_hint_y=None,
+                             height=dp(20), spacing=dp(6))
+            head.add_widget(TypePunch(kind))
+            head.add_widget(Label(text=name, size=theme.FONT_LABEL,
+                                  colour=colour or theme.GOLD, shorten=True))
+            panel.add_widget(head)
+        else:
+            panel.add_widget(Label(text=name, size=theme.FONT_LABEL,
+                                   colour=colour or theme.GOLD,
+                                   size_hint_y=None, height=dp(20), shorten=True))
         body = Label(text=text, size=theme.FONT_SMALL, colour=theme.TEXT,
                      wrap=True, halign="left", valign="top",
                      size_hint_y=None, height=dp(18))
