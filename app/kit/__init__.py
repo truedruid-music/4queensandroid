@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 
 from kivy.animation import Animation
+from kivy.clock import Clock
 from kivy.graphics import (Color, Ellipse, PopMatrix, PushMatrix, Rectangle,
                            RoundedRectangle, Scale)
 from kivy.graphics.texture import Texture

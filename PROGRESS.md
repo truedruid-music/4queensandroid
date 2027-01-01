@@ -22,6 +22,8 @@ Last updated: 2027-01-01.
     opens the card preview on a hold without answering or choosing it. Blind
     Pluck rows keep their hidden identity. Hints on pick and order questions
     mention holding to read.
+  Version 0.1.27 adds the missing `Clock` import in `app/kit`, which had made
+  every menu button press raise `NameError` on the phone.
   Check: compile passed; timeline chunking checked on 60 lines (4 blocks); the
   changed UI was not viewed because Kivy cannot open a window here.
 
