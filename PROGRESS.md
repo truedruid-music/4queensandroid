@@ -9,11 +9,12 @@ Last updated: 2027-01-01.
     match made that one texture taller than a phone GPU allows, so the sheet
     drew blank. `FeedSheet` now splits the lines into blocks of 18, each with
     its own small Label, and sizes the scroll view from their heights.
-  - Card list rows show a type mark: `[A]` Action, `[E]` Event, `[H]` Heroine,
-    `[I]` Item, `[C]` Charm, in the type colour. `CardRow(show_type=True)` is
-    used by the Used Pile and `DeckRow` takes `kind` for the deck list. The
-    mark sits before the name, so it works beside mana costs and does not
-    replace the gold selected/playable border.
+  - Card list rows show a punch shape for their type: Action a play triangle,
+    Event a diamond, Heroine a circle, Item a square and Charm a ring, with the
+    type colour as a quiet second cue. `TypePunch` is drawn at the left of the
+    row; `CardRow(show_type=True)` is used by the Used Pile and `DeckRow` takes
+    `kind` for the deck list. The shape sits before the name, so it works
+    beside mana costs and does not replace the gold selected/playable border.
   - `Tappable` now fires `long_press_action()` after a held press of 0.45 s
     when the finger does not drag, and a long press does not also count as a
     tap. `CardRow` and `CardFace` take `on_long_press`; the rule-question rows

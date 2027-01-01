@@ -16,7 +16,7 @@ import traceback
 
 from kivy.animation import Animation
 from kivy.clock import Clock
-from kivy.graphics import Color, Ellipse, Rectangle, RoundedRectangle
+from kivy.graphics import Color, Ellipse, Line, Rectangle, RoundedRectangle, Triangle
 from kivy.metrics import dp
 from kivy.properties import NumericProperty
 from kivy.uix.anchorlayout import AnchorLayout
@@ -98,25 +98,73 @@ TYPE_COLOUR = {
     "CHARM": theme.MANA["VIOLET"],
 }
 
-# A short mark on a list row, so the card type reads without the full word.
-TYPE_LETTER = {
-    "HEROINE": "H",
-    "ACTION": "A",
-    "EVENT": "E",
-    "ITEM": "I",
-    "CHARM": "C",
-}
+class TypePunch(Widget):
+    """A small punch shape that says a row's card type without a letter.
+
+    Action is a play triangle, Event a spark diamond, Heroine a circle, Item a
+    square and Charm a ring. The shape reads on its own; the type colour is a
+    quiet second cue.
+    """
+
+    SIDE = 9
+
+    def __init__(self, kind, **kwargs):
+        kwargs.setdefault("size_hint", (None, 1))
+        kwargs.setdefault("width", dp(14))
+        super().__init__(**kwargs)
+        self.kind = str(kind or "").upper()
+        with self.canvas:
+            self._ink = Color(*TYPE_COLOUR.get(self.kind, theme.MUTED))
+            if self.kind == "EVENT":
+                self._parts = [
+                    Triangle(points=[0, 0, 0, 0, 0, 0]),
+                    Triangle(points=[0, 0, 0, 0, 0, 0]),
+                ]
+            elif self.kind == "ACTION":
+                self._parts = [Triangle(points=[0, 0, 0, 0, 0, 0])]
+            elif self.kind == "ITEM":
+                self._parts = [Rectangle(pos=(0, 0), size=(0, 0))]
+            elif self.kind == "CHARM":
+                self._parts = [Line(width=dp(2), circle=(0, 0, 1))]
+            else:
+                self._parts = [Ellipse(pos=(0, 0), size=(0, 0))]
+        self.bind(pos=self._sync, size=self._sync)
+        self._sync()
+
+    def _sync(self, *_):
+        side = dp(self.SIDE)
+        cx = self.x + self.width / 2
+        cy = self.y + self.height / 2
+        half = side / 2
+        if self.kind == "ACTION":
+            self._parts[0].points = [
+                cx - half * 0.65, cy - half,
+                cx - half * 0.65, cy + half,
+                cx + half, cy,
+            ]
+            return
+        if self.kind == "EVENT":
+            self._parts[0].points = [
+                cx, cy + half, cx - half, cy, cx + half, cy,
+            ]
+            self._parts[1].points = [
+                cx, cy - half, cx - half, cy, cx + half, cy,
+            ]
+            return
+        if self.kind == "CHARM":
+            self._parts[0].circle = (cx, cy, max(half - dp(1), dp(1)))
+            return
+        part = self._parts[0]
+        part.pos = (cx - half, cy - half)
+        part.size = (side, side)
 
 
-def _type_tag(kind):
-    """A small ``[A]`` style type mark, or None when the type is unknown."""
+def _type_punch(kind):
+    """A punch shape for a known card type, or None when the type is unknown."""
     kind_name = str(kind or "").upper()
-    letter = TYPE_LETTER.get(kind_name)
-    if not letter:
+    if kind_name not in TYPE_COLOUR:
         return None
-    return Label(text=f"[{letter}]", size=theme.FONT_MICRO,
-                 colour=TYPE_COLOUR.get(kind_name, theme.MUTED),
-                 size_hint=(None, 1), width=dp(24), halign="left")
+    return TypePunch(kind_name)
 
 # The rival's turn is paced: a wait before the next step, and a shorter one
 # between phase changes so the turn does not drag.
@@ -671,9 +719,9 @@ class CardRow(Tappable):
         """One line: the name, then what it costs or the word that says it is ready."""
         line = BoxLayout(orientation="horizontal", spacing=dp(6))
         if self._show_type:
-            tag = _type_tag(self.card.get("type"))
-            if tag is not None:
-                line.add_widget(tag)
+            punch = _type_punch(self.card.get("type"))
+            if punch is not None:
+                line.add_widget(punch)
         self._name = self._name_label(theme.FONT_SMALL)
         line.add_widget(self._name)
         right = BoxLayout(orientation="horizontal", size_hint_x=None, spacing=dp(4),
@@ -2038,9 +2086,9 @@ class DeckRow(Panel):
         super().__init__(**kwargs)
         line = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(24),
                          spacing=dp(6))
-        tag = _type_tag(kind)
-        if tag is not None:
-            line.add_widget(tag)
+        punch = _type_punch(kind)
+        if punch is not None:
+            line.add_widget(punch)
         line.add_widget(Label(text=name, size=theme.FONT_SMALL, colour=theme.TEXT,
                               shorten=True))
         line.add_widget(Label(text=f"\u00d7{count}", size=theme.FONT_MICRO,
