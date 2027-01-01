@@ -7,9 +7,11 @@ through ``app.data``; nothing is decided in this screen.
 
 from __future__ import annotations
 
+from kivy.clock import Clock
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.image import Image
+from kivy.uix.spinner import Spinner
 
 from app import data, haptics, theme
 from app.kit import Chip, Label, ListRow, PrimaryButton, Section
@@ -137,12 +139,8 @@ class CraftingScreen(BaseScreen):
         self.body.add_widget(Section(text="COLOUR SWAP  \u00b7  2 FOR 1"))
         row = BoxLayout(orientation="horizontal", size_hint_y=None,
                         height=dp(46), spacing=dp(6))
-        row.add_widget(PrimaryButton(
-            text=f"FROM: {COLOUR_NAMES[src]}", accent=False, height=dp(44),
-            on_tap=lambda _b: self._cycle_swap("source")))
-        row.add_widget(PrimaryButton(
-            text=f"TO: {COLOUR_NAMES[tgt]}", accent=False, height=dp(44),
-            on_tap=lambda _b: self._cycle_swap("target")))
+        row.add_widget(self._swap_spinner("FROM", "source", src, tgt))
+        row.add_widget(self._swap_spinner("TO", "target", tgt, src))
         self.body.add_widget(row)
         self.body.add_widget(PrimaryButton(
             text=f"SWAP 2 {COLOUR_NAMES[src].upper()} FOR 1 {COLOUR_NAMES[tgt].upper()}",
@@ -202,17 +200,34 @@ class CraftingScreen(BaseScreen):
         recipe = next((r for r in state.get("recipes") or [] if r["id"] == gift_id), None)
         return recipe["name"] if recipe else gift_id
 
-    def _cycle_swap(self, which: str) -> None:
+    def _swap_spinner(self, prefix: str, which: str, current: str, other: str):
+        values = [COLOUR_NAMES[c] for c in COLOURS if c != other]
+        spinner = Spinner(
+            text=f"{prefix}: {COLOUR_NAMES[current]}",
+            values=values,
+            size_hint=(1, None),
+            height=dp(44),
+            font_size=dp(theme.FONT_BODY),
+            background_normal="",
+            background_color=theme.PANEL_2,
+            color=theme.TEXT,
+        )
+
+        def _picked(_spinner, text):
+            for colour in COLOURS:
+                if COLOUR_NAMES[colour] == text:
+                    self._set_swap(which, colour)
+                    return
+
+        spinner.bind(text=_picked)
+        return spinner
+
+    def _set_swap(self, which: str, colour: str) -> None:
+        if colour == getattr(self, f"_swap_{which}"):
+            return
         haptics.tap()
-        attr = f"_swap_{which}"
-        other = self._swap_target if which == "source" else self._swap_source
-        current = getattr(self, attr)
-        for step in range(1, len(COLOURS) + 1):
-            candidate = (current + step) % len(COLOURS)
-            if candidate != other:
-                break
-        setattr(self, attr, candidate)
-        self._refresh()
+        setattr(self, f"_swap_{which}", colour)
+        Clock.schedule_once(lambda *_: self._refresh(), 0)
 
     def _do_swap(self) -> None:
         haptics.tap()
