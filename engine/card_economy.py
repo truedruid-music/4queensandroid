@@ -1135,7 +1135,7 @@ SPIN_ITEM_RATES = {
 # Expanded Golden Key prize table (10 tiers, ascending rarity, sum=100%)
 GOLDEN_KEY_PRIZE_RATES = [
     # (item_id, quantity, item_name, rate, icon_path_override)
-    ("pack_standard",        1,  "1 Pack",              0.21, game_assets.resolve_media_path(game_assets.resolve_media_path("card_art/emojis/inv_pack.png"))),
+    ("pack_standard",        1,  "1 Pack",              0.19, game_assets.resolve_media_path(game_assets.resolve_media_path("card_art/emojis/inv_pack.png"))),
     ("silver_key",           1,  "Silver Key",          0.17, game_assets.resolve_media_path(game_assets.resolve_media_path("card_art/emojis/inv_silverkey.png"))),
     ("pack_2",               2,  "2 Packs",             0.13, "card_art/emojis/inv_pack.png"),
     ("gift_tier_1",          1,  "T1 Lucky Gift",       0.12, None),  # icon resolved dynamically
@@ -1146,6 +1146,7 @@ GOLDEN_KEY_PRIZE_RATES = [
     ("mixer_bundle_ticket",  1,  "Mixer Bundle Ticket", 0.05, game_assets.resolve_media_path(game_assets.resolve_media_path("card_art/emojis/inv_mixerticket.png"))),
     ("gift_tier_3",          1,  "T3 Lucky Gift",       0.04, None),
     ("heroine",              1,  "Heroine +10 Aff",     0.03, game_assets.resolve_media_path(game_assets.resolve_media_path("card_art/icons/Serena_Icon.png"))),
+    ("material_roll",        1,  "Crafting Materials",  0.02, None),
 ]
 
 # Silver Key reel strips — 3 reels × 20 positions each
@@ -1194,6 +1195,8 @@ _SILVER_KEY_PAYLINE = [
               "icon_path": "card_art/emojis/inv_pack.png"}),
     ("H", 2, {"item_id": "pack_standard", "quantity": 5, "item_name": "5 Card Packs", "tier": 0,
               "icon_path": "card_art/emojis/inv_pack.png"}),
+    ("C", 2, {"item_id": "material_roll", "quantity": 1, "item_name": "Crafting Materials", "tier": 0,
+              "icon_path": None}),
 ]
 
 
@@ -1290,6 +1293,20 @@ def spin_golden_key() -> dict:
                 "item_name": "Click-FX Ticket",
                 "tier": 0,
                 "icon_path": "card_art/emojis/inv_clickfxtix.png",
+            }
+        elif item_id == "material_roll":
+            import crafting
+            import crafting_loader
+            rolled = crafting.roll_materials()
+            ordered = crafting.sort_materials(rolled)
+            first_id = next(iter(ordered), "")
+            return {
+                "item_id": "material_roll",
+                "quantity": sum(ordered.values()),
+                "item_name": crafting.format_roll(rolled).replace("Materials: ", ""),
+                "tier": 0,
+                "icon_path": crafting_loader.icon_path(first_id),
+                "materials": ordered,
             }
         elif item_id == "pack_2":
             item_id = "pack_standard"
@@ -1388,6 +1405,18 @@ def spin_silver_key() -> dict:
                     result["item_name"] = heroine["name"]
                 if not result.get("icon_path"):
                     result["icon_path"] = "card_art/icons/Serena_Icon.png"
+
+            # Handle material roll
+            if result["item_id"] == "material_roll":
+                import crafting
+                import crafting_loader
+                rolled = crafting.roll_materials()
+                ordered = crafting.sort_materials(rolled)
+                first_id = next(iter(ordered), "")
+                result["materials"] = ordered
+                result["quantity"] = sum(ordered.values())
+                result["item_name"] = crafting.format_roll(rolled).replace("Materials: ", "")
+                result["icon_path"] = crafting_loader.icon_path(first_id)
 
             return result
 
@@ -2033,6 +2062,21 @@ def claim_repeatable_quest(slot_index: int, filepath: Optional[str] = None) -> d
     # Award 50 currency
     progress["currency"] = max(0, progress["currency"] + 50)
 
+    # Material rolls (optional template field), added in the same progress save
+    material_items = []
+    material_text = ""
+    material_rolls = int(template.get("material_rolls", 0) or 0)
+    if material_rolls > 0:
+        import crafting
+        rolled = crafting.roll_many(material_rolls)
+        if rolled:
+            inventory = progress.get("inventory", {})
+            for item_id, qty in crafting.sort_materials(rolled).items():
+                inventory[item_id] = inventory.get(item_id, 0) + qty
+                material_items.append({"item_id": item_id, "quantity": qty})
+            progress["inventory"] = inventory
+            material_text = crafting.format_roll(rolled)
+
     # Determine excluded color so slots 1 and 2 don't pick the same mana color
     excluded_color = None
     other_slot_idx = 2 if slot_index == 1 else 1
@@ -2060,6 +2104,8 @@ def claim_repeatable_quest(slot_index: int, filepath: Optional[str] = None) -> d
         "reward_type": "currency", "reward_value": 50,
         "slot_index": slot_index, "new_quest": new_quest,
         "already_claimed": False,
+        "materials": material_items,
+        "material_text": material_text,
     }
 
 
@@ -2370,9 +2416,26 @@ def claim_quest_reward(quest_id: str, filepath: Optional[str] = None) -> dict:
             "reward_type": quest.get("reward_type", "currency"),
             "reward_value": quest.get("reward_id", quest.get("reward", 0)),
             "already_claimed": True,
+            "materials": [],
+            "material_text": "",
         }
 
     reward_type = quest.get("reward_type", "currency")
+
+    # Material rolls (optional quest field), added in the same progress save
+    material_items = []
+    material_text = ""
+    material_rolls = int(quest.get("material_rolls", 0) or 0)
+    if material_rolls > 0:
+        import crafting
+        rolled = crafting.roll_many(material_rolls)
+        if rolled:
+            inventory = progress.get("inventory", {})
+            for item_id, qty in crafting.sort_materials(rolled).items():
+                inventory[item_id] = inventory.get(item_id, 0) + qty
+                material_items.append({"item_id": item_id, "quantity": qty})
+            progress["inventory"] = inventory
+            material_text = crafting.format_roll(rolled)
 
     if reward_type == "currency":
         # Standard currency reward
@@ -2384,6 +2447,8 @@ def claim_quest_reward(quest_id: str, filepath: Optional[str] = None) -> dict:
             "reward_type": "currency",
             "reward_value": reward_amount,
             "already_claimed": False,
+            "materials": material_items,
+            "material_text": material_text,
         }
     elif reward_type == "gift":
         # Gift reward: add to inventory (directly on the loaded progress dict
@@ -2400,6 +2465,8 @@ def claim_quest_reward(quest_id: str, filepath: Optional[str] = None) -> dict:
             "reward_type": "gift",
             "reward_value": gift_id or "",
             "already_claimed": False,
+            "materials": material_items,
+            "material_text": material_text,
         }
     else:
         # Non-currency reward: logo, icon, cardback, emoji
@@ -2415,6 +2482,8 @@ def claim_quest_reward(quest_id: str, filepath: Optional[str] = None) -> dict:
             "reward_type": reward_type,
             "reward_value": reward_id or "",
             "already_claimed": False,
+            "materials": material_items,
+            "material_text": material_text,
         }
 
 

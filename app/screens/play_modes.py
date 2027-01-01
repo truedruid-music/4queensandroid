@@ -19,6 +19,7 @@ class PlayModesScreen(BaseScreen):
             ("LOCAL SKIRMISH", None, lambda: self.nav("play", mode="skirmish")),
             ("COURT CUP", None, lambda: self.nav("cup")),
             ("HEROINES", None, lambda: self.nav("heroines")),
+            ("CRAFTING", theme.GOLD_DIM, lambda: self.nav("crafting")),
             ("TRIVIA", theme.MANA["VIOLET"], lambda: self.nav("trivia_hub")),
         )
         for label, tint, action in buttons:

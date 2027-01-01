@@ -39,7 +39,7 @@ from kivy.uix.textinput import TextInput  # noqa: E402
 from app import audio, data, fonts, storage, theme  # noqa: E402
 from app.match import MatchScreen  # noqa: E402
 from app.screens import (  # noqa: E402
-    CardbacksScreen, CardGlossaryScreen, CardsScreen, CupScreen, DeckBuilderScreen, DecksScreen,
+    CardbacksScreen, CardGlossaryScreen, CardsScreen, CraftingScreen, CupScreen, DeckBuilderScreen, DecksScreen,
     HeroinesScreen, HoloMakerScreen, HomeScreen, MixerScreen, MultiplayerScreen, MusicScreen,
     PlayModesScreen, PlayScreen, QuestsScreen, SettingsScreen, StoreScreen, TitleScreen,
     TriviaHubScreen, TriviaPuzzleScreen, TutorialScreen,
@@ -90,6 +90,7 @@ class QueensApp(App):
             ("mixer", MixerScreen),
             ("cardbacks", CardbacksScreen),
             ("heroines", HeroinesScreen),
+            ("crafting", CraftingScreen),
             ("holo_maker", HoloMakerScreen),
             ("cup", CupScreen),
             ("trivia_hub", TriviaHubScreen),

@@ -4,20 +4,20 @@ from datetime import datetime
 # Base one-time / milestone quests.
 BASE_QUESTS = [
     # Core Gameplay Progression
-    {"id": "play_cards_5", "name": "Card Slinger", "description": "Play 5 cards in a match", "target": 5, "reward": 50, "category": "play_cards"},
-    {"id": "play_cards_15", "name": "Spellweaver", "description": "Play 15 cards in a match", "target": 15, "reward": 100, "category": "play_cards"},
-    {"id": "play_cards_30", "name": "Card Maestro", "description": "Play 30 cards total", "target": 30, "reward": 200, "category": "play_cards"},
-    {"id": "play_cards_50", "name": "Infinite Recursion", "description": "Play 50 cards total", "target": 50, "reward": 400, "category": "play_cards"},
+    {"id": "play_cards_5", "name": "Card Slinger", "description": "Play 5 cards in a match", "target": 5, "reward": 50, "category": "play_cards", "material_rolls": 1},
+    {"id": "play_cards_15", "name": "Spellweaver", "description": "Play 15 cards in a match", "target": 15, "reward": 100, "category": "play_cards", "material_rolls": 1},
+    {"id": "play_cards_30", "name": "Card Maestro", "description": "Play 30 cards total", "target": 30, "reward": 200, "category": "play_cards", "material_rolls": 2},
+    {"id": "play_cards_50", "name": "Infinite Recursion", "description": "Play 50 cards total", "target": 50, "reward": 400, "category": "play_cards", "material_rolls": 3},
     
     # Heroine Mastery
     {"id": "play_heroines_5", "name": "Heroine Initiate", "description": "Play 5 heroines in a single match", "target": 5, "reward": 75, "category": "play_heroines_match"},
-    {"id": "play_heroines_10", "name": "Star Power", "description": "Play 10 heroines total", "target": 10, "reward": 150, "category": "play_heroines"},
-    {"id": "play_heroines_20", "name": "Heroine Collector", "description": "Play 20 heroines total", "target": 20, "reward": 250, "category": "play_heroines"},
+    {"id": "play_heroines_10", "name": "Star Power", "description": "Play 10 heroines total", "target": 10, "reward": 150, "category": "play_heroines", "material_rolls": 1},
+    {"id": "play_heroines_20", "name": "Heroine Collector", "description": "Play 20 heroines total", "target": 20, "reward": 250, "category": "play_heroines", "material_rolls": 2},
     {"id": "play_heroines_50", "name": "Sisterhood Supreme", "description": "Play 50 heroines total", "target": 50, "reward": 500, "category": "play_heroines"},
     
     # Item Tactics
-    {"id": "play_items_5", "name": "Gear Up", "description": "Play 5 items total", "target": 5, "reward": 75, "category": "play_items"},
-    {"id": "play_items_15", "name": "Arsenal Keeper", "description": "Play 15 items total", "target": 15, "reward": 200, "category": "play_items"},
+    {"id": "play_items_5", "name": "Gear Up", "description": "Play 5 items total", "target": 5, "reward": 75, "category": "play_items", "material_rolls": 1},
+    {"id": "play_items_15", "name": "Arsenal Keeper", "description": "Play 15 items total", "target": 15, "reward": 200, "category": "play_items", "material_rolls": 2},
     {"id": "play_items_30", "name": "Item Master", "description": "Play 30 items total", "target": 30, "reward": 350, "category": "play_items"},
     
     # Action & Event Plays
@@ -62,25 +62,25 @@ BASE_QUESTS = [
     {"id": "discard_cards_25", "name": "Emptier", "description": "Discard 25 cards total", "target": 25, "reward": 200, "category": "discard_cards"},
     
     # Victory & Dominance
-    {"id": "win_match_1", "name": "Victorious", "description": "Win 1 match", "target": 1, "reward": 100, "category": "win_match"},
-    {"id": "win_match_3", "name": "Triumphant", "description": "Win 3 matches", "target": 3, "reward": 225, "category": "win_match"},
-    {"id": "win_match_5", "name": "Unstoppable", "description": "Win 5 matches", "target": 5, "reward": 400, "category": "win_match"},
-    {"id": "win_match_10", "name": "Legendary", "description": "Win 10 matches", "target": 10, "reward": 750, "category": "win_match"},
+    {"id": "win_match_1", "name": "Victorious", "description": "Win 1 match", "target": 1, "reward": 100, "category": "win_match", "material_rolls": 1},
+    {"id": "win_match_3", "name": "Triumphant", "description": "Win 3 matches", "target": 3, "reward": 225, "category": "win_match", "material_rolls": 2},
+    {"id": "win_match_5", "name": "Unstoppable", "description": "Win 5 matches", "target": 5, "reward": 400, "category": "win_match", "material_rolls": 2},
+    {"id": "win_match_10", "name": "Legendary", "description": "Win 10 matches", "target": 10, "reward": 750, "category": "win_match", "material_rolls": 3},
 
     # AI Opponent Defeats (Find Opponent progression)
-    {"id": "defeat_opponents_1", "name": "Gathering Fame", "description": "Defeat 1 AI opponent", "target": 1, "reward": 50, "category": "defeat_opponents"},
-    {"id": "defeat_opponents_5", "name": "Challenger", "description": "Defeat 5 AI opponents", "target": 5, "reward": 200, "category": "defeat_opponents"},
-    {"id": "defeat_opponents_10", "name": "Arena Veteran", "description": "Defeat 10 AI opponents", "target": 10, "reward": 400, "category": "defeat_opponents"},
+    {"id": "defeat_opponents_1", "name": "Gathering Fame", "description": "Defeat 1 AI opponent", "target": 1, "reward": 50, "category": "defeat_opponents", "material_rolls": 1},
+    {"id": "defeat_opponents_5", "name": "Challenger", "description": "Defeat 5 AI opponents", "target": 5, "reward": 200, "category": "defeat_opponents", "material_rolls": 2},
+    {"id": "defeat_opponents_10", "name": "Arena Veteran", "description": "Defeat 10 AI opponents", "target": 10, "reward": 400, "category": "defeat_opponents", "material_rolls": 3},
     {"id": "defeat_opponents_20", "name": "Gladiator", "description": "Defeat 20 AI opponents", "target": 20, "reward": 600, "category": "defeat_opponents"},
-    {"id": "defeat_opponents_42", "name": "Conqueror", "description": "Defeat all 42 AI opponents", "target": 42, "reward": 1500, "category": "defeat_opponents"},
+    {"id": "defeat_opponents_42", "name": "Conqueror", "description": "Defeat all 42 AI opponents", "target": 42, "reward": 1500, "category": "defeat_opponents", "material_rolls": 5},
     
     # Collection Growth
-    {"id": "open_packs_5", "name": "Pack Opener", "description": "Open 5 packs", "target": 5, "reward": 100, "category": "open_packs"},
-    {"id": "open_packs_10", "name": "Collector", "description": "Open 10 packs", "target": 10, "reward": 200, "category": "open_packs"},
+    {"id": "open_packs_5", "name": "Pack Opener", "description": "Open 5 packs", "target": 5, "reward": 100, "category": "open_packs", "material_rolls": 1},
+    {"id": "open_packs_10", "name": "Collector", "description": "Open 10 packs", "target": 10, "reward": 200, "category": "open_packs", "material_rolls": 2},
     {"id": "open_packs_25", "name": "Pack Fiend", "description": "Open 25 packs", "target": 25, "reward": 450, "category": "open_packs"},
     
     # Draft Mastery
-    {"id": "draft_1", "name": "Drafter's Trial", "description": "Complete 1 draft", "target": 1, "reward": 300, "category": "draft_complete"},
+    {"id": "draft_1", "name": "Drafter's Trial", "description": "Complete 1 draft", "target": 1, "reward": 300, "category": "draft_complete", "material_rolls": 3},
     {"id": "draft_5", "name": "Drafting Expert", "description": "Complete 5 drafts", "target": 5, "reward": 1000, "category": "draft_complete"},
 
     # ── Golden Key Milestone Quests ──
@@ -344,46 +344,46 @@ _add_incremental_quests(BASE_QUESTS)
 # Daily quests per weekday (4 per day x 7 days).
 DAILY_QUESTS = {
     0: [
-        {"id": "daily_mon_1", "name": "Monday Grind", "description": "Play 5 cards", "target": 5, "reward": 50, "category": "play_cards"},
+        {"id": "daily_mon_1", "name": "Monday Grind", "description": "Play 5 cards", "target": 5, "reward": 50, "category": "play_cards", "material_rolls": 1},
         {"id": "daily_mon_2", "name": "Monday Wins", "description": "Win 1 match", "target": 1, "reward": 50, "category": "win_match"},
         {"id": "daily_mon_3", "name": "Monday Heroines", "description": "Play 4 heroines", "target": 4, "reward": 0, "reward_type": "gift", "reward_id": "silver_key", "category": "play_heroines"},
-        {"id": "daily_mon_4", "name": "Monday Gift", "description": "Discard 2 cards", "target": 2, "reward": 0, "reward_type": "gift", "reward_id": "gift_flowers_c", "category": "discard_cards"},
+        {"id": "daily_mon_4", "name": "Monday Gift", "description": "Discard 2 cards", "target": 2, "reward": 0, "reward_type": "gift", "reward_id": "gift_flowers_c", "category": "discard_cards", "material_rolls": 1},
     ],
     1: [
-        {"id": "daily_tue_1", "name": "Tuesday Grind", "description": "Play 6 cards", "target": 6, "reward": 60, "category": "play_cards"},
+        {"id": "daily_tue_1", "name": "Tuesday Grind", "description": "Play 6 cards", "target": 6, "reward": 60, "category": "play_cards", "material_rolls": 1},
         {"id": "daily_tue_2", "name": "Tuesday Wins", "description": "Win 1 match", "target": 1, "reward": 50, "category": "win_match"},
         {"id": "daily_tue_3", "name": "Tuesday Heroines", "description": "Play 4 heroines", "target": 4, "reward": 0, "reward_type": "gift", "reward_id": "silver_key", "category": "play_heroines"},
-        {"id": "daily_tue_4", "name": "Tuesday Gift", "description": "Play 10 items", "target": 10, "reward": 0, "reward_type": "gift", "reward_id": "gift_skullring_c", "category": "play_items"},
+        {"id": "daily_tue_4", "name": "Tuesday Gift", "description": "Play 10 items", "target": 10, "reward": 0, "reward_type": "gift", "reward_id": "gift_skullring_c", "category": "play_items", "material_rolls": 1},
     ],
     2: [
-        {"id": "daily_wed_1", "name": "Wednesday Grind", "description": "Play 7 cards", "target": 7, "reward": 70, "category": "play_cards"},
+        {"id": "daily_wed_1", "name": "Wednesday Grind", "description": "Play 7 cards", "target": 7, "reward": 70, "category": "play_cards", "material_rolls": 1},
         {"id": "daily_wed_2", "name": "Wednesday Wins", "description": "Win 1 match", "target": 1, "reward": 50, "category": "win_match"},
         {"id": "daily_wed_3", "name": "Wednesday Heroines", "description": "Play 4 heroines", "target": 4, "reward": 0, "reward_type": "gift", "reward_id": "silver_key", "category": "play_heroines"},
-        {"id": "daily_wed_4", "name": "Wednesday Gift", "description": "Discard 3 cards", "target": 3, "reward": 0, "reward_type": "gift", "reward_id": "gift_textbook_c", "category": "discard_cards"},
+        {"id": "daily_wed_4", "name": "Wednesday Gift", "description": "Discard 3 cards", "target": 3, "reward": 0, "reward_type": "gift", "reward_id": "gift_textbook_c", "category": "discard_cards", "material_rolls": 1},
     ],
     3: [
-        {"id": "daily_thu_1", "name": "Thursday Grind", "description": "Play 5 cards", "target": 5, "reward": 50, "category": "play_cards"},
+        {"id": "daily_thu_1", "name": "Thursday Grind", "description": "Play 5 cards", "target": 5, "reward": 50, "category": "play_cards", "material_rolls": 1},
         {"id": "daily_thu_2", "name": "Thursday Wins", "description": "Win 1 match", "target": 1, "reward": 50, "category": "win_match"},
         {"id": "daily_thu_3", "name": "Thursday Heroines", "description": "Play 4 heroines", "target": 4, "reward": 0, "reward_type": "gift", "reward_id": "silver_key", "category": "play_heroines"},
-        {"id": "daily_thu_4", "name": "Thursday Gift", "description": "Play 2 events", "target": 2, "reward": 0, "reward_type": "gift", "reward_id": "gift_campinggear_c", "category": "play_events"},
+        {"id": "daily_thu_4", "name": "Thursday Gift", "description": "Play 2 events", "target": 2, "reward": 0, "reward_type": "gift", "reward_id": "gift_campinggear_c", "category": "play_events", "material_rolls": 1},
     ],
     4: [
-        {"id": "daily_fri_1", "name": "Friday Grind", "description": "Play 8 cards", "target": 8, "reward": 55, "category": "play_cards"},
+        {"id": "daily_fri_1", "name": "Friday Grind", "description": "Play 8 cards", "target": 8, "reward": 55, "category": "play_cards", "material_rolls": 1},
         {"id": "daily_fri_2", "name": "Friday Wins", "description": "Win 1 match", "target": 1, "reward": 50, "category": "win_match"},
         {"id": "daily_fri_3", "name": "Friday Heroines", "description": "Play 4 heroines", "target": 4, "reward": 0, "reward_type": "gift", "reward_id": "silver_key", "category": "play_heroines"},
-        {"id": "daily_fri_4", "name": "Friday Gift", "description": "Play 1 charm", "target": 1, "reward": 0, "reward_type": "gift", "reward_id": "gift_coffeemug_c", "category": "play_charm"},
+        {"id": "daily_fri_4", "name": "Friday Gift", "description": "Play 1 charm", "target": 1, "reward": 0, "reward_type": "gift", "reward_id": "gift_coffeemug_c", "category": "play_charm", "material_rolls": 1},
     ],
     5: [
-        {"id": "daily_sat_1", "name": "Saturday Grind", "description": "Play 6 cards", "target": 6, "reward": 45, "category": "play_cards"},
+        {"id": "daily_sat_1", "name": "Saturday Grind", "description": "Play 6 cards", "target": 6, "reward": 45, "category": "play_cards", "material_rolls": 1},
         {"id": "daily_sat_2", "name": "Saturday Wins", "description": "Win 2 matches", "target": 2, "reward": 100, "category": "win_match"},
         {"id": "daily_sat_3", "name": "Saturday Heroines", "description": "Play 4 heroines", "target": 4, "reward": 0, "reward_type": "gift", "reward_id": "silver_key", "category": "play_heroines"},
-        {"id": "daily_sat_4", "name": "Saturday Gift", "description": "Play 12 heroines", "target": 12, "reward": 0, "reward_type": "gift", "reward_id": "gift_flowers_c", "category": "play_heroines"},
+        {"id": "daily_sat_4", "name": "Saturday Gift", "description": "Play 12 heroines", "target": 12, "reward": 0, "reward_type": "gift", "reward_id": "gift_flowers_c", "category": "play_heroines", "material_rolls": 1},
     ],
     6: [
-        {"id": "daily_sun_1", "name": "Sunday Grind", "description": "Play 9 cards", "target": 9, "reward": 60, "category": "play_cards"},
+        {"id": "daily_sun_1", "name": "Sunday Grind", "description": "Play 9 cards", "target": 9, "reward": 60, "category": "play_cards", "material_rolls": 1},
         {"id": "daily_sun_2", "name": "Sunday Wins", "description": "Win 1 match", "target": 1, "reward": 50, "category": "win_match"},
         {"id": "daily_sun_3", "name": "Sunday Heroines", "description": "Play 4 heroines", "target": 4, "reward": 0, "reward_type": "gift", "reward_id": "silver_key", "category": "play_heroines"},
-        {"id": "daily_sun_4", "name": "Sunday Gift", "description": "Discard 2 cards", "target": 2, "reward": 0, "reward_type": "gift", "reward_id": "gift_skullring_c", "category": "discard_cards"},
+        {"id": "daily_sun_4", "name": "Sunday Gift", "description": "Discard 2 cards", "target": 2, "reward": 0, "reward_type": "gift", "reward_id": "gift_skullring_c", "category": "discard_cards", "material_rolls": 1},
     ],
 }
 
@@ -400,18 +400,18 @@ def get_today_daily_quests() -> list:
 
 REPEATABLE_QUEST_POOL = [
     # Slot 0: always "Win a match"
-    {"id": "rep_win_1", "name": "Grind Victory",     "description": "Win a match",            "target": 1, "reward": 50, "category": "win_match", "repeatable": True},
+    {"id": "rep_win_1", "name": "Grind Victory",     "description": "Win a match",            "target": 1, "reward": 50, "category": "win_match", "repeatable": True, "material_rolls": 1},
     # Slot 1 rolling options
-    {"id": "rep_play_1", "name": "Keep Playing",       "description": "Play 8 cards",           "target": 8, "reward": 50, "category": "play_cards", "repeatable": True},
-    {"id": "rep_win_2",  "name": "Double Down",        "description": "Win 2 matches",         "target": 2, "reward": 50, "category": "win_match", "repeatable": True},
+    {"id": "rep_play_1", "name": "Keep Playing",       "description": "Play 8 cards",           "target": 8, "reward": 50, "category": "play_cards", "repeatable": True, "material_rolls": 1},
+    {"id": "rep_win_2",  "name": "Double Down",        "description": "Win 2 matches",         "target": 2, "reward": 50, "category": "win_match", "repeatable": True, "material_rolls": 2},
     # Mana colour options for slots 1 and 2
-    {"id": "rep_mana_white", "name": "White Mana Focus",  "description": "Gain 8 White Mana",  "target": 8, "reward": 50, "category": "gain_mana_white", "repeatable": True},
-    {"id": "rep_mana_black", "name": "Black Mana Focus",  "description": "Gain 8 Black Mana",  "target": 8, "reward": 50, "category": "gain_mana_black", "repeatable": True},
-    {"id": "rep_mana_pink",  "name": "Pink Mana Focus",   "description": "Gain 8 Pink Mana",   "target": 8, "reward": 50, "category": "gain_mana_pink", "repeatable": True},
-    {"id": "rep_mana_blue",  "name": "Blue Mana Focus",   "description": "Gain 8 Blue Mana",   "target": 8, "reward": 50, "category": "gain_mana_blue", "repeatable": True},
-    {"id": "rep_mana_green", "name": "Green Mana Focus",  "description": "Gain 8 Green Mana",  "target": 8, "reward": 50, "category": "gain_mana_green", "repeatable": True},
-    {"id": "rep_mana_yellow", "name": "Yellow Mana Focus", "description": "Gain 8 Yellow Mana", "target": 8, "reward": 50, "category": "gain_mana_yellow", "repeatable": True},
-    {"id": "rep_mana_girl",  "name": "Charm Focus",      "description": "Play 8 Charms",        "target": 8, "reward": 50, "category": "play_charm",    "repeatable": True},
+    {"id": "rep_mana_white", "name": "White Mana Focus",  "description": "Gain 8 White Mana",  "target": 8, "reward": 50, "category": "gain_mana_white", "repeatable": True, "material_rolls": 1},
+    {"id": "rep_mana_black", "name": "Black Mana Focus",  "description": "Gain 8 Black Mana",  "target": 8, "reward": 50, "category": "gain_mana_black", "repeatable": True, "material_rolls": 1},
+    {"id": "rep_mana_pink",  "name": "Pink Mana Focus",   "description": "Gain 8 Pink Mana",   "target": 8, "reward": 50, "category": "gain_mana_pink", "repeatable": True, "material_rolls": 1},
+    {"id": "rep_mana_blue",  "name": "Blue Mana Focus",   "description": "Gain 8 Blue Mana",   "target": 8, "reward": 50, "category": "gain_mana_blue", "repeatable": True, "material_rolls": 1},
+    {"id": "rep_mana_green", "name": "Green Mana Focus",  "description": "Gain 8 Green Mana",  "target": 8, "reward": 50, "category": "gain_mana_green", "repeatable": True, "material_rolls": 1},
+    {"id": "rep_mana_yellow", "name": "Yellow Mana Focus", "description": "Gain 8 Yellow Mana", "target": 8, "reward": 50, "category": "gain_mana_yellow", "repeatable": True, "material_rolls": 1},
+    {"id": "rep_mana_girl",  "name": "Charm Focus",      "description": "Play 8 Charms",        "target": 8, "reward": 50, "category": "play_charm",    "repeatable": True, "material_rolls": 1},
 ]
 
 

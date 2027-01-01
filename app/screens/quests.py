@@ -53,7 +53,8 @@ for _index, (_key, _label, _categories) in enumerate(FAMILY_GROUPS):
         FAMILY_RANK[_category] = _index
         CATEGORY_RANK[_category] = _category_index
 
-REWARD_LABELS = {"gift": "Gift", "icon": "Icon", "logo": "Logo", "click_effect": "Effect"}
+REWARD_LABELS = {"gift": "Gift", "icon": "Icon", "logo": "Logo", "click_effect": "Effect",
+                "material": "Materials"}
 READY_LABEL = "READY TO CLAIM"
 
 
@@ -146,7 +147,8 @@ class QuestsScreen(BaseScreen):
         self.body.add_widget(self._milestone_section)
         if self._notice:
             self.body.add_widget(Label(
-                text=self._notice, size=theme.FONT_SMALL, colour=theme.DANGER,
+                text=self._notice, size=theme.FONT_SMALL,
+                colour=theme.GOLD if self._notice.startswith("Materials:") else theme.DANGER,
                 size_hint_y=None, height=dp(22), shorten=True))
             self._notice = ""
 
@@ -315,6 +317,9 @@ class QuestsScreen(BaseScreen):
             chips.append(REWARD_LABELS[reward_type])
         elif quest.get("reward_id"):
             chips.append(str(reward_type).replace("_", " ").title())
+        rolls = int(quest.get("material_rolls") or 0)
+        if rolls > 0:
+            chips.append(f"Materials \u00d7{rolls}")
         return ListRow(
             title=quest["name"],
             subtitle=quest["description"],
@@ -346,6 +351,10 @@ class QuestsScreen(BaseScreen):
         # The gold count-up and its spark start before the row changes.
         self.set_currency(data.currency())
         self._apply_claim(quest)
+        material_text = str(result.get("material_text") or "")
+        if material_text:
+            self._notice = material_text
+            self._refresh(keep_scroll=True)
 
     def _apply_claim(self, quest: dict) -> None:
         kind = str(quest.get("kind") or "")

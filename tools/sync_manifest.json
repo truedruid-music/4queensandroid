@@ -11,7 +11,7 @@
  "card_db.xml": "ce7a1294124cb5941a20032706524fd932c8e377ec3f475cd275b61bad0e135b",
  "card_db_set2.xml": "08869f8fedbe201238de47c8bfda3bed4e00ebc6bfe648012c48c52c72ea80d6",
  "card_db_set3.xml": "a0f4b81ef863cb6d7761f6e9b842393f6478cb21f9119f12e9d42b28675f8b2e",
- "card_economy.py": "23754e7a40557f0c449f89dea359f951503b656a0ac1d745b627957b37a153c2",
+ "card_economy.py": "5a29bb640e0bb33ae79c82940043e0a14d7bb6d64dd757bd213b2e549ec33e03",
  "card_tags.py": "1b70032271a69a462bdca47dadfe82088d50f36e3b0fd45e49f3c8ffd027cfc7",
  "card_tags.xml": "00a6128709d6452a1acbc3be32faa67a96821e387b5a5bbf87ab1124c71625de",
  "click_effect_burst.py": "e7c74203794991ffc00c1ddf96c2fed293fbce418b7854b336578944c22f06d2",
@@ -44,7 +44,7 @@
  "game/effects/helpers.py": "6506b96582fcecff0b4858ffb827c7c0a1ad0fc7e3d83fe9c1c535a5c0c5565e",
  "game/effects/journey_reward_effects.py": "c1901fa744dbfa441747cc33c3ff556a4f7583244176990d97483ecffa73ab4b",
  "game/effects/registry.py": "5aed5861d76cc6b99214c28d60b4f4092806593acad45e602da422c8a8f9c80b",
- "game_assets.py": "e985beb0e0a858f182a269144ca6601834ef56576c076b1320bfd00a15a93df3",
+ "game_assets.py": "f01df98bb3d1144dcf106ba4bdf21947cd7214742030e811c69bdaec02a30462",
  "game_logging.py": "5f81c606075a925d728174f062c71b55f63e3751dfd4fa1b8ba9fa7c5b8b7b70",
  "ingame_context.py": "1dedd7244ec2a30b478e66fe8c136eb62c65ca3c661af8158d96ccd2d1573fa7",
  "ingame_deck.py": "1138c6a4676f1875dd66c9d11dbd5973ab9c024d870b565c2f1eb96f5a1fce3b",
@@ -67,7 +67,7 @@
  "player.py": "ac4d8bff117cbe4046256539950350f6c3fb99de3ab959eea0311822ef60642a",
  "player_decks.xml": "5afdf4bc227aa897d4b3006ea4b86d63c500c95c476a62ecf2e4c82c72e8f061",
  "player_manager.py": "6569a7b9bd644d6bceadc0c5499616f4a26bb2c3b61b5d99962ae8b1c538768b",
- "quest_definitions.py": "eb0ef61ee4ed7fe18c22b2d1973739bae63ff8e21a4467c3ed7c0fddd13c2793",
+ "quest_definitions.py": "17aa5ccf2cd458b7d181a8936cf82c38cd27bde1b26fdb15d16d2a37d07d88a5",
  "quest_progress_tracker.py": "160352d40e1aba6758dc132176bc263c7d4ab2221104a4dd217aeef5d218d32f",
  "secrets_data.py": "4c8fb94f82484c0817fd48e9ce740ae4d123dbeb397b342d3313e330174cf156",
  "series_data.py": "83e07d5c9bf9a2dcf047c4b3d2b6654fabdcfcf39c2056391c1d889f36905ac3",
@@ -76,5 +76,8 @@
  "settings.py": "6a564e4ed3263b37f0e743325e4773089cf31ed577d866e659535b1738b38449",
  "sfx.py": "8370f2854cc8f4b6077324872a9957c892efedfafb267788d0030d588140e1ae",
  "unlockables_data.py": "817392c45f3f3769b5a33ce71b0464cef09b72879908d0c126381e4a5df7eed9",
- "version.py": "a83ce5151a4d5a3a2b40d539178776575f6e96b14c0224f613b925b9380e4ca2"
+ "version.py": "a83ce5151a4d5a3a2b40d539178776575f6e96b14c0224f613b925b9380e4ca2",
+ "crafting_loader.py": "6cca2c866493d6d8b15cf4d6b860046d5ca4943b76c358f6a90d3608860f2512",
+ "crafting.py": "12a804fdae5570ee2356e773eaae2795f5658ff88e1f3113ee76c5e85b9e5832",
+ "crafting_data.json": "558310e507b9316395c2d0ea55f9980ace4df545edb095581bc375cce84aa08a"
 }

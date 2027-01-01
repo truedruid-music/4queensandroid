@@ -738,6 +738,27 @@ tap on a row opens the full card (`facade._cards_in` now carries `text` and
   desktop (game 5 now also marks `card_text_quiz` so the Trivia Scholar reward
   unlocks). Back button closes a result sheet or returns to the hub.
 
+## Crafting (Phase 9ak)
+
+New shared engine files `crafting.py`, `crafting_loader.py` and
+`crafting_data.json` add a Gifts crafting system to both desktop and the
+phone. Materials are ordinary `inventory` items (`mat_base`, `mat_white`,
+`mat_black`, `mat_pink`, `mat_green`, `mat_blue`), so the save format does
+not change.
+
+- Completed matches roll materials (Single Player uses the opponent's two
+  colours; skirmish and online pick a random colour). A forfeit pays none.
+- Quests with `material_rolls` pay extra material rolls on claim (14 daily,
+  10 repeatable, 19 base quests). Key spins can pay a material roll too.
+- The new Crafting screen (`Single Player` -> `CRAFTING`, `app/screens/crafting.py`)
+  shows counts, the 15 recipes grouped by tier (Tier 2 unlocks at 10 Heroines
+  at 33%, Tier 3 at 20 Heroines at 66%), a 2-for-1 colour swap and the held
+  gifts for dismantling. Tap a recipe to craft 1; hold to craft the most you
+  can. Tap a held gift to dismantle 1; hold to dismantle all.
+- Icons come from `assets/materials/` (128 px, built with
+  `python tools/build_assets.py materials`). Missing icons fall back to text.
+- Match result sheet and quest rows show the materials.
+
 ## Next
 
 1. Build the APK on GitHub Actions (0.1.12), then test on a 2020 phone: the

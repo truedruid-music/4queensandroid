@@ -218,6 +218,13 @@ Card Text Quiz unlocks the Trivia Scholar card back, and all 5 recall
 categories unlock the Trivia Master icon. Card Art crops show 34–50% of the
 phone flat art in `assets/flats/` (640 px, smooth filtered).
 
+## Crafting
+
+Materials drop from completed matches, quests and key spins. The Crafting
+screen (Single Player -> CRAFTING) spends them on the 15 gifts, swaps
+colours 2-for-1 and dismantles held gifts. Material icons live in
+`assets/materials/` at 128 px.
+
 ## Device target
 
 Android 10, 2 GB RAM, OpenGL ES 2.0, portrait, `minapi 24`, `targetapi 36`.

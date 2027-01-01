@@ -388,6 +388,17 @@ def journeys_bytes() -> bytes:
         return f.read()
 
 
+def crafting_bytes() -> bytes:
+    """Read crafting_data.json — lives in project root / RO archive."""
+    if _is_packaged_mode():
+        data = AssetArchive.get_instance().read_xml_bytes("crafting_data.json")
+        if data is not None:
+            return data
+    path = os.path.join(_dev_project_root(), "crafting_data.json")
+    with open(path, "rb") as f:
+        return f.read()
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 # Server URL (from settings.ini)
 # ══════════════════════════════════════════════════════════════════════════════

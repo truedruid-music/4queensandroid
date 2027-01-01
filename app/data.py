@@ -20,6 +20,7 @@ APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE_DIR = os.path.join(APP_DIR, "engine")
 HOLO_ASSET_DIR = os.path.join(APP_DIR, "assets", "holofx")
 POWER_ICON_DIR = os.path.join(APP_DIR, "assets", "powers")
+MATERIAL_ASSET_DIR = os.path.join(APP_DIR, "assets", "materials")
 CARDBACK_ASSET_DIR = os.path.join(APP_DIR, "assets", "cardbacks")
 DEFAULT_CARDBACK_ASSET = os.path.join(APP_DIR, "assets", "cardback.jpg")
 if ENGINE_DIR not in sys.path:
@@ -328,6 +329,7 @@ def quests() -> dict:
                 "reward": _int(quest.get("reward")),
                 "reward_type": quest.get("reward_type") or "currency",
                 "reward_id": quest.get("reward_id") or "",
+                "material_rolls": _int(quest.get("material_rolls")),
                 "category": quest.get("category") or "",
                 "heroine_card_number": _int(quest.get("heroine_card_number")),
                 "kind": kind,
@@ -650,6 +652,12 @@ def _settle_spin_prize(card_economy, result: dict, key_item: str,
     heroine = None
     if item_id == "nothing" or quantity <= 0:
         quantity = 0
+    elif item_id == "material_roll":
+        try:
+            import crafting
+            crafting.grant_roll(result.get("materials") or {})
+        except Exception as exc:
+            print(f"[data] spin materials failed: {exc}")
     elif item_id.startswith("heroine_"):
         number = _int(item_id.split("_", 1)[1])
         card = next((row for row in cards(owned_only=False)
@@ -1183,8 +1191,18 @@ def match_reward(deck_id: str, opponent: dict, won: bool, heroines_played: int,
                 card_economy.increment_quest_progress("defeat_opponents", 1)
             except Exception as exc:
                 print(f"[data] skirmish quest progress failed: {exc}")
+    materials = None
+    try:
+        import crafting
+        # Single Player uses the opponent's two colours; skirmish is random.
+        opponent_id = (opponent or {}).get("id") if sp_progress else None
+        display = crafting.roll_and_grant(opponent_id=opponent_id)
+        if display.get("items"):
+            materials = display
+    except Exception as exc:
+        print(f"[data] match materials failed: {exc}")
     return {"gold": gold, "item": item, "golden_key": golden_key,
-            "balance": currency()}
+            "balance": currency(), "materials": materials}
 
 
 def deck_cards_for_network(deck_id: str) -> list[dict]:
@@ -1346,8 +1364,13 @@ def equip_cardback(cardback_id: str) -> dict:
     return {"ok": True, "id": cardback_id, "name": item["name"]}
 
 
-def network_match_reward(won: bool, heroines_played: int) -> dict:
-    """Pay gold for an online match. No item drops or rival records are touched."""
+def network_match_reward(won: bool, heroines_played: int,
+                          allow_materials: bool = True) -> dict:
+    """Pay gold for an online match. No item drops or rival records are touched.
+
+    A completed match also rolls random-colour crafting materials, unless it
+    ended in a forfeit or surrender (`allow_materials=False`).
+    """
     card_economy, _game_assets, _loader = _engine()
     gold = 0
     try:
@@ -1356,7 +1379,150 @@ def network_match_reward(won: bool, heroines_played: int) -> dict:
         card_economy.add_currency(gold)
     except Exception as exc:
         print(f"[data] network match gold failed: {exc}")
-    return {"gold": gold, "balance": currency()}
+    materials = None
+    if allow_materials:
+        try:
+            import crafting
+            display = crafting.roll_and_grant(opponent_id=None)
+            if display.get("items"):
+                materials = display
+        except Exception as exc:
+            print(f"[data] network match materials failed: {exc}")
+    return {"gold": gold, "balance": currency(), "materials": materials}
+
+
+def material_icon(material_id: str) -> str:
+    """Path to a material icon on the phone, or empty when the file is missing."""
+    try:
+        import crafting_loader
+        filename = crafting_loader.icon_filename(material_id)
+    except Exception:
+        filename = ""
+    if not filename:
+        return ""
+    path = os.path.join(MATERIAL_ASSET_DIR, filename)
+    return path if os.path.exists(path) else ""
+
+
+def crafting_state() -> dict:
+    """Everything the Crafting screen needs: counts, recipes, unlocks, held gifts."""
+    card_economy, _game_assets, _loader = _engine()
+    try:
+        import crafting
+        import crafting_loader
+        from gifts_data import get_gift_or_fallback
+    except Exception as exc:
+        print(f"[data] crafting rules missing: {exc}")
+        return {"materials": [], "recipes": [], "tiers": [], "gifts": []}
+    try:
+        counts = crafting.material_counts()
+    except Exception as exc:
+        print(f"[data] material counts failed: {exc}")
+        counts = {}
+    materials = []
+    for material in crafting_loader.materials():
+        materials.append({
+            "id": material["id"],
+            "name": material["name"],
+            "short": crafting.short_name(material["id"]),
+            "kind": material["kind"],
+            "colour": material.get("colour") or "",
+            "count": _int(counts.get(material["id"], 0)),
+            "icon": material_icon(material["id"]),
+        })
+    recipes = []
+    for recipe in crafting.recipes():
+        try:
+            max_qty = int(crafting.max_craftable(recipe["gift_id"]))
+            ok, reason = crafting.can_craft(recipe["gift_id"], 1)
+            unlocked = bool(crafting.tier_unlocked(recipe["tier"]))
+            lock_text = "" if unlocked else crafting.locked_reason(recipe["tier"])
+        except Exception as exc:
+            print(f"[data] recipe state failed: {exc}")
+            max_qty, ok, reason, unlocked, lock_text = 0, False, "", False, ""
+        recipes.append({
+            "id": recipe["gift_id"],
+            "name": recipe["name"],
+            "tier": recipe["tier"],
+            "colour": recipe["colour"],
+            "base_cost": recipe["cost"]["base"],
+            "colour_cost": recipe["cost"]["colour"],
+            "held": 0,
+            "max": max_qty,
+            "ok": bool(ok),
+            "reason": reason,
+            "unlocked": unlocked,
+            "lock_text": lock_text,
+            "icon": material_icon(recipe["colour_id"]),
+        })
+    try:
+        inventory = card_economy.load_inventory() or {}
+    except Exception:
+        inventory = {}
+    for recipe in recipes:
+        recipe["held"] = _int(inventory.get(recipe["id"], 0))
+    try:
+        gifts = [g for g in inventory if str(g).startswith("gift_") and _int(inventory.get(g)) > 0]
+    except Exception:
+        gifts = []
+    held = []
+    for item_id in sorted(gifts):
+        gift = get_gift_or_fallback(item_id)
+        if not gift or gift.get("tier") not in crafting_loader.TIERS:
+            continue
+        returns = crafting_loader.dismantle_return(gift["tier"])
+        held.append({
+            "id": item_id,
+            "name": gift["name"],
+            "tier": gift["tier"],
+            "colour": gift.get("vibe", "white"),
+            "quantity": _int(inventory.get(item_id, 0)),
+            "base_return": _int(returns.get("base", 0)),
+            "colour_return": _int(returns.get("colour", 0)),
+        })
+    tiers = []
+    for tier in crafting_loader.TIERS:
+        try:
+            unlocked = bool(crafting.tier_unlocked(tier))
+            lock_text = "" if unlocked else crafting.locked_reason(tier)
+        except Exception:
+            unlocked, lock_text = False, ""
+        tiers.append({"tier": tier, "unlocked": unlocked, "lock_text": lock_text})
+    return {"materials": materials, "recipes": recipes, "tiers": tiers, "gifts": held}
+
+
+def craft_gift(gift_id: str, quantity: int = 1) -> dict:
+    """Craft a gift. Returns the engine result dict."""
+    _card_economy, _game_assets, _loader = _engine()
+    try:
+        import crafting
+        return crafting.craft(gift_id, max(1, _int(quantity))) or {}
+    except Exception as exc:
+        print(f"[data] craft failed: {exc}")
+        return {"ok": False, "reason": str(exc)}
+
+
+def dismantle_gift(gift_id: str, quantity: int = 1) -> dict:
+    """Dismantle a held gift. Returns the engine result dict."""
+    _card_economy, _game_assets, _loader = _engine()
+    try:
+        import crafting
+        return crafting.dismantle(gift_id, max(1, _int(quantity))) or {}
+    except Exception as exc:
+        print(f"[data] dismantle failed: {exc}")
+        return {"ok": False, "reason": str(exc)}
+
+
+def swap_materials(source_colour: str, target_colour: str, quantity: int = 1) -> dict:
+    """Swap colour materials. Returns the engine result dict."""
+    _card_economy, _game_assets, _loader = _engine()
+    try:
+        import crafting
+        return crafting.swap_colour(source_colour, target_colour,
+                                    max(1, _int(quantity))) or {}
+    except Exception as exc:
+        print(f"[data] swap failed: {exc}")
+        return {"ok": False, "reason": str(exc)}
 
 
 def heroines() -> list[dict]:

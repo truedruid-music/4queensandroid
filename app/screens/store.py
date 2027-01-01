@@ -658,6 +658,8 @@ class StoreScreen(BaseScreen):
             return ["A Golden Key is now in your inventory."]
         if item_id == "mixer_bundle_ticket":
             return ["A Mixer Bundle Ticket is now in your inventory."]
+        if item_id == "material_roll":
+            return ["Crafting materials are in your inventory. Open Crafting to spend them."]
         if item_id in ("inv_clickfxtix", "clickfx_ticket"):
             return ["A Click-FX Ticket is now in your inventory."]
         return ["Added to your inventory."]

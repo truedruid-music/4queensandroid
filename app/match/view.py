@@ -1227,6 +1227,9 @@ class ResultSheet(Widget):
         if golden_key:
             many = "s" if golden_key != 1 else ""
             bits.append(f"Golden Key{many} to your inventory")
+        materials = reward.get("materials") or {}
+        if isinstance(materials, dict) and materials.get("text"):
+            bits.append(materials["text"])
         self._reward.text = "  \u00b7  ".join(bits) or "No reward this time."
         self.opacity = 1
         self.disabled = False
@@ -3236,14 +3239,18 @@ class MatchScreen(Screen):
                 reward = data.network_match_reward(
                     you_win,
                     getattr(self.match, "heroines_played", 0) if self.match else 0,
+                    allow_materials=reason not in ("forfeit", "concede", "disconnect"),
                 )
                 gold = int(reward.get("gold") or 0)
+                materials_text = ((reward.get("materials") or {}).get("text") or "")
                 self.set_currency(reward.get("balance") or data.currency())
             except Exception as exc:
                 print(f"[match] online reward failed: {exc}")
         bits = []
         if gold:
             bits.append(f"+{gold} gold")
+        if materials_text:
+            bits.append(materials_text)
         if direct:
             bits.append("Direct match  ·  no ELO")
         elif elo_delta is not None:

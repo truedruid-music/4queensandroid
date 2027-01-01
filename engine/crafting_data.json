@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "materials": [
+    {"id": "mat_base",  "name": "Base Material",  "kind": "base",   "icon": "mat_base_1.png"},
+    {"id": "mat_white", "name": "White Material", "kind": "colour", "colour": "white", "icon": "mat_white.png"},
+    {"id": "mat_black", "name": "Black Material", "kind": "colour", "colour": "black", "icon": "mat_black.png"},
+    {"id": "mat_pink",  "name": "Pink Material",  "kind": "colour", "colour": "pink",  "icon": "mat_pink.png"},
+    {"id": "mat_green", "name": "Green Material", "kind": "colour", "colour": "green", "icon": "mat_green.png"},
+    {"id": "mat_blue",  "name": "Blue Material",  "kind": "colour", "colour": "blue",  "icon": "mat_blue.png"}
+  ],
+  "tier_costs": {
+    "1": {"base": 3,  "colour": 2},
+    "2": {"base": 6,  "colour": 4},
+    "3": {"base": 12, "colour": 8}
+  },
+  "tier_unlocks": {
+    "1": {"heroines": 0,  "affection": 0},
+    "2": {"heroines": 10, "affection": 33},
+    "3": {"heroines": 20, "affection": 66}
+  },
+  "dismantle_returns": {
+    "1": {"base": 2, "colour": 1},
+    "2": {"base": 4, "colour": 2},
+    "3": {"base": 8, "colour": 5}
+  },
+  "swap": {"cost": 2, "give": 1},
+  "drop_roll": {"base_max": 2, "colour_chance": 0.5, "minimum": 1},
+  "opponent_drops": {
+    "1": ["white", "black"],
+    "2": ["white", "pink"],
+    "3": ["white", "green"],
+    "4": ["white", "blue"],
+    "5": ["black", "pink"],
+    "6": ["black", "green"],
+    "7": ["black", "blue"],
+    "8": ["pink", "green"],
+    "9": ["pink", "blue"],
+    "10": ["green", "blue"],
+    "11": ["white", "black"],
+    "12": ["white", "pink"],
+    "13": ["white", "green"],
+    "14": ["white", "blue"],
+    "15": ["black", "pink"],
+    "16": ["black", "green"],
+    "17": ["black", "blue"],
+    "18": ["pink", "green"],
+    "19": ["pink", "blue"],
+    "20": ["green", "blue"],
+    "21": ["white", "black"],
+    "22": ["white", "pink"],
+    "23": ["white", "green"],
+    "24": ["white", "blue"],
+    "25": ["black", "pink"],
+    "26": ["black", "green"],
+    "27": ["black", "blue"],
+    "28": ["pink", "green"],
+    "29": ["pink", "blue"],
+    "30": ["green", "blue"],
+    "31": ["white", "black"],
+    "32": ["white", "pink"],
+    "33": ["white", "green"],
+    "34": ["white", "blue"],
+    "35": ["black", "pink"],
+    "36": ["black", "green"],
+    "37": ["black", "blue"],
+    "38": ["pink", "green"],
+    "39": ["pink", "blue"],
+    "40": ["green", "blue"],
+    "41": ["white", "black"],
+    "42": ["pink", "green"]
+  }
+}
