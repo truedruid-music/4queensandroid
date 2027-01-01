@@ -55,6 +55,9 @@ OUT_TITLE_LOGO = ROOT / "assets" / "title_logo.png"
 OUT_ICON = ROOT / "assets" / "icon.png"
 OUT_HOLO = ROOT / "assets" / "holofx"
 OUT_OVERLAYS = ROOT / "assets" / "overlays"
+OUT_MANA = ROOT / "assets" / "mana"
+MANA_SYMBOL_SIZE = 60
+CAPACITY_COLOUR = (0xD9, 0xB4, 0x5B, 255)
 
 WIDTH = 360
 QUALITY = 82
@@ -293,6 +296,37 @@ def build_power_icons() -> int:
     return made
 
 
+def build_capacity_symbol() -> bool:
+    """The Mana Capacity mark: a gold up arrow over a bar, 60 x 60.
+
+    The hand previews it before the colours of an Item that raises Mana
+    Capacity, so capacity and spendable mana are never mixed up.
+    """
+    from PIL import ImageDraw
+
+    OUT_MANA.mkdir(parents=True, exist_ok=True)
+    scale = 4
+    size = MANA_SYMBOL_SIZE * scale
+    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+
+    def point(x, y):
+        return (round(x * scale), round(y * scale))
+
+    draw.polygon(
+        [point(30, 6), point(11, 27), point(23, 27), point(23, 45),
+         point(37, 45), point(37, 27), point(49, 27)],
+        fill=CAPACITY_COLOUR,
+    )
+    draw.rounded_rectangle(
+        [point(9, 48), point(51, 57)], radius=4 * scale,
+        fill=CAPACITY_COLOUR,
+    )
+    image = image.resize((MANA_SYMBOL_SIZE, MANA_SYMBOL_SIZE), Image.LANCZOS)
+    image.save(OUT_MANA / "Capacity.png", "PNG", optimize=True)
+    return True
+
+
 def build_overlay_icons() -> int:
     """Card state overlays (the Dream copy mark) from desktop flats."""
     OUT_OVERLAYS.mkdir(parents=True, exist_ok=True)
@@ -350,6 +384,10 @@ def main() -> None:
         overlays = build_overlay_icons()
         print(f"overlays: {overlays} written")
         return
+    if len(sys.argv) > 1 and sys.argv[1] == "mana":
+        made = build_capacity_symbol()
+        print(f"mana: {'Capacity.png written' if made else 'failed'}")
+        return
     made, missing = build_cards()
     fonts = build_fonts()
     cardback = build_cardback()
@@ -357,6 +395,7 @@ def main() -> None:
     flat_count, flat_missing = build_flats()
     powers = build_power_icons()
     overlays = build_overlay_icons()
+    capacity_symbol = build_capacity_symbol()
     splash = build_splash()
     title_logo = build_title_logo()
     icon = build_icon()
@@ -372,6 +411,7 @@ def main() -> None:
     power_size = sum(f.stat().st_size for f in OUT_POWERS.glob("*.png")) / 1024
     print(f"powers: {powers} written, {power_size:.0f} KB")
     print(f"overlays: {overlays} written")
+    print(f"capacity symbol: {'written' if capacity_symbol else 'failed'}")
     print(f"presplash: {'written' if splash else 'no art found'}")
     print(f"title logo: {'written' if title_logo else 'no art found'}")
     print(f"icon: {'written' if icon else 'no art found'}")

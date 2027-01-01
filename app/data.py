@@ -961,6 +961,28 @@ def item_mana_colours(text: str) -> list[str]:
             if re.search(rf"\b{word}\b", lowered)]
 
 
+def item_generated_mana_colours(text: str) -> list[str]:
+    """Mana colours an Item adds to the pool, in a stable order.
+
+    A sentence about Mana Capacity does not count: it raises how much mana a
+    colour can hold, and gives no mana to spend now.
+    """
+    clauses = re.split(r"(?<=[.!?])\s+", str(text or ""))
+    gives = " ".join(clause for clause in clauses if "capacity" not in clause.lower())
+    return item_mana_colours(gives)
+
+
+def item_capacity_colours(text: str) -> list[str]:
+    """Mana colours an Item raises the Capacity of, in a stable order.
+
+    Only a sentence about Mana Capacity counts: it says what the Item holds,
+    not what it gives to spend now.
+    """
+    clauses = re.split(r"(?<=[.!?])\s+", str(text or ""))
+    raises = " ".join(clause for clause in clauses if "capacity" in clause.lower())
+    return item_mana_colours(raises)
+
+
 def deck_stats(card_counts: dict, pool: list[dict] | None = None) -> dict:
     """Numbers for the deck builder: types, mana pips, curve and heroines.
 

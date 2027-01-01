@@ -51,6 +51,8 @@ MANA = {
 # A heroine cost is drawn with the game's own Heroine symbol, so it needs a
 # colour too when that picture is missing.
 MANA["HEROINE"] = MANA["GIRL"]
+# The Capacity mark: an Item that raises Mana Capacity instead of giving mana.
+MANA["CAPACITY"] = GOLD
 
 # ── shape ───────────────────────────────────────────────────────────────────
 RADIUS = 8

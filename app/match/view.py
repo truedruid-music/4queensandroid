@@ -473,6 +473,97 @@ class PlayFlash(Widget):
         return self
 
 
+class ManaProduce(BoxLayout):
+    """Mana symbols for one kind of gain, with a slash between colours.
+
+    A Capacity preview wears the Capacity mark before its colours, so a player
+    sees at once that the Item raises Mana Capacity instead of giving mana to
+    spend now.
+    """
+
+    SYMBOL = dp(14)
+    SLASH = dp(7)
+    CAPACITY = "CAPACITY"
+
+    def __init__(self, colours, capacity=False, **kwargs):
+        kwargs.setdefault("orientation", "horizontal")
+        kwargs.setdefault("size_hint", (None, 1))
+        kwargs.setdefault("spacing", dp(1))
+        super().__init__(**kwargs)
+        self.bind(minimum_width=self.setter("width"))
+        if capacity:
+            self.add_widget(ManaSymbol(self.CAPACITY, self.SYMBOL))
+        for index, name in enumerate(colours or []):
+            if index:
+                self.add_widget(self._slash())
+            self.add_widget(ManaSymbol(name, self.SYMBOL))
+
+    def _slash(self):
+        return Label(text="/", size=theme.FONT_MICRO, colour=theme.MUTED,
+                     size_hint=(None, None), width=self.SLASH, height=dp(16),
+                     halign="center", pos_hint={"center_y": 0.5})
+
+
+class ManaPreview(BoxLayout):
+    """What an Item can give, as symbols right after its name in the hand.
+
+    Pool mana comes first, then Mana Capacity when the Item raises it.
+    """
+
+    def __init__(self, mana=(), capacity=(), **kwargs):
+        kwargs.setdefault("orientation", "horizontal")
+        kwargs.setdefault("size_hint", (None, 1))
+        kwargs.setdefault("spacing", dp(4))
+        super().__init__(**kwargs)
+        self.bind(minimum_width=self.setter("width"))
+        if mana:
+            self.add_widget(ManaProduce(mana))
+        if capacity:
+            self.add_widget(ManaProduce(capacity, capacity=True))
+
+
+class CardNameLine(BoxLayout):
+    """A card name, then the symbols of the mana it can make.
+
+    The name hugs its own text so the symbols sit next to it, and it shortens
+    only when name and symbols will not fit on the line.
+    """
+
+    def __init__(self, name, colour, size, preview=None, height=None, **kwargs):
+        kwargs.setdefault("orientation", "horizontal")
+        kwargs.setdefault("spacing", dp(6))
+        if height is not None:
+            kwargs.setdefault("size_hint_y", None)
+            kwargs.setdefault("height", height)
+        super().__init__(**kwargs)
+        self._preview = preview
+        self.label = Label(text=name, size=size, colour=colour, shorten=True,
+                           shorten_from="right", size_hint_x=None)
+        self.add_widget(self.label)
+        if preview is not None:
+            self.add_widget(preview)
+        natural = self._text_width(name)
+        self._natural = natural + dp(2) if natural > 1 else 0.0
+        self.bind(width=self._fit)
+        if preview is not None:
+            preview.bind(width=self._fit)
+        self._fit()
+
+    def _text_width(self, text) -> float:
+        """The natural width of the name, in pixels."""
+        try:
+            return float(self.label._label.get_extents(text)[0])
+        except Exception:
+            return 0.0
+
+    def _fit(self, *_):
+        room = self.width
+        if self._preview is not None:
+            room -= self._preview.width + self.spacing
+        room = max(room, dp(10))
+        self.label.width = min(self._natural, room) if self._natural else room
+
+
 class CardRow(Tappable):
     """One card as a text row. Gold edge when it can be used now.
 
@@ -482,11 +573,18 @@ class CardRow(Tappable):
     """
 
     def __init__(self, card, action_word="", on_tap=None, compact=False,
-                 height=None, **kwargs):
+                 height=None, mana_preview=False, **kwargs):
         self.card = card
         self.on_tap = on_tap
         self._action_word = action_word
         self._compact = bool(compact)
+        # A hand Item previews the colours it can add, as symbols by its name.
+        self._mana_gives = []
+        self._capacity_gives = []
+        if mana_preview and str(card.get("type", "")).upper() == "ITEM":
+            text = card.get("text")
+            self._mana_gives = data.item_generated_mana_colours(text)
+            self._capacity_gives = data.item_capacity_colours(text)
         kwargs.setdefault("size_hint_y", None)
         kwargs.setdefault("height", height or (dp(32) if compact else dp(50)))
         kwargs.setdefault("padding", [dp(10), dp(2)] if compact else [dp(10), dp(4)])
@@ -504,10 +602,19 @@ class CardRow(Tappable):
             self._add_roomy()
 
     def _name_label(self, size, height=None):
+        """The card name, with the mana an Item can give right beside it."""
+        name = self.card.get("name", "Card")
+        colour = theme.TEXT if self._usable else theme.MUTED
+        if self._mana_gives or self._capacity_gives:
+            preview = ManaPreview(self._mana_gives, self._capacity_gives)
+            line = CardNameLine(name, colour, size, preview=preview,
+                                height=height)
+            self._name = line.label
+            return line
         kwargs = {"size_hint_y": None, "height": height} if height else {}
-        return Label(text=self.card.get("name", "Card"), size=size,
-                     colour=theme.TEXT if self._usable else theme.MUTED,
-                     shorten=True, **kwargs)
+        self._name = Label(text=name, size=size, colour=colour,
+                           shorten=True, **kwargs)
+        return self._name
 
     def _dream_badge(self, size):
         """The Dream copy mark, or None when this card is not a Dream copy."""
@@ -3737,7 +3844,7 @@ class MatchScreen(Screen):
         for card in hand:
             word = "PLAY" if card.get("playable") else ""
             row = CardRow(card, action_word=word, compact=compact, height=row_h,
-                          on_tap=self._open_card)
+                          on_tap=self._open_card, mana_preview=True)
             self._hand_box.add_widget(row)
             if card.get("id") not in self._hand_seen:
                 arrivals.append(row)

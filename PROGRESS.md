@@ -1,8 +1,25 @@
 # Progress note
 
-Last updated: 2026-12-24.
+Last updated: 2027-01-01.
 
 ## Done
+
+- **Phase 9an (mana preview for Items in hand)**: a hand Item that adds mana
+  or Mana Capacity now shows its colours right after the card name, one symbol
+  per colour with a "/" between colours, so a player can pick an Item without
+  opening the card. `data.item_generated_mana_colours` reads pool mana and
+  `data.item_capacity_colours` reads Mana Capacity; `ManaPreview` and
+  `ManaProduce` draw them, and `CardNameLine` keeps the name at its natural
+  width beside the symbols and shortens it only when both will not fit. A
+  Capacity Item wears a new gold Capacity mark (an up arrow over a bar,
+  `assets/mana/Capacity.png`, built by `tools/build_assets.py mana`) before
+  its colours, so capacity and spendable mana are distinct. Both the roomy
+  and compact hand rows show the preview. The pool has 15 pool-mana Items
+  and 15 Capacity Items. Check: compile passed; data check listed the colours
+  for all 30 Items; the Capacity.png image is 60 x 60 RGBA and looks right; a
+  live match hand from the facade carried the card text the preview reads.
+  The rendered hand was not viewed because Kivy cannot open a window in this
+  headless environment.
 
 - **Phase 9am (Gold Keys, Gold Key Spin)**: single-player AI wins now roll a
   5% Golden Key drop (`KEY_DROP_RATE`) through `data.match_reward`, shown on the
