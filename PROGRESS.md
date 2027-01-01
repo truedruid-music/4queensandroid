@@ -4,6 +4,26 @@ Last updated: 2027-01-01.
 
 ## Done
 
+- **Phase 9ao (match summary fix, list type tags, decision previews)**:
+  - The MATCH SUMMARY sheet listed every timeline line in one Label. A long
+    match made that one texture taller than a phone GPU allows, so the sheet
+    drew blank. `FeedSheet` now splits the lines into blocks of 18, each with
+    its own small Label, and sizes the scroll view from their heights.
+  - Card list rows show a type mark: `[A]` Action, `[E]` Event, `[H]` Heroine,
+    `[I]` Item, `[C]` Charm, in the type colour. `CardRow(show_type=True)` is
+    used by the Used Pile and `DeckRow` takes `kind` for the deck list. The
+    mark sits before the name, so it works beside mana costs and does not
+    replace the gold selected/playable border.
+  - `Tappable` now fires `long_press_action()` after a held press of 0.45 s
+    when the finger does not drag, and a long press does not also count as a
+    tap. `CardRow` and `CardFace` take `on_long_press`; the rule-question rows
+    and option-card faces pass `_inspect`, so an Illuminate, Peak or Tutor pick
+    opens the card preview on a hold without answering or choosing it. Blind
+    Pluck rows keep their hidden identity. Hints on pick and order questions
+    mention holding to read.
+  Check: compile passed; timeline chunking checked on 60 lines (4 blocks); the
+  changed UI was not viewed because Kivy cannot open a window here.
+
 - **Phase 9an (mana preview for Items in hand)**: a hand Item that adds mana
   or Mana Capacity now shows its colours right after the card name, one symbol
   per colour with a "/" between colours, so a player can pick an Item without

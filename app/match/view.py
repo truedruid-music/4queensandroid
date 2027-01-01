@@ -98,6 +98,26 @@ TYPE_COLOUR = {
     "CHARM": theme.MANA["VIOLET"],
 }
 
+# A short mark on a list row, so the card type reads without the full word.
+TYPE_LETTER = {
+    "HEROINE": "H",
+    "ACTION": "A",
+    "EVENT": "E",
+    "ITEM": "I",
+    "CHARM": "C",
+}
+
+
+def _type_tag(kind):
+    """A small ``[A]`` style type mark, or None when the type is unknown."""
+    kind_name = str(kind or "").upper()
+    letter = TYPE_LETTER.get(kind_name)
+    if not letter:
+        return None
+    return Label(text=f"[{letter}]", size=theme.FONT_MICRO,
+                 colour=TYPE_COLOUR.get(kind_name, theme.MUTED),
+                 size_hint=(None, 1), width=dp(24), halign="left")
+
 # The rival's turn is paced: a wait before the next step, and a shorter one
 # between phase changes so the turn does not drag.
 AI_PLAY_PAUSE = 1.5
@@ -573,11 +593,14 @@ class CardRow(Tappable):
     """
 
     def __init__(self, card, action_word="", on_tap=None, compact=False,
-                 height=None, mana_preview=False, **kwargs):
+                 height=None, mana_preview=False, show_type=False,
+                 on_long_press=None, **kwargs):
         self.card = card
         self.on_tap = on_tap
+        self.on_long_press = on_long_press
         self._action_word = action_word
         self._compact = bool(compact)
+        self._show_type = bool(show_type)
         # A hand Item previews the colours it can add, as symbols by its name.
         self._mana_gives = []
         self._capacity_gives = []
@@ -647,6 +670,10 @@ class CardRow(Tappable):
     def _add_compact(self) -> None:
         """One line: the name, then what it costs or the word that says it is ready."""
         line = BoxLayout(orientation="horizontal", spacing=dp(6))
+        if self._show_type:
+            tag = _type_tag(self.card.get("type"))
+            if tag is not None:
+                line.add_widget(tag)
         self._name = self._name_label(theme.FONT_SMALL)
         line.add_widget(self._name)
         right = BoxLayout(orientation="horizontal", size_hint_x=None, spacing=dp(4),
@@ -723,6 +750,10 @@ class CardRow(Tappable):
     def tap_action(self):
         if self.on_tap:
             self.on_tap(self.card)
+
+    def long_press_action(self):
+        if self.on_long_press:
+            self.on_long_press(self.card)
 
 
 class BlindRow(Tappable):
@@ -1162,9 +1193,10 @@ class CardFace(Tappable):
 
     RATIO = 360 / 640
 
-    def __init__(self, card, on_tap=None, width=None, **kwargs):
+    def __init__(self, card, on_tap=None, on_long_press=None, width=None, **kwargs):
         self.card = card
         self.on_tap = on_tap
+        self.on_long_press = on_long_press
         width = width or dp(96)
         kwargs.setdefault("size_hint", (None, None))
         kwargs.setdefault("size", (width, width / self.RATIO))
@@ -1197,6 +1229,10 @@ class CardFace(Tappable):
     def tap_action(self):
         if self.on_tap:
             self.on_tap(self.card)
+
+    def long_press_action(self):
+        if self.on_long_press:
+            self.on_long_press(self.card)
 
 
 class PromptSheet(Widget):
@@ -1347,7 +1383,8 @@ class PromptSheet(Widget):
         """Show the cards a question names as faces, or clear the strip."""
         self._faces.clear_widgets()
         for card in cards or []:
-            self._faces.add_widget(CardFace(card, on_tap=self._inspect))
+            self._faces.add_widget(CardFace(card, on_tap=self._inspect,
+                                            on_long_press=self._inspect))
         height = dp(176) if cards else 0
         self._face_scroll.height = height
         self._face_scroll.opacity = 1 if cards else 0
@@ -1442,16 +1479,16 @@ class PromptSheet(Widget):
         # its name or its cost. Reading it would defeat the rule.
         blind = "PLUCK" in message.upper()
         if kind != "pick_cards":
-            self._hint.text = "Tap the cards in the order you want."
+            self._hint.text = "Tap in order. Hold a card to read it."
         elif blind:
             if self._optional:
                 self._hint.text = f"Choose up to {self._want} blind. You may skip."
             else:
                 self._hint.text = f"Choose {self._want} blind. Only the colours show."
         elif self._optional:
-            self._hint.text = f"Choose up to {self._want}. Tap SKIP for none."
+            self._hint.text = f"Choose up to {self._want}. Tap SKIP for none. Hold to read."
         else:
-            self._hint.text = f"Tap to choose. {self._want} needed."
+            self._hint.text = f"Tap to choose. {self._want} needed. Hold to read."
 
         # Target picks can mix both seats' cards. Group them under clear
         # ownership headers and mark every row with who owns it.
@@ -1485,7 +1522,8 @@ class PromptSheet(Widget):
                 if show_owner and str(data.get("owner") or "").upper() in ("USER", "OP"):
                     data["show_owner"] = True
                 row = (BlindRow(data, on_tap=self._toggle) if blind
-                       else CardRow(data, on_tap=self._toggle))
+                       else CardRow(data, on_tap=self._toggle,
+                                    on_long_press=self._inspect))
                 self._rows[data["id"]] = row
                 self._list.add_widget(row)
         self._confirm.opacity = 1
@@ -1912,7 +1950,7 @@ class UsedSheet(Widget):
                                         size_hint_y=None, height=dp(28)))
         for card in cards:
             self._list.add_widget(CardRow(card, compact=True, height=dp(34),
-                                          on_tap=self._on_pick))
+                                          show_type=True, on_tap=self._on_pick))
         self._sync()
         return self
 
@@ -1989,7 +2027,7 @@ class CardbackButton(Tappable):
 class DeckRow(Panel):
     """One card of the deck: its colours, its name, and how many are left."""
 
-    def __init__(self, name, count, colours=None, **kwargs):
+    def __init__(self, name, count, colours=None, kind="", **kwargs):
         kwargs.setdefault("size_hint_y", None)
         kwargs.setdefault("height", dp(30))
         kwargs.setdefault("padding", [dp(8), dp(2)])
@@ -2000,6 +2038,9 @@ class DeckRow(Panel):
         super().__init__(**kwargs)
         line = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(24),
                          spacing=dp(6))
+        tag = _type_tag(kind)
+        if tag is not None:
+            line.add_widget(tag)
         line.add_widget(Label(text=name, size=theme.FONT_SMALL, colour=theme.TEXT,
                               shorten=True))
         line.add_widget(Label(text=f"\u00d7{count}", size=theme.FONT_MICRO,
@@ -2095,7 +2136,8 @@ class DecklistSheet(Widget):
             card = group["card"]
             colours = theme.card_colours(card.get("cost"), card.get("type"),
                                          card.get("text"))
-            self._list.add_widget(DeckRow(name, group["count"], colours))
+            self._list.add_widget(DeckRow(name, group["count"], colours,
+                                          kind=card.get("type")))
 
         power_name = self._power.get("name") or "None"
         self._power_line.text = f"Deck Power  \u00b7  {power_name}"
@@ -2344,24 +2386,45 @@ class FeedSheet(Widget):
                                   bar_color=(*theme.GOLD_DIM[:3], 0.5))
         # The body is at least as tall as the window, and the empty strip sits
         # under the lines: a short feed starts at the top, not at the bottom.
-        self._body = BoxLayout(orientation="vertical", size_hint_y=None)
-        self._feed = Label(text="", size=theme.FONT_SMALL, wrap=True, markup=True,
-                           halign="left", colour=theme.TEXT, size_hint_y=None,
-                           valign="top")
+        self._body = BoxLayout(orientation="vertical", size_hint_y=None,
+                               spacing=0)
+        # One Label holds one texture, and a phone GPU caps texture height.
+        # A whole match overflows that cap and draws blank, so the lines go into
+        # small blocks; each block stays well under the cap.
+        self._blocks = []
         self._space = Widget(size_hint_y=None, height=0)
-        self._feed.bind(texture_size=self._fit_feed)
         self._scroll.bind(height=self._fit_feed)
-        self._body.add_widget(self._feed)
         self._body.add_widget(self._space)
         self._scroll.add_widget(self._body)
         self._panel.add_widget(self._scroll)
 
+    BLOCK_LINES = 18
+
+    def _set_text(self, text: str) -> None:
+        self._body.clear_widgets()
+        self._blocks = []
+        lines = (text or "The feed is empty.").split("\n")
+        for start in range(0, len(lines), self.BLOCK_LINES):
+            block = Label(text="\n".join(lines[start:start + self.BLOCK_LINES]),
+                          size=theme.FONT_SMALL, wrap=True, markup=True,
+                          halign="left", colour=theme.TEXT, size_hint_y=None,
+                          valign="top")
+            block.bind(texture_size=self._fit_feed)
+            self._blocks.append(block)
+            self._body.add_widget(block)
+        self._body.add_widget(self._space)
+        self._fit_feed()
+
     def _fit_feed(self, *_):
         """Size the lines, then fill the window under them."""
-        tall = self._feed.texture_size[1]
-        self._feed.height = tall
-        self._space.height = max(0, self._scroll.height - tall)
-        self._body.height = tall + self._space.height
+        total = 0.0
+        for block in self._blocks:
+            tall = block.texture_size[1]
+            if abs(block.height - tall) > 0.5:
+                block.height = tall
+            total += tall
+        self._space.height = max(0, self._scroll.height - total)
+        self._body.height = total + self._space.height
 
     def _sync(self, *_):
         self._scrim.pos = self.pos
@@ -2372,8 +2435,7 @@ class FeedSheet(Widget):
     def show(self, text: str, title: str | None = None) -> "FeedSheet":
         """Fill the sheet, then start at the newest line at the bottom."""
         self._chip.text = title or "TIMELINE"
-        self._feed.text = text
-        self._fit_feed()
+        self._set_text(text)
         Clock.schedule_once(self._scroll_bottom, 0.02)
         return self
 

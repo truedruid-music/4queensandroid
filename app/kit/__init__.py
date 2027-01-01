@@ -272,6 +272,8 @@ class Tappable(ButtonBehavior, Panel):
     is dropped and the row scrolls its ScrollView itself.
     """
 
+    LONG_PRESS_SECONDS = 0.45
+
     def __init__(self, **kwargs):
         self._tap_touch = None
         # Extra touches held on the same widget while the first one is down.
@@ -280,6 +282,9 @@ class Tappable(ButtonBehavior, Panel):
         self._tap_others = []
         self._tap_start = (0.0, 0.0)
         self._tap_moved = False
+        # A held finger becomes a long press unless it drags or lifts first.
+        self._long_event = None
+        self._long_fired = False
         super().__init__(**kwargs)
         # A quick scale dip on press, around the widget's own centre. The
         # transform wraps the plate and every child, and touch input still
@@ -311,6 +316,30 @@ class Tappable(ButtonBehavior, Panel):
 
     def tap_action(self) -> None:
         pass
+
+    def long_press_action(self) -> None:
+        pass
+
+    def _schedule_long_press(self) -> None:
+        self._cancel_long_press()
+        self._long_fired = False
+        self._long_event = Clock.schedule_once(
+            self._long_press_fire, self.LONG_PRESS_SECONDS)
+
+    def _cancel_long_press(self) -> None:
+        if self._long_event is not None:
+            self._long_event.cancel()
+            self._long_event = None
+
+    def _long_press_fire(self, *_):
+        self._long_event = None
+        if self._tap_touch is None or self._tap_moved:
+            return
+        self._long_fired = True
+        self._dip_up()
+        self.set_colour(getattr(self, "_base_colour", theme.PANEL))
+        self._tap_haptic()
+        self.long_press_action()
 
     def on_press(self):
         self.press_look()
@@ -352,6 +381,7 @@ class Tappable(ButtonBehavior, Panel):
                 self._tap_touch = touch
                 self._tap_start = touch.pos
                 self._tap_moved = False
+                self._schedule_long_press()
             elif touch not in self._tap_others:
                 self._tap_others.append(touch)
         return handled
@@ -365,6 +395,7 @@ class Tappable(ButtonBehavior, Panel):
             if (abs(touch.x - self._tap_start[0]) > dp(16)
                     or abs(touch.y - self._tap_start[1]) > dp(16)):
                 self._tap_moved = True
+                self._cancel_long_press()
                 self._dip_up()
                 self.rest_look()
         if self._tap_moved:
@@ -379,11 +410,14 @@ class Tappable(ButtonBehavior, Panel):
                 touch.ungrab(self)
                 return True
             return super().on_touch_up(touch)
+        self._cancel_long_press()
         moved = self._tap_moved
+        fired = self._long_fired
         self._tap_touch = None
         self._tap_moved = False
-        if moved:
-            # A drag is not a tap. The look is already back.
+        self._long_fired = False
+        if moved or fired:
+            # A drag or a long press is not a tap. The look is already back.
             self._dip_up()
             touch.ungrab(self)
             return True
